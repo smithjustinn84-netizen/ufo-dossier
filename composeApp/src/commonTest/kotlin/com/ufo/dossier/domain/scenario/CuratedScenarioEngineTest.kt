@@ -1,0 +1,244 @@
+package com.ufo.dossier.domain.scenario
+
+import com.ufo.dossier.core.assets.DossierAssetRegistry
+import com.ufo.dossier.domain.engine.CaseEvent
+import com.ufo.dossier.domain.engine.CaseReducer
+import com.ufo.dossier.domain.model.CaseRank
+import com.ufo.dossier.domain.model.CaseScenario
+import com.ufo.dossier.domain.model.CaseState
+import com.ufo.dossier.domain.model.HotspotKind
+import com.ufo.dossier.domain.model.MiniPuzzleType
+import com.ufo.dossier.domain.model.PanelFeedbackStatus
+import com.ufo.dossier.domain.model.PanelSegment
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
+
+class CuratedScenarioEngineTest {
+
+    private val catalog = CuratedScenarioCatalog()
+    private val reducer = CaseReducer()
+
+    @Test
+    fun allScenariosHaveConsistentHotspotsWordPoolsPanelsAndSpoilerFreeText() {
+        val scenarios = catalog.all
+        assertEquals(3, scenarios.size)
+        assertEquals(scenarios.size, scenarios.map { it.id }.toSet().size)
+
+        val validAssets = DossierAssetRegistry.allKeys.toSet()
+
+        scenarios.forEach { scenario ->
+            assertTrue(scenario.initialSceneAssetKey in validAssets, "Invalid initial scene in ${scenario.id}")
+            assertEquals(3, scenario.scenes.size, "Expected 3 freeze-frame scenes in ${scenario.id}")
+            assertEquals(3, scenario.panels.size, "Expected 3 deduction panels in ${scenario.id}")
+
+            val wordIds = scenario.wordPool.map { it.id }.toSet()
+            assertEquals(scenario.wordPool.size, wordIds.size, "Duplicate word IDs in ${scenario.id}")
+
+            val extractableAcrossScenes = mutableSetOf<String>()
+            scenario.scenes.forEach { scene ->
+                assertTrue(scene.sceneAssetKey in validAssets, "Invalid scene asset ${scene.sceneAssetKey}")
+                assertTrue(scene.hotspots.isNotEmpty(), "Empty scene ${scene.id}")
+                scene.hotspots.forEach { hs ->
+                    assertTrue(hs.xFraction in 0.05f..0.95f, "xFraction out of bounds on ${hs.id}")
+                    assertTrue(hs.yFraction in 0.05f..0.95f, "yFraction out of bounds on ${hs.id}")
+                    hs.portraitAssetKey?.let { assertTrue(it in validAssets, "Invalid portrait $it") }
+                    hs.artifactAssetKey?.let { assertTrue(it in validAssets, "Invalid artifact $it") }
+                    assertFalse('#' in hs.summaryText, "Hashtag leaked in ${hs.id}")
+                    hs.scannedText?.let { assertFalse('#' in it, "Hashtag leaked in scannedText of ${hs.id}") }
+                    hs.extractableWordIds.forEach { wId ->
+                        assertTrue(wId in wordIds, "Hotspot ${hs.id} extracts unknown word $wId")
+                        extractableAcrossScenes += wId
+                    }
+                    hs.wordMarks.forEach { mark ->
+                        assertTrue(mark.wordId in hs.extractableWordIds, "Mark ${mark.wordId} is not a word of ${hs.id}")
+                        assertTrue(mark.x >= 0f && mark.x + mark.width <= 1f, "Mark ${mark.wordId} leaves the image horizontally")
+                        assertTrue(mark.y >= 0f && mark.y + mark.height <= 1f, "Mark ${mark.wordId} leaves the image vertically")
+                    }
+                    hs.benchPuzzle?.let { puzzle ->
+                        if (puzzle.type == MiniPuzzleType.CIPHER_TUMBLER) {
+                            val wheel = (puzzle.rotorCharset.uppercase() + puzzle.cipherCode.uppercase()).toSet()
+                            assertTrue(wheel.size <= 7, "Cipher wheel too big (${wheel.size}) on ${hs.id}")
+                        }
+                    }
+                }
+            }
+
+            // Every word in the pool must be collectable from at least one hotspot
+            val unreachableWords = wordIds - extractableAcrossScenes
+            assertTrue(unreachableWords.isEmpty(), "Unreachable words in ${scenario.id}: $unreachableWords")
+
+            // Every panel blank must match segments and point to valid word IDs
+            scenario.panels.forEach { panel ->
+                val declaredBlanks = panel.blanks.map { it.id }.toSet()
+                assertEquals(panel.blanks.size, declaredBlanks.size, "Duplicate blank IDs in ${panel.id}")
+                panel.blanks.forEach { blank ->
+                    assertTrue(blank.expectedWordIds.isNotEmpty(), "Blank ${blank.id} has no expected word")
+                    assertTrue(blank.expectedWordIds.all { it in wordIds }, "Blank ${blank.id} references unknown word")
+                }
+
+                val referencedBlanks = (
+                    panel.identityCards.flatMap { it.segments } +
+                        panel.proseLines.flatten()
+                    ).filterIsInstance<PanelSegment.Blank>().map { it.slotId }.toSet()
+                assertEquals(declaredBlanks, referencedBlanks, "Segment/blank mismatch in ${panel.id}")
+            }
+        }
+    }
+
+    @Test
+    fun allBundledAssetsAreUsedAcrossCuratedScenarios() {
+        val usedAssets = mutableSetOf<String>()
+        catalog.all.forEach { scenario ->
+            usedAssets += scenario.initialSceneAssetKey
+            scenario.scenes.forEach { scene ->
+                usedAssets += scene.sceneAssetKey
+                scene.hotspots.forEach { hs ->
+                    hs.portraitAssetKey?.let { usedAssets += it }
+                    hs.artifactAssetKey?.let { usedAssets += it }
+                }
+            }
+            scenario.panels.forEach { panel ->
+                panel.identityCards.forEach { card ->
+                    usedAssets += card.portraitAssetKey
+                }
+            }
+        }
+        val missing = DossierAssetRegistry.allKeys.filter { it !in usedAssets }
+        assertTrue(missing.isEmpty(), "Unused bundled assets: $missing")
+    }
+
+    @Test
+    fun arroyoFreezeFrameExtractsVisualCluesDirectlyFromSceneImage() {
+        val scenario = catalog.byId(CaseIds.HANGAR_18)
+        val arroyo = scenario.sceneById("scene_h18_arroyo")!!
+        assertEquals("scene_arroyo_freeze_frame", arroyo.sceneAssetKey)
+
+        val visualHotspots = arroyo.hotspots.filter { it.kind == HotspotKind.VISUAL }
+        assertEquals(2, visualHotspots.size)
+        val craftSpot = arroyo.hotspots.first { it.id == "hs_h18_craft_visual" }
+        assertEquals(listOf("w_h18_oblate_craft"), craftSpot.extractableWordIds)
+
+        var state = scenario.initialState()
+        state = reducer.reduce(scenario, state, CaseEvent.HotspotInspected(craftSpot.id)).newState
+        state = reducer.reduce(scenario, state, CaseEvent.WordsExtracted(craftSpot.id, craftSpot.extractableWordIds)).newState
+        assertTrue("w_h18_oblate_craft" in state.collectedWordIds)
+        assertTrue(scenario.isHotspotComplete(craftSpot, state))
+    }
+
+    @Test
+    fun twoOrFewerFeedbackDistinguishesWrongCloseAndSolvedDeterministically() {
+        val scenario = catalog.byId(CaseIds.HANGAR_18)
+        var state = collectAllWordsInScenario(scenario)
+        val identities = scenario.panelById("panel_h18_identities")!!
+
+        // Fill all 6 blanks with the wrong word (6 mistakes >= 3 -> WRONG_THREE_PLUS)
+        val wrongWord = "w_h18_weather_balloon"
+        identities.blanks.forEach { blank ->
+            state = reducer.reduce(scenario, state, CaseEvent.BlankWordAssigned(identities.id, blank.id, wrongWord)).newState
+        }
+        val wrongSubmit = reducer.reduce(scenario, state, CaseEvent.PanelSubmitted(identities.id))
+        state = wrongSubmit.newState
+        assertEquals(PanelFeedbackStatus.WRONG_THREE_PLUS, state.feedbackFor(identities.id))
+        assertFalse(state.isPanelSolved(identities.id))
+
+        // Fix 4 of 6 blanks (leaving exactly 2 mistakes -> CLOSE_TWO_OR_FEWER!)
+        identities.blanks.take(4).forEach { blank ->
+            state = reducer.reduce(
+                scenario,
+                state,
+                CaseEvent.BlankWordAssigned(identities.id, blank.id, blank.expectedWordIds.first()),
+            ).newState
+        }
+        // Editing resets previous banner back to UNCHECKED until verified again
+        assertEquals(PanelFeedbackStatus.UNCHECKED, state.feedbackFor(identities.id))
+
+        val closeSubmit = reducer.reduce(scenario, state, CaseEvent.PanelSubmitted(identities.id))
+        state = closeSubmit.newState
+        assertEquals(PanelFeedbackStatus.CLOSE_TWO_OR_FEWER, state.feedbackFor(identities.id))
+        assertFalse(state.isPanelSolved(identities.id))
+
+        // Fix remaining 2 blanks (0 mistakes -> SOLVED!)
+        identities.blanks.drop(4).forEach { blank ->
+            state = reducer.reduce(
+                scenario,
+                state,
+                CaseEvent.BlankWordAssigned(identities.id, blank.id, blank.expectedWordIds.first()),
+            ).newState
+        }
+        val solvedSubmit = reducer.reduce(scenario, state, CaseEvent.PanelSubmitted(identities.id))
+        state = solvedSubmit.newState
+        assertEquals(PanelFeedbackStatus.SOLVED, state.feedbackFor(identities.id))
+        assertTrue(state.isPanelSolved(identities.id))
+    }
+
+    @Test
+    fun forensicHotspotsRequireScanBeforeWordExtraction() {
+        val scenario = catalog.byId(CaseIds.HANGAR_18)
+        var state = scenario.initialState()
+        val floppyHotspot = scenario.hotspotById("hs_h18_floppy_scan")!!.second
+
+        // Attempting to extract words before scanning must be rejected
+        val blocked = reducer.reduce(
+            scenario,
+            state,
+            CaseEvent.WordsExtracted(floppyHotspot.id, floppyHotspot.extractableWordIds),
+        )
+        assertFalse(blocked.stateMutated)
+        assertTrue(blocked.newState.collectedWordIds.isEmpty())
+
+        // Completing Lab scan unlocks words
+        state = reducer.reduce(scenario, state, CaseEvent.HotspotScanCompleted(floppyHotspot.id)).newState
+        assertTrue(floppyHotspot.id in state.scannedHotspotIds)
+
+        state = reducer.reduce(
+            scenario,
+            state,
+            CaseEvent.WordsExtracted(floppyHotspot.id, floppyHotspot.extractableWordIds),
+        ).newState
+        assertTrue("w_h18_project_aquarius" in state.collectedWordIds)
+    }
+
+    @Test
+    fun allThreeScenariosReachSRankWhenSolvedCleanly() {
+        catalog.all.forEach { scenario ->
+            var state = collectAllWordsInScenario(scenario)
+            assertEquals(scenario.totalExtractableWords, state.collectedWordIds.size)
+
+            scenario.panels.forEach { panel ->
+                panel.blanks.forEach { blank ->
+                    state = reducer.reduce(
+                        scenario,
+                        state,
+                        CaseEvent.BlankWordAssigned(panel.id, blank.id, blank.expectedWordIds.first()),
+                    ).newState
+                }
+                state = reducer.reduce(scenario, state, CaseEvent.PanelSubmitted(panel.id)).newState
+                assertTrue(state.isPanelSolved(panel.id), "Expected ${panel.id} solved in ${scenario.id}")
+            }
+
+            assertTrue(state.caseClosed, "Expected ${scenario.id} closed after all 3 panels solved")
+            assertEquals(CaseRank.S, state.finalRank, "Expected S-Rank for clean 3-submission solve of ${scenario.id}")
+            assertEquals(3, state.finalScore)
+            assertEquals(3, state.totalSubmissions)
+        }
+    }
+
+    private fun collectAllWordsInScenario(scenario: CaseScenario): CaseState {
+        var state = scenario.initialState()
+        scenario.scenes.forEach { scene ->
+            state = reducer.reduce(scenario, state, CaseEvent.SceneSelected(scene.id)).newState
+            scene.hotspots.forEach { hs ->
+                state = reducer.reduce(scenario, state, CaseEvent.HotspotInspected(hs.id)).newState
+                if (hs.requiresScan) {
+                    state = reducer.reduce(scenario, state, CaseEvent.HotspotScanCompleted(hs.id)).newState
+                }
+                if (hs.extractableWordIds.isNotEmpty()) {
+                    state = reducer.reduce(scenario, state, CaseEvent.WordsExtracted(hs.id, hs.extractableWordIds)).newState
+                }
+            }
+        }
+        return state
+    }
+}

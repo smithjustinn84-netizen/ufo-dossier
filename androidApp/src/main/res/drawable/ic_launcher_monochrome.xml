@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- Outer Radar Reticle Ring -->
+    <path
+        android:pathData="M54,27 A27,27 0 1,0 54,81 A27,27 0 1,0 54,27 Z"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="2.6" />
+
+    <!-- Cardinal Reticle Notches -->
+    <path
+        android:pathData="M54,23.5v6 M54,78.5v6 M23.5,54h6 M78.5,54h6"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeLineCap="square"
+        android:strokeWidth="2.6" />
+
+    <!-- Radar Sweep Beam -->
+    <path
+        android:pathData="M54,54 L73.5,37.6"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeLineCap="round"
+        android:strokeWidth="1.6" />
+
+    <!-- Target Blip -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M66.5,40.4 A2.2,2.2 0 1,0 66.5,44.8 A2.2,2.2 0 1,0 66.5,40.4 Z" />
+
+    <!-- Classified Micro-Bar -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M47,72.4h14v2.8h-14z" />
+
+    <!-- Center UAP Craft Silhouette -->
+    <group
+        android:pivotX="54"
+        android:pivotY="54"
+        android:rotation="-6">
+        <path
+            android:fillColor="#FFFFFFFF"
+            android:pathData="M45.8,52.0 C46.8,46.2 61.2,46.2 62.2,52.0 C68.0,52.6 72.0,53.8 72.0,55.2 C72.0,57.6 64.0,59.4 54,59.4 C44.0,59.4 36.0,57.6 36.0,55.2 C36.0,53.8 40.0,52.6 45.8,52.0 Z" />
+    </group>
+</vector>

@@ -1,0 +1,50 @@
+# Gradle & Build Outputs
+.gradle/
+build/
+*/build/
+**/build/
+local.properties
+captures/
+.navigation/
+*.apk
+*.aab
+*.ap_
+*.dex
+*.class
+*.hprof
+
+# Kotlin / Multiplatform
+.kotlin/
+kotlin-js-store/
+
+# Android Native
+.cxx/
+.externalNativeBuild/
+
+# Keystores & Signing
+*.jks
+*.keystore
+
+# IntelliJ IDEA / Android Studio
+.idea/
+*.iml
+*.ipr
+*.iws
+out/
+
+# Jujutsu
+.jj/
+
+# Python (scripts)
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# OS & Editor Temp Files
+.DS_Store
+Thumbs.db
+*.log
+*.tmp
+*.swp
+*~

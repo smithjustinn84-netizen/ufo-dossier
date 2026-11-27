@@ -66,6 +66,7 @@ import com.ufo.dossier.domain.model.SceneHotspotSpec
 import com.ufo.dossier.domain.model.TurnLogEntry
 import com.ufo.dossier.domain.scenario.CuratedScenarioCatalog
 import com.ufo.dossier.feature.terminal.components.CaseClosedCeremonyDialog
+import com.ufo.dossier.feature.terminal.components.CaseIntroDialog
 import com.ufo.dossier.feature.terminal.components.DeductionWorkbenchPanel
 import com.ufo.dossier.feature.terminal.components.FieldDispatchToast
 import com.ufo.dossier.feature.terminal.components.FieldLogBottomSheet
@@ -118,6 +119,8 @@ fun FieldTerminalRoute(
         turnLogs = uiState.turnLogs,
         scrollToTopEpoch = uiState.scrollToTopEpoch,
         isSoundMuted = uiState.isSoundMuted,
+        showIntro = uiState.showIntro,
+        onIntroDismissed = viewModel::acknowledgeIntro,
         onEvent = viewModel::onEvent,
         onResetCase = viewModel::resetActiveCase,
         onBackToArchive = {
@@ -159,6 +162,8 @@ fun FieldTerminalScreen(
     onInstrumentLock: () -> Unit = onGeigerCue,
     onAnomalyAlert: () -> Unit = {},
     initialModeDeduce: Boolean = false,
+    showIntro: Boolean = false,
+    onIntroDismissed: () -> Unit = {},
 ) {
     var showLogDrawer by rememberSaveable { mutableStateOf(false) }
     var showFieldManual by rememberSaveable { mutableStateOf(false) }
@@ -490,6 +495,7 @@ fun FieldTerminalScreen(
                 caseState = caseState,
                 onStreamingChunk = onStreamingChunk,
                 modifier = Modifier.align(Alignment.TopCenter),
+                introOpen = showIntro,
             )
         }
     }
@@ -527,6 +533,14 @@ fun FieldTerminalScreen(
             },
             onResetCase = resetCase,
             onBackToArchive = onBackToArchive,
+        )
+    }
+
+    if (showIntro) {
+        CaseIntroDialog(
+            scenario = scenario,
+            onBegin = onIntroDismissed,
+            onTypeChunk = onStreamingChunk,
         )
     }
 

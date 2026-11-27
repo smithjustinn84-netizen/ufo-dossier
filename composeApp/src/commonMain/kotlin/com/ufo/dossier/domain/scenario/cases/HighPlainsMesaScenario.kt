@@ -53,6 +53,11 @@ internal fun highPlainsMesaScenario(): CaseScenario {
         briefingSummary = "Six tagged cattle were found drained beneath a silent blue beam on Boone Ranch, while three locals arrived at Chama Clinic with scarless micro-implants. Explore the pasture, motel war room, and Hangar 9 to separate Sandia's forged memos from the truth.",
         initialSceneAssetKey = "scene_crash_perimeter",
         initialDispatchNote = "EXPLORE MODE: Inspect Boone Ranch, the Chama Motel War Room, and Sandia Hangar 9 to extract clues and spot forged cover stories.",
+        introduction = listOf(
+            "14 OCTOBER 1991 — RIO ARRIBA COUNTY, NEW MEXICO. Six tagged cattle were found dead in a perfect circle on Boone Ranch, in the shadow of Archuleta Mesa.",
+            "That same week three locals walked into the Chama clinic with something under their skin and no memory of how it got there. Days later a Sandia press team arrived with an explanation already printed.",
+            "Three frames survived: the pasture, the motel war room and Hangar 9. Separate the evidence from the paperwork.",
+        ),
         scenes = listOf(
             SceneTableauSpec(
                 id = "scene_dm_pasture",

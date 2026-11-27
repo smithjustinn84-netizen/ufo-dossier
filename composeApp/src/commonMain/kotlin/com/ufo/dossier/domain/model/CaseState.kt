@@ -26,6 +26,9 @@ data class CaseState(
     val solvedPanelIds: Set<String> = emptySet(),
     val totalSubmissions: Int = 0,
 
+    // Set once the player has read the case introduction; a reset brings it back.
+    val introAcknowledged: Boolean = false,
+
     // Status & Completion
     val lastDispatchNote: String = "",
     val caseClosed: Boolean = false,

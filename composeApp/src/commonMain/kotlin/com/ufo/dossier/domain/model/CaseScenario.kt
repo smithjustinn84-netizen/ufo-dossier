@@ -13,6 +13,8 @@ data class CaseScenario(
     val scenes: List<SceneTableauSpec>,
     val wordPool: List<WordTokenSpec>,
     val panels: List<DeductionPanelSpec>,
+    /** In-world opening paragraphs shown once before the first freeze-frame. Empty = no intro. */
+    val introduction: List<String> = emptyList(),
 ) {
     val allHotspots: List<SceneHotspotSpec>
         get() = scenes.flatMap { it.hotspots }

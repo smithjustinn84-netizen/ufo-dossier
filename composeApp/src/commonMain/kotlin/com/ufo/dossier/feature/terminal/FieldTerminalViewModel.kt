@@ -55,6 +55,7 @@ class FieldTerminalViewModel(
             turnLogs = turnLogs,
             scrollToTopEpoch = scrollToTopEpoch,
             isSoundMuted = isMuted,
+            isLoaded = true,
         )
     }.stateIn(
         scope = viewModelScope,
@@ -156,6 +157,18 @@ class FieldTerminalViewModel(
             )
             cueResult.primaryHapticCue?.let { cue ->
                 _hapticCues.tryEmit(cue)
+            }
+        }
+    }
+
+    fun acknowledgeIntro() {
+        audioRouter.onDirectiveTap()
+        viewModelScope.launch {
+            eventMutex.withLock {
+                val current = caseRepository.getOrInitializeCase(scenario)
+                if (!current.introAcknowledged) {
+                    caseRepository.saveCaseState(current.copy(introAcknowledged = true))
+                }
             }
         }
     }

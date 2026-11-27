@@ -613,6 +613,7 @@ internal fun FieldDispatchToast(
     caseState: CaseState,
     onStreamingChunk: (String) -> Unit,
     modifier: Modifier = Modifier,
+    introOpen: Boolean = false,
 ) {
     val targetNote = caseState.lastDispatchNote
     val currentOnStreamingChunk by rememberUpdatedState(onStreamingChunk)
@@ -635,7 +636,26 @@ internal fun FieldDispatchToast(
         }
     }
 
-    LaunchedEffect(caseState.caseId, toastEpoch) {
+    // Nothing streams behind the case intro. When the intro closes, the case's opening note
+    // (the how-to-explore hint) plays once, so a new player actually gets to read it.
+    var introWasOpen by remember(caseState.caseId) { mutableStateOf(introOpen) }
+    LaunchedEffect(introOpen) {
+        if (introOpen) {
+            introWasOpen = true
+        } else if (introWasOpen) {
+            introWasOpen = false
+            if (targetNote.isNotBlank()) {
+                activeNote = targetNote
+                toastEpoch++
+            }
+        }
+    }
+
+    LaunchedEffect(caseState.caseId, toastEpoch, introOpen) {
+        if (introOpen) {
+            visible = false
+            return@LaunchedEffect
+        }
         if (toastEpoch == 0 || activeNote.isBlank()) return@LaunchedEffect
         val note = activeNote
         visible = true

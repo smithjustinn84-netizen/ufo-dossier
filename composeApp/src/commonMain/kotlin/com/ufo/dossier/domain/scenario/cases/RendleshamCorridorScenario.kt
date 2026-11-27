@@ -58,6 +58,11 @@ internal fun rendleshamCorridorScenario(): CaseScenario {
         briefingSummary = "In December 1980 an unidentified delta descended silently into Rendlesham Forest beside NATO nuclear storage bunkers, triggering an immediate US-UK blackout. Inspect all three freeze-frame scenes, verify the sensor records, and declassify the Suffolk dossier.",
         initialSceneAssetKey = "scene_forest_clearing",
         initialDispatchNote = "EXPLORE MODE: Inspect the forest clearing, East Gate checkpoint, and Bentwaters bunker to collect clues into your Word Bank.",
+        introduction = listOf(
+            "27 DECEMBER 1980 — SUFFOLK, ENGLAND. Shortly after midnight, the East Gate patrol at RAF Woodbridge reported lights dropping into the pines of Rendlesham Forest.",
+            "The forest sits a short walk from NATO weapons storage. Within hours London and Washington agreed that nothing had happened, and patrol notebooks began to disappear.",
+            "Three frames escaped the blackout: the clearing, the checkpoint and the bunker below. Find out what two governments agreed to forget.",
+        ),
         scenes = listOf(
             SceneTableauSpec(
                 id = "scene_rc_forest",

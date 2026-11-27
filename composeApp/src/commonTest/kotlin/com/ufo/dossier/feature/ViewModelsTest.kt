@@ -16,6 +16,7 @@ import com.ufo.dossier.domain.scenario.CuratedScenarioCatalog
 import com.ufo.dossier.feature.archive.CaseArchiveViewModel
 import com.ufo.dossier.feature.settings.SettingsViewModel
 import com.ufo.dossier.feature.start.StartScreenViewModel
+import com.ufo.dossier.feature.terminal.FieldTerminalUiState
 import com.ufo.dossier.feature.terminal.FieldTerminalViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -319,6 +320,46 @@ class ViewModelsTest {
                 ),
             )
             assertEquals(TerminalHapticCue.SPECIMEN_INSPECT, awaitItem())
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun terminalShowsIntroOnFreshCaseUntilAcknowledgedAndAgainAfterReset() = runTest(dispatcher) {
+        val catalog = CuratedScenarioCatalog()
+        val repository = RoomCaseRepository(
+            caseDao = InMemoryCaseDao(),
+            scenarioCatalog = catalog,
+            clockProvider = { 1_700_000_000_000L },
+        )
+        val terminalVm = FieldTerminalViewModel(
+            caseId = CaseIds.HIGH_PLAINS_MESA,
+            scenarioCatalog = catalog,
+            caseRepository = repository,
+            caseReducer = CaseReducer(),
+            audioRouter = TerminalAudioRouter(FakeSoundEngine()),
+            clockProvider = { 1_700_000_000_500L },
+        )
+
+        // The placeholder emitted before the save is read must never flash the intro.
+        assertFalse(FieldTerminalUiState(scenario = catalog.byId(CaseIds.HIGH_PLAINS_MESA)).showIntro)
+
+        terminalVm.uiState.test {
+            awaitMatching { it.isLoaded && it.showIntro }
+
+            // Opening a case auto-inspects its first clue; that alone must not hide the intro.
+            val firstHotspot = catalog.byId(CaseIds.HIGH_PLAINS_MESA).allHotspots.first().id
+            terminalVm.onEvent(CaseEvent.HotspotInspected(firstHotspot))
+            val inspected = awaitMatching { firstHotspot in it.caseState.inspectedHotspotIds }
+            assertTrue(inspected.showIntro)
+
+            terminalVm.acknowledgeIntro()
+            val acknowledged = awaitMatching { it.caseState.introAcknowledged }
+            assertFalse(acknowledged.showIntro)
+
+            terminalVm.resetActiveCase()
+            awaitMatching { it.scrollToTopEpoch == 1 && it.showIntro }
+
             cancelAndIgnoreRemainingEvents()
         }
     }

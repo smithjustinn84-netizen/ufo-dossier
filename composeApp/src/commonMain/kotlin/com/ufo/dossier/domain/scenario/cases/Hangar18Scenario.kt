@@ -67,6 +67,11 @@ internal fun hangar18Scenario(): CaseScenario {
         briefingSummary = "At 02:11Z something dropped out of the Nevada sky beside Hangar 18, and by dawn the site was sealed. Explore three freeze-frame scenes, scan forensic exhibits, extract key words into your bank, and declassify the three redacted panels.",
         initialSceneAssetKey = "scene_desert_hangar",
         initialDispatchNote = "EXPLORE MODE: Tap any outlined clue on the scene to read speech bubbles, check pockets, or run forensic scans.",
+        introduction = listOf(
+            "19 JULY 1994 — 02:11 ZULU. NORAD tracking logged an object falling straight down over the Nevada Test Range. No re-entry burn. No sonic boom.",
+            "By sunrise Sector 4 was sealed. Patrol cars were turned back on Highway 375, the Hangar 18 duty roster had been wiped, and the official word was a training accident.",
+            "Three frames survived the purge. Study them closely, Investigator. Someone in them is lying.",
+        ),
         scenes = listOf(
             SceneTableauSpec(
                 id = "scene_h18_arroyo",

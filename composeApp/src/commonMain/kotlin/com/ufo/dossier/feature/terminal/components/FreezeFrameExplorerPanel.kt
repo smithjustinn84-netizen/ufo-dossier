@@ -31,14 +31,22 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.HorizontalDivider
@@ -61,6 +69,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.geometry.isSpecified
@@ -99,6 +108,9 @@ import androidx.compose.ui.unit.dp
 import com.ufo.dossier.core.assets.DossierAssetRegistry
 import com.ufo.dossier.core.designsystem.components.CrtScanlineOverlay
 import com.ufo.dossier.core.designsystem.components.TerminalChip
+import com.ufo.dossier.core.designsystem.components.TerminalIconButton
+import com.ufo.dossier.core.designsystem.components.TerminalOutlinesIcon
+import com.ufo.dossier.core.designsystem.components.TerminalZoomIcon
 import com.ufo.dossier.core.designsystem.components.rememberBreathingPhase
 import com.ufo.dossier.core.designsystem.components.rememberPopScale
 import com.ufo.dossier.core.designsystem.components.rememberRadarPulse
@@ -139,6 +151,7 @@ internal fun FreezeFrameExplorerPanel(
     onSelectHotspot: (hotspotId: String) -> Unit,
     onJumpToDeduce: () -> Unit,
     modifier: Modifier = Modifier,
+    scrollToTopEpoch: Int = 0,
 ) {
     val haptic = LocalHapticFeedback.current
     val activeScene = scenario.sceneById(caseState.activeSceneId) ?: scenario.scenes.first()
@@ -178,76 +191,51 @@ internal fun FreezeFrameExplorerPanel(
             .firstOrNull { (_, spot) -> !scenario.isHotspotComplete(spot, caseState) }
     }
 
-    Column(
-        modifier = modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
-        // 1. Scene Switcher Tabs
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-        ) {
-            scenario.scenes.forEach { scene ->
-                val isSelected = scene.id == activeScene.id
-                val done = scene.hotspots.count { scenario.isHotspotComplete(it, caseState) }
-                val total = scene.hotspots.size
-                val allDone = done == total
-                val tabInteraction = remember(scene.id) { MutableInteractionSource() }
-                val tabBg by animateColorAsState(
-                    targetValue = if (isSelected) FieldTerminalColors.AmberPhosphor else FieldTerminalColors.TerminalPanel,
-                    animationSpec = tween(160),
-                    label = "sceneTabBg",
-                )
-                Column(
-                    modifier = Modifier
-                        .weight(1f)
-                        .tactilePressScale(tabInteraction, pressedScale = 0.96f)
-                        .heightIn(min = 44.dp)
-                        .clip(RoundedCornerShape(3.dp))
-                        .background(tabBg)
-                        .border(
-                            1.dp,
-                            when {
-                                isSelected -> FieldTerminalColors.AmberPhosphor
-                                allDone -> FieldTerminalColors.NominalPhosphor.copy(alpha = 0.6f)
-                                else -> FieldTerminalColors.TerminalBorder
-                            },
-                            RoundedCornerShape(3.dp),
-                        )
-                        .clickable(
-                            interactionSource = tabInteraction,
-                            indication = null,
-                            role = Role.Tab,
-                        ) {
-                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                            onSelectScene(scene.id)
-                        }
-                        .padding(horizontal = 6.dp, vertical = 6.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Center,
-                ) {
-                    Text(
-                        text = scene.shortTabLabel,
-                        textAlign = TextAlign.Center,
-                        style = MaterialTheme.typography.labelSmall,
-                        color = if (isSelected) FieldTerminalColors.MatteCharcoal else FieldTerminalColors.AgedManila,
-                    )
-                    Text(
-                        text = if (allDone) "$done/$total ✓" else "$done/$total CLUES",
-                        textAlign = TextAlign.Center,
-                        style = MaterialTheme.typography.labelSmall,
-                        color = when {
-                            isSelected -> FieldTerminalColors.MatteCharcoal.copy(alpha = 0.75f)
-                            allDone -> FieldTerminalColors.NominalPhosphor
-                            else -> FieldTerminalColors.TerminalTextMuted
-                        },
-                    )
-                }
-            }
+    val deckScrollState = rememberScrollState()
+    val fallbackScrollState = rememberScrollState()
+    LaunchedEffect(scrollToTopEpoch, selectedHotspot?.id) {
+        deckScrollState.scrollTo(0)
+    }
+    LaunchedEffect(scrollToTopEpoch) {
+        if (scrollToTopEpoch > 0) {
+            fallbackScrollState.animateScrollTo(0)
+        }
+    }
+
+    BoxWithConstraints(modifier = modifier.fillMaxSize()) {
+        val isShortHeight = maxHeight < 460.dp
+        val naturalSceneHeight = maxWidth * (9f / 16f)
+        val stageHeight = if (isShortHeight) {
+            naturalSceneHeight.coerceAtMost(210.dp)
+        } else {
+            naturalSceneHeight.coerceAtMost((maxHeight * 0.44f).coerceAtLeast(180.dp))
         }
 
-        // 2. Interactive Freeze-Frame Tableau with Shaped Clue Outlines, Optical Loupe Zoom & Free Pinch/Pan
-        var isLoupeZoomed by remember(activeScene.id) { mutableStateOf(false) }
+        Column(modifier = Modifier.fillMaxSize()) {
+            // 1. Pinned Tier-3 Underline Scene Switcher
+            TerminalUnderlineTabRow(
+                items = scenario.scenes.map { scene ->
+                    val done = scene.hotspots.count { scenario.isHotspotComplete(it, caseState) }
+                    val total = scene.hotspots.size
+                    val allDone = done == total
+                    TerminalUnderlineTabItem(
+                        id = scene.id,
+                        label = scene.shortTabLabel,
+                        statusText = if (allDone) "$done/$total ✓" else "$done/$total",
+                        isSelected = scene.id == activeScene.id,
+                        isComplete = allDone,
+                    )
+                },
+                onSelect = { sceneId ->
+                    if (sceneId != activeScene.id) {
+                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        onSelectScene(sceneId)
+                    }
+                },
+            )
+
+            // 2. Interactive Freeze-Frame Tableau with Shaped Clue Outlines, Optical Loupe Zoom & Free Pinch/Pan
+            var isLoupeZoomed by remember(activeScene.id) { mutableStateOf(false) }
         var isManualZoomActive by remember(activeScene.id) { mutableStateOf(false) }
         var manualScale by remember(activeScene.id) { mutableFloatStateOf(1f) }
         var manualOffsetXFrac by remember(activeScene.id) { mutableFloatStateOf(0f) }
@@ -364,150 +352,62 @@ internal fun FreezeFrameExplorerPanel(
             }
         }
 
-        Surface(
-            modifier = Modifier.fillMaxWidth(),
-            color = FieldTerminalColors.TerminalPanel,
-            shape = RoundedCornerShape(4.dp),
-            border = BorderStroke(1.4.dp, FieldTerminalColors.AmberPhosphorMuted),
-        ) {
-            Column {
-                // Unobstructed terminal chrome header strip above the 16:9 picture:
-                // carries scene title/subtitle (or zoom telemetry) + view controls so zero UI covers the art.
-                val displayScale = if (isManualZoomActive) manualScale else scaleAnim.value
-                val zoomLabel = ((displayScale * 10f).roundToInt() / 10f)
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .background(FieldTerminalColors.MatteCharcoal)
-                        .padding(horizontal = 10.dp, vertical = 7.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Column(
-                        modifier = Modifier.weight(1f),
-                        verticalArrangement = Arrangement.spacedBy(1.dp),
-                    ) {
-                        Text(
-                            text = when {
-                                isLoupeZoomed && selectedHotspot != null ->
-                                    "LOUPE ${zoomLabel}× · ${selectedHotspot.label}"
-                                isManualZoomActive ->
-                                    "ZOOM ${zoomLabel}× · ${activeScene.shortTabLabel}"
-                                else ->
-                                    activeScene.title.uppercase()
-                            },
-                            style = MaterialTheme.typography.labelMedium,
-                            color = FieldTerminalColors.AmberPhosphor,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                        Text(
-                            text = activeScene.subtitle,
-                            style = MaterialTheme.typography.labelSmall,
-                            color = FieldTerminalColors.TerminalTextMuted,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(5.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        if (isManualZoomActive) {
-                            Box(
-                                modifier = Modifier
-                                    .clip(RoundedCornerShape(3.dp))
-                                    .background(FieldTerminalColors.AmberPhosphor)
-                                    .border(1.dp, FieldTerminalColors.AmberPhosphor, RoundedCornerShape(3.dp))
-                                    .clickable(role = Role.Button) {
-                                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                        manualScale = 1f
-                                        manualOffsetXFrac = 0f
-                                        manualOffsetYFrac = 0f
-                                        isManualZoomActive = false
-                                        isLoupeZoomed = false
-                                    }
-                                    .padding(horizontal = 7.dp, vertical = 4.dp),
-                            ) {
-                                Text(
-                                    text = "RESET",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = FieldTerminalColors.MatteCharcoal,
-                                )
-                            }
-                        }
-                        Box(
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(3.dp))
-                                .background(
-                                    if (showHints) FieldTerminalColors.TerminalPanelRaised else FieldTerminalColors.MatteCharcoal,
-                                )
-                                .border(
-                                    1.dp,
-                                    if (showHints) {
-                                        FieldTerminalColors.AmberPhosphor.copy(alpha = 0.7f)
-                                    } else {
-                                        FieldTerminalColors.TerminalBorder
-                                    },
-                                    RoundedCornerShape(3.dp),
-                                )
-                                .clickable(role = Role.Button) {
-                                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                    showHints = !showHints
-                                    if (showHints) sceneRevealed = true
-                                }
-                                .padding(horizontal = 7.dp, vertical = 4.dp),
-                        ) {
-                            Text(
-                                text = if (showHints) "OUTLINES ON" else "OUTLINES OFF",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = if (showHints) FieldTerminalColors.AmberPhosphor else FieldTerminalColors.TerminalTextMuted,
-                            )
-                        }
-                        if (selectedHotspot != null && !(isLoupeZoomed && isManualZoomActive)) {
-                            Box(
-                                modifier = Modifier
-                                    .clip(RoundedCornerShape(3.dp))
-                                    .background(
-                                        if (isLoupeZoomed) FieldTerminalColors.AmberPhosphor else FieldTerminalColors.TerminalPanelRaised,
-                                    )
-                                    .border(
-                                        1.dp,
-                                        if (isLoupeZoomed) {
-                                            FieldTerminalColors.AmberPhosphor
-                                        } else {
-                                            FieldTerminalColors.AgedManila.copy(alpha = 0.55f)
-                                        },
-                                        RoundedCornerShape(3.dp),
-                                    )
-                                    .clickable(role = Role.Button) {
-                                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                        isManualZoomActive = false
-                                        isLoupeZoomed = !isLoupeZoomed
-                                    }
-                                    .padding(horizontal = 7.dp, vertical = 4.dp),
-                            ) {
-                                Text(
-                                    text = if (isLoupeZoomed) "FULL" else "ZOOM",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = if (isLoupeZoomed) FieldTerminalColors.MatteCharcoal else FieldTerminalColors.AgedManila,
-                                )
-                            }
-                        }
-                    }
-                }
-                HorizontalDivider(color = FieldTerminalColors.TerminalBorder, thickness = 1.dp)
+        val displayScale = if (isManualZoomActive) manualScale else scaleAnim.value
+        val zoomLabel = ((displayScale * 10f).roundToInt() / 10f)
+        val stageAndDeckModifier = if (isShortHeight) {
+            Modifier
+                .weight(1f)
+                .fillMaxWidth()
+                .verticalScroll(fallbackScrollState)
+        } else {
+            Modifier
+                .weight(1f)
+                .fillMaxWidth()
+        }
 
-                BoxWithConstraints(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .aspectRatio(16f / 9f)
-                        .clipToBounds(),
-                ) {
-                    val density = LocalDensity.current
-                    val widthPx = constraints.maxWidth.toFloat()
-                    val heightPx = constraints.maxHeight.toFloat()
-                    val tapHitSlopPx = with(density) { 16.dp.toPx() }
+        Column(modifier = stageAndDeckModifier) {
+            // Whisper-slim scene location / zoom telemetry strip so no text ever overlaps the art.
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(FieldTerminalColors.MatteCharcoal)
+                    .padding(horizontal = 10.dp, vertical = 5.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = when {
+                        isLoupeZoomed && selectedHotspot != null ->
+                            "LOUPE ${zoomLabel}× · ${selectedHotspot.label}"
+                        isManualZoomActive ->
+                            "ZOOM ${zoomLabel}× · ${activeScene.shortTabLabel}"
+                        else ->
+                            activeScene.title.uppercase()
+                    },
+                    style = MaterialTheme.typography.labelSmall,
+                    color = if (isLoupeZoomed || isManualZoomActive) {
+                        FieldTerminalColors.AmberPhosphor
+                    } else {
+                        FieldTerminalColors.TerminalTextMuted
+                    },
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f),
+                )
+            }
+
+            // 2. Full-Bleed Freeze-Frame Stage with floating minimal top-right icon controls
+            BoxWithConstraints(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(stageHeight)
+                    .background(FieldTerminalColors.MatteCharcoal)
+                    .clipToBounds(),
+            ) {
+                val density = LocalDensity.current
+                val widthPx = constraints.maxWidth.toFloat()
+                val heightPx = constraints.maxHeight.toFloat()
+                val tapHitSlopPx = with(density) { 16.dp.toPx() }
 
                     val currentHotspots by rememberUpdatedState(activeScene.hotspots)
                     val currentSelectedHotspot by rememberUpdatedState(selectedHotspot)
@@ -884,78 +784,243 @@ internal fun FreezeFrameExplorerPanel(
                             }
                         }
                     }
-                }
 
-                // Quick-select hotspot strip below image for effortless thumb navigation
-                FlowRow(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 10.dp, vertical = 8.dp),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp),
-                ) {
-                    activeScene.hotspots.forEachIndexed { idx, spot ->
-                        val isSelected = selectedHotspot?.id == spot.id
-                        val pinState = hotspotPinState(scenario, spot, caseState)
-                        val isComplete = pinState == HotspotPinState.COMPLETE
-                        val visual = pinVisual(
-                            isSelected = isSelected,
-                            pinState = pinState,
-                        )
-                        TerminalChip(
-                            text = "${if (isComplete) "✓" else "${idx + 1}."} ${spot.label}",
-                            contentColor = if (isSelected) visual.label else visual.accentOnDark,
-                            containerColor = if (isSelected) visual.container else FieldTerminalColors.MatteCharcoal,
-                            borderColor = if (isSelected) {
-                                FieldTerminalColors.AgedManila
+                    // Minimal floating top-right icon controls (sibling above pointerInput so taps never leak into the scene)
+                    val hudScrim = FieldTerminalColors.MatteCharcoal.copy(alpha = 0.78f)
+                    val hudBorder = FieldTerminalColors.TerminalBorder.copy(alpha = 0.85f)
+                    Row(
+                        modifier = Modifier
+                            .align(Alignment.TopEnd)
+                            .padding(8.dp),
+                        horizontalArrangement = Arrangement.spacedBy(5.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        if (isManualZoomActive) {
+                            Box(
+                                modifier = Modifier
+                                    .heightIn(min = 32.dp)
+                                    .clip(RoundedCornerShape(4.dp))
+                                    .background(FieldTerminalColors.AmberPhosphor)
+                                    .clickable(role = Role.Button) {
+                                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                        manualScale = 1f
+                                        manualOffsetXFrac = 0f
+                                        manualOffsetYFrac = 0f
+                                        isManualZoomActive = false
+                                        isLoupeZoomed = false
+                                    }
+                                    .padding(horizontal = 8.dp, vertical = 4.dp),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Text(
+                                    text = "1×",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = FieldTerminalColors.MatteCharcoal,
+                                )
+                            }
+                        }
+
+                        TerminalIconButton(
+                            contentDescription = if (showHints) "Hide clue outlines" else "Show clue outlines",
+                            tooltip = if (showHints) "Hide clue outlines" else "Show clue outlines",
+                            minSize = 32.dp,
+                            containerColor = hudScrim,
+                            borderColor = if (showHints) {
+                                FieldTerminalColors.AmberPhosphor.copy(alpha = 0.72f)
                             } else {
-                                visual.accentOnDark.copy(alpha = if (isComplete) 0.4f else 0.6f)
+                                hudBorder
                             },
                             onClick = {
                                 haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                isManualZoomActive = false
-                                onSelectHotspot(spot.id)
+                                showHints = !showHints
+                                if (showHints) sceneRevealed = true
                             },
-                            style = MaterialTheme.typography.labelSmall,
-                            horizontalPadding = 9.dp,
-                        )
+                        ) {
+                            TerminalOutlinesIcon(
+                                enabled = showHints,
+                                tint = if (showHints) {
+                                    FieldTerminalColors.AmberPhosphor
+                                } else {
+                                    FieldTerminalColors.TerminalTextMuted
+                                },
+                                size = 16.dp,
+                            )
+                        }
+
+                        if (selectedHotspot != null && !(isLoupeZoomed && isManualZoomActive)) {
+                            TerminalIconButton(
+                                contentDescription = if (isLoupeZoomed) "Exit loupe zoom" else "Zoom in on clue",
+                                tooltip = if (isLoupeZoomed) "Return to full scene" else "Zoom in on clue",
+                                minSize = 32.dp,
+                                containerColor = if (isLoupeZoomed) {
+                                    FieldTerminalColors.AmberPhosphor
+                                } else {
+                                    hudScrim
+                                },
+                                borderColor = if (isLoupeZoomed) {
+                                    FieldTerminalColors.AmberPhosphor
+                                } else {
+                                    FieldTerminalColors.AgedManila.copy(alpha = 0.45f)
+                                },
+                                onClick = {
+                                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                    isManualZoomActive = false
+                                    isLoupeZoomed = !isLoupeZoomed
+                                },
+                            ) {
+                                TerminalZoomIcon(
+                                    isZoomed = isLoupeZoomed,
+                                    tint = if (isLoupeZoomed) {
+                                        FieldTerminalColors.MatteCharcoal
+                                    } else {
+                                        FieldTerminalColors.AgedManila
+                                    },
+                                    size = 16.dp,
+                                )
+                            }
+                        }
                     }
                 }
-            }
-        }
 
-        // 3. Active Hotspot Inspection & Word Extraction Card
-        AnimatedContent(
-            targetState = selectedHotspot,
-            contentKey = { it?.id },
-            transitionSpec = {
-                (fadeIn(tween(180)) + slideInVertically(tween(200)) { it / 16 })
-                    .togetherWith(fadeOut(tween(120)))
-            },
-            label = "hotspotCardTransition",
-        ) { hotspot ->
-            hotspot?.let {
-                HotspotInspectionCard(
-                    scenario = scenario,
-                    sceneResource = sceneResource,
-                    hotspot = it,
-                    caseState = caseState,
-                    isLoupeZoomed = isLoupeZoomed,
-                    onToggleLoupe = {
-                        isManualZoomActive = false
-                        isLoupeZoomed = !isLoupeZoomed
-                    },
-                    onLaunchLabScan = { onLaunchLabScan(it) },
-                    onExtractWords = { wordIds -> onExtractWords(it.id, wordIds) },
-                    nextStop = nextStop,
-                    onGoToNextStop = { scene, spot ->
-                        isManualZoomActive = false
-                        // Scene first: changing scene clears the selection, then we set the new one.
-                        if (scene.id != activeScene.id) onSelectScene(scene.id)
-                        onSelectHotspot(spot.id)
-                    },
-                    onJumpToDeduce = onJumpToDeduce,
-                )
+                HorizontalDivider(color = FieldTerminalColors.TerminalBorder, thickness = 1.dp)
+
+                // 3. Single-Row Auto-Scrolling Hotspot Selector Rail
+                val railState = rememberLazyListState()
+                val selectedSpotIndex = activeScene.hotspots.indexOfFirst { it.id == selectedHotspot?.id }
+                LaunchedEffect(activeScene.id, selectedSpotIndex) {
+                    if (selectedSpotIndex >= 0) {
+                        railState.animateScrollToItem(selectedSpotIndex)
+                    }
+                }
+                LazyRow(
+                    state = railState,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(FieldTerminalColors.TerminalPanel),
+                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 7.dp),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    itemsIndexed(
+                        items = activeScene.hotspots,
+                        key = { _, spot -> spot.id },
+                    ) { idx, spot ->
+                        val isSelected = selectedHotspot?.id == spot.id
+                        val pinState = hotspotPinState(scenario, spot, caseState)
+                        val isComplete = pinState == HotspotPinState.COMPLETE
+                        val accent = outlineAccentColor(pinState)
+                        val chipInteraction = remember(spot.id) { MutableInteractionSource() }
+                        val chipBg by animateColorAsState(
+                            targetValue = if (isSelected) {
+                                FieldTerminalColors.TerminalPanelRaised
+                            } else {
+                                FieldTerminalColors.MatteCharcoal
+                            },
+                            animationSpec = tween(160),
+                            label = "hotspotRailBg",
+                        )
+                        val chipBorder by animateColorAsState(
+                            targetValue = when {
+                                isSelected -> accent
+                                isComplete -> MutedCompleteGreen.copy(alpha = 0.35f)
+                                else -> FieldTerminalColors.TerminalBorder
+                            },
+                            animationSpec = tween(160),
+                            label = "hotspotRailBorder",
+                        )
+
+                        Row(
+                            modifier = Modifier
+                                .tactilePressScale(chipInteraction, pressedScale = 0.95f)
+                                .heightIn(min = 32.dp)
+                                .clip(RoundedCornerShape(4.dp))
+                                .background(chipBg)
+                                .border(
+                                    width = if (isSelected) 1.4.dp else 1.dp,
+                                    color = chipBorder,
+                                    shape = RoundedCornerShape(4.dp),
+                                )
+                                .clickable(
+                                    interactionSource = chipInteraction,
+                                    indication = null,
+                                    role = Role.Tab,
+                                ) {
+                                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                    isManualZoomActive = false
+                                    onSelectHotspot(spot.id)
+                                }
+                                .padding(horizontal = 9.dp, vertical = 5.dp),
+                            horizontalArrangement = Arrangement.spacedBy(5.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(
+                                text = if (isComplete) "✓" else "${idx + 1}",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = accent,
+                            )
+                            Text(
+                                text = spot.label,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = when {
+                                    isSelected -> FieldTerminalColors.AgedManila
+                                    isComplete -> MutedCompleteGreen
+                                    else -> FieldTerminalColors.TerminalTextMuted
+                                },
+                                maxLines = 1,
+                            )
+                        }
+                    }
+                }
+                HorizontalDivider(color = FieldTerminalColors.TerminalBorder, thickness = 1.dp)
+
+                // 4. Docked, Independently-Scrollable Clue Inspection Deck
+                val deckContainerModifier = if (isShortHeight) {
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 10.dp, vertical = 10.dp)
+                } else {
+                    Modifier
+                        .weight(1f)
+                        .fillMaxWidth()
+                        .verticalScroll(deckScrollState)
+                        .padding(horizontal = 10.dp, vertical = 10.dp)
+                }
+                Column(modifier = deckContainerModifier) {
+                    AnimatedContent(
+                        targetState = selectedHotspot,
+                        contentKey = { it?.id },
+                        transitionSpec = {
+                            (fadeIn(tween(180)) + slideInVertically(tween(200)) { it / 18 })
+                                .togetherWith(fadeOut(tween(120)))
+                        },
+                        label = "hotspotCardTransition",
+                    ) { hotspot ->
+                        hotspot?.let {
+                            HotspotInspectionCard(
+                                scenario = scenario,
+                                sceneResource = sceneResource,
+                                hotspot = it,
+                                caseState = caseState,
+                                isLoupeZoomed = isLoupeZoomed,
+                                onToggleLoupe = {
+                                    isManualZoomActive = false
+                                    isLoupeZoomed = !isLoupeZoomed
+                                },
+                                onLaunchLabScan = { onLaunchLabScan(it) },
+                                onExtractWords = { wordIds -> onExtractWords(it.id, wordIds) },
+                                nextStop = nextStop,
+                                onGoToNextStop = { scene, spot ->
+                                    isManualZoomActive = false
+                                    // Scene first: changing scene clears the selection, then we set the new one.
+                                    if (scene.id != activeScene.id) onSelectScene(scene.id)
+                                    onSelectHotspot(spot.id)
+                                },
+                                onJumpToDeduce = onJumpToDeduce,
+                            )
+                        }
+                    }
+                    Spacer(modifier = Modifier.height(6.dp))
+                }
             }
         }
     }
@@ -987,326 +1052,357 @@ private fun HotspotInspectionCard(
     val cardBg = if (isPaperCard) FieldTerminalColors.AgedManila else FieldTerminalColors.TerminalPanel
     val primaryInk = if (isPaperCard) FieldTerminalColors.DossierInk else FieldTerminalColors.AgedManila
     val mutedInk = if (isPaperCard) FieldTerminalColors.DossierInkMuted else FieldTerminalColors.TerminalTextMuted
-    val borderTint = when {
+    val stripeAccent = when {
         !isWordsUnlocked -> FieldTerminalColors.SkepticalTeal
-        uncollectedIds.isEmpty() -> FieldTerminalColors.NominalPhosphor
-        isPaperCard -> FieldTerminalColors.AgedManilaBorder
+        uncollectedIds.isEmpty() -> if (isPaperCard) FieldTerminalColors.SolvedInk else FieldTerminalColors.NominalPhosphor
+        isPaperCard -> FieldTerminalColors.ClassifiedStamp
         else -> FieldTerminalColors.AmberPhosphor
+    }
+    val subtleBorder = if (isPaperCard) {
+        FieldTerminalColors.AgedManilaBorder
+    } else {
+        FieldTerminalColors.TerminalBorder
     }
 
     Surface(
         modifier = Modifier.fillMaxWidth(),
         color = cardBg,
         shape = RoundedCornerShape(4.dp),
-        border = BorderStroke(1.5.dp, borderTint),
-        shadowElevation = 3.dp,
+        border = BorderStroke(1.dp, subtleBorder),
+        shadowElevation = 2.dp,
     ) {
         Column(
-            modifier = Modifier.padding(13.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .drawBehind {
+                    // Left semantic accent stripe without IntrinsicSize.Min so multi-line FlowRows never clip.
+                    drawRect(
+                        color = stripeAccent,
+                        topLeft = Offset.Zero,
+                        size = Size(3.5.dp.toPx(), size.height),
+                    )
+                }
+                .padding(start = 15.dp, end = 12.dp, top = 11.dp, bottom = 11.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    text = hotspot.kind.badge,
-                    style = MaterialTheme.typography.labelMedium,
-                    color = when {
-                        isPaperCard -> FieldTerminalColors.ClassifiedStamp
-                        isVisualCard -> FieldTerminalColors.AmberPhosphor
-                        else -> FieldTerminalColors.SkepticalTeal
-                    },
-                    modifier = Modifier
-                        .weight(1f)
-                        .padding(end = 8.dp),
-                )
-                val statusLabel = when {
-                    !isWordsUnlocked -> "SCAN REQUIRED"
-                    extractableTokens.isEmpty() -> "OBSERVED ✓"
-                    uncollectedIds.isEmpty() -> "ALL SAVED ✓"
-                    else -> "${uncollectedIds.size} NEW WORD${if (uncollectedIds.size == 1) "" else "S"}"
-                }
-                val statusTint = when {
-                    !isWordsUnlocked -> FieldTerminalColors.SkepticalTeal
-                    uncollectedIds.isEmpty() -> if (isPaperCard) FieldTerminalColors.SolvedInk else FieldTerminalColors.NominalPhosphor
-                    else -> if (isPaperCard) FieldTerminalColors.CautionInk else FieldTerminalColors.AmberPhosphor
-                }
-                Text(
-                    text = statusLabel,
-                    style = MaterialTheme.typography.labelSmall,
-                    color = statusTint,
-                    modifier = Modifier
-                        .border(1.dp, statusTint, RoundedCornerShape(2.dp))
-                        .padding(horizontal = 6.dp, vertical = 2.dp),
-                )
-            }
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(11.dp),
-                verticalAlignment = Alignment.Top,
-            ) {
-                val imageRes = when {
-                    hotspot.portraitAssetKey != null -> DossierAssetRegistry.resolvePortrait(hotspot.portraitAssetKey)
-                    hotspot.artifactAssetKey != null -> DossierAssetRegistry.resolveArtifact(hotspot.artifactAssetKey)
-                    else -> null
-                }
-                if (imageRes != null) {
-                    Box(
-                        modifier = Modifier
-                            .size(72.dp)
-                            .background(if (isPaperCard) Color(0xFFD5C8A8) else FieldTerminalColors.MatteCharcoal, RoundedCornerShape(3.dp))
-                            .border(1.2.dp, if (isPaperCard) FieldTerminalColors.DossierInk else FieldTerminalColors.AmberPhosphorMuted, RoundedCornerShape(3.dp))
-                            .padding(3.dp),
-                    ) {
-                        Image(
-                            painter = painterResource(imageRes),
-                            contentDescription = hotspot.label,
-                            contentScale = ContentScale.Crop,
-                            modifier = Modifier
-                                .matchParentSize()
-                                .clip(RoundedCornerShape(2.dp)),
-                        )
-                    }
-                } else {
-                    // Live cropped optical loupe from the freeze-frame image itself!
-                    SceneLoupeThumbnail(
-                        sceneResource = sceneResource,
-                        focusX = hotspot.xFraction,
-                        focusY = hotspot.yFraction,
-                        zoomScale = hotspot.zoomScale.coerceAtLeast(2.4f),
-                        contentDescription = hotspot.label,
-                        isLoupeActive = isLoupeZoomed,
-                        onClick = {
-                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                            onToggleLoupe()
-                        },
-                    )
-                }
-
-                Column(
-                    modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(4.dp),
-                ) {
-                    Text(
-                        text = hotspot.speakerName?.takeIf { it.isNotBlank() } ?: hotspot.label,
-                        style = MaterialTheme.typography.titleSmall,
-                        color = primaryInk,
-                    )
-                    if (!hotspot.speakerRole.isNullOrBlank()) {
-                        Text(
-                            text = hotspot.speakerRole,
-                            style = MaterialTheme.typography.labelSmall,
-                            color = mutedInk,
-                        )
-                    }
-                    val currentOnExtractWords by rememberUpdatedState(onExtractWords)
-                    val highlightedClueText = remember(
-                        clueText,
-                        isWordsUnlocked,
-                        extractableTokens,
-                        caseState.collectedWordIds,
-                        isPaperCard,
-                    ) {
-                        buildHighlightedClueText(
-                            rawText = clueText,
-                            tokens = if (isWordsUnlocked) extractableTokens else emptyList(),
-                            collectedIds = caseState.collectedWordIds,
-                            isPaperCard = isPaperCard,
-                            onTapWord = { wordId ->
-                                haptic.performHapticFeedback(HapticFeedbackType.Confirm)
-                                currentOnExtractWords(listOf(wordId))
-                            },
-                        )
-                    }
-                    Text(
-                        text = highlightedClueText,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = primaryInk,
-                    )
-                }
-            }
-
-            if (!isWordsUnlocked && hotspot.benchPuzzle != null) {
-                Button(
-                    onClick = {
-                        haptic.performHapticFeedback(HapticFeedbackType.VirtualKey)
-                        onLaunchLabScan()
-                    },
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(3.dp),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = FieldTerminalColors.SkepticalTeal,
-                        contentColor = FieldTerminalColors.MatteCharcoal,
-                    ),
-                ) {
-                    Text(
-                        text = "RUN ${hotspot.benchPuzzle.type.toolName} TO REVEAL CLUES",
-                        style = MaterialTheme.typography.labelLarge,
-                    )
-                }
-            } else if (extractableTokens.isNotEmpty()) {
-                HorizontalDivider(
-                    color = if (isPaperCard) FieldTerminalColors.AgedManilaBorder else FieldTerminalColors.TerminalBorder,
-                    thickness = 1.dp,
-                )
-
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(
-                        text = when {
-                            uncollectedIds.isEmpty() -> "IN YOUR WORD BANK"
-                            hotspot.wordMarks.any { it.wordId in uncollectedIds } -> "TAP A WORD — OR ZOOM IN AND TAP IT IN THE SCENE"
-                            else -> "TAP A WORD TO COLLECT IT"
-                        },
+                        text = hotspot.kind.badge,
                         style = MaterialTheme.typography.labelSmall,
-                        color = mutedInk,
-                        modifier = Modifier.weight(1f),
+                        color = when {
+                            isPaperCard -> FieldTerminalColors.ClassifiedStamp
+                            isVisualCard -> FieldTerminalColors.AmberPhosphor
+                            else -> FieldTerminalColors.SkepticalTeal
+                        },
+                        modifier = Modifier
+                            .weight(1f)
+                            .padding(end = 8.dp),
                     )
-                    if (uncollectedIds.size > 1) {
-                        TerminalChip(
-                            text = "COLLECT ALL +${uncollectedIds.size}",
-                            contentColor = FieldTerminalColors.MatteCharcoal,
-                            containerColor = FieldTerminalColors.AmberPhosphor,
-                            borderColor = FieldTerminalColors.AmberPhosphor,
-                            onClick = {
-                                haptic.performHapticFeedback(HapticFeedbackType.Confirm)
-                                onExtractWords(uncollectedIds)
-                            },
-                            minHeight = 34.dp,
-                        )
+                    val statusLabel = when {
+                        !isWordsUnlocked -> "SCAN REQUIRED"
+                        extractableTokens.isEmpty() -> "OBSERVED ✓"
+                        uncollectedIds.isEmpty() -> "SAVED ✓"
+                        else -> "+${uncollectedIds.size} NEW"
                     }
+                    val statusTint = when {
+                        !isWordsUnlocked -> FieldTerminalColors.SkepticalTeal
+                        uncollectedIds.isEmpty() -> if (isPaperCard) FieldTerminalColors.SolvedInk else FieldTerminalColors.NominalPhosphor
+                        else -> if (isPaperCard) FieldTerminalColors.CautionInk else FieldTerminalColors.AmberPhosphor
+                    }
+                    Text(
+                        text = statusLabel,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = statusTint,
+                        modifier = Modifier
+                            .background(statusTint.copy(alpha = 0.12f), RoundedCornerShape(3.dp))
+                            .padding(horizontal = 6.dp, vertical = 2.dp),
+                    )
                 }
 
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(7.dp),
-                    verticalArrangement = Arrangement.spacedBy(7.dp),
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(11.dp),
+                    verticalAlignment = Alignment.Top,
                 ) {
-                    extractableTokens.forEach { token ->
-                        val isCollected = token.id in caseState.collectedWordIds
-                        val catAccent = wordCategoryColor(token.category)
-                        val collectedInk = if (isPaperCard) FieldTerminalColors.SolvedInk else FieldTerminalColors.NominalPhosphor
-                        val chipInteraction = remember(token.id) { MutableInteractionSource() }
-                        val wasCollected = remember(token.id) { BooleanArray(1) { isCollected } }
-                        var collectPopEpoch by remember(token.id) { mutableIntStateOf(0) }
-                        SideEffect {
-                            if (isCollected && !wasCollected[0]) {
-                                collectPopEpoch++
-                            }
-                            wasCollected[0] = isCollected
-                        }
-                        val popScaleState = rememberPopScale(triggerKey = collectPopEpoch, peakScale = 1.13f)
-                        val chipBg by animateColorAsState(
-                            targetValue = when {
-                                isCollected && isPaperCard -> FieldTerminalColors.SolvedPaper
-                                isCollected -> Color(0xFF132A1C)
-                                isPaperCard -> FieldTerminalColors.DossierInk
-                                else -> FieldTerminalColors.MatteCharcoal
-                            },
-                            animationSpec = tween(180),
-                            label = "wordChipBg",
-                        )
-                        val chipBorder by animateColorAsState(
-                            targetValue = if (isCollected) collectedInk else catAccent,
-                            animationSpec = tween(180),
-                            label = "wordChipBorder",
-                        )
-                        Row(
+                    val imageRes = when {
+                        hotspot.portraitAssetKey != null -> DossierAssetRegistry.resolvePortrait(hotspot.portraitAssetKey)
+                        hotspot.artifactAssetKey != null -> DossierAssetRegistry.resolveArtifact(hotspot.artifactAssetKey)
+                        else -> null
+                    }
+                    if (imageRes != null) {
+                        Box(
                             modifier = Modifier
-                                .graphicsLayer {
-                                    val s = popScaleState.value
-                                    scaleX = s
-                                    scaleY = s
-                                }
-                                .tactilePressScale(chipInteraction, pressedScale = 0.93f)
-                                .heightIn(min = 36.dp)
-                                .clip(RoundedCornerShape(3.dp))
-                                .background(chipBg)
-                                .border(
-                                    1.2.dp,
-                                    chipBorder,
+                                .size(68.dp)
+                                .background(
+                                    if (isPaperCard) Color(0xFFD5C8A8) else FieldTerminalColors.MatteCharcoal,
                                     RoundedCornerShape(3.dp),
                                 )
-                                .clickable(
-                                    interactionSource = chipInteraction,
-                                    indication = null,
-                                    enabled = !isCollected,
-                                    role = Role.Button,
-                                ) {
-                                    haptic.performHapticFeedback(HapticFeedbackType.Confirm)
-                                    onExtractWords(listOf(token.id))
-                                }
-                                .padding(horizontal = 10.dp, vertical = 6.dp),
-                            horizontalArrangement = Arrangement.spacedBy(6.dp),
-                            verticalAlignment = Alignment.CenterVertically,
+                                .border(
+                                    1.dp,
+                                    if (isPaperCard) FieldTerminalColors.AgedManilaBorder else FieldTerminalColors.TerminalBorder,
+                                    RoundedCornerShape(3.dp),
+                                )
+                                .padding(2.dp),
                         ) {
-                            Text(
-                                text = token.category.shortTag,
-                                style = MaterialTheme.typography.labelSmall,
-                                color = if (isCollected) collectedInk else catAccent,
+                            Image(
+                                painter = painterResource(imageRes),
+                                contentDescription = hotspot.label,
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier
+                                    .matchParentSize()
+                                    .clip(RoundedCornerShape(2.dp)),
                             )
+                        }
+                    } else {
+                        // Live cropped optical loupe from the freeze-frame image itself!
+                        SceneLoupeThumbnail(
+                            sceneResource = sceneResource,
+                            focusX = hotspot.xFraction,
+                            focusY = hotspot.yFraction,
+                            zoomScale = hotspot.zoomScale.coerceAtLeast(2.4f),
+                            contentDescription = hotspot.label,
+                            isLoupeActive = isLoupeZoomed,
+                            onClick = {
+                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                onToggleLoupe()
+                            },
+                        )
+                    }
+
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                    ) {
+                        Text(
+                            text = hotspot.speakerName?.takeIf { it.isNotBlank() } ?: hotspot.label,
+                            style = MaterialTheme.typography.titleSmall,
+                            color = primaryInk,
+                        )
+                        if (!hotspot.speakerRole.isNullOrBlank()) {
                             Text(
-                                text = if (isCollected) "${token.text} ✓" else "+ ${token.text}",
-                                style = MaterialTheme.typography.labelMedium,
-                                color = when {
-                                    isCollected -> collectedInk
-                                    else -> FieldTerminalColors.AgedManila
+                                text = hotspot.speakerRole,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = mutedInk,
+                            )
+                        }
+                        val currentOnExtractWords by rememberUpdatedState(onExtractWords)
+                        val highlightedClueText = remember(
+                            clueText,
+                            isWordsUnlocked,
+                            extractableTokens,
+                            caseState.collectedWordIds,
+                            isPaperCard,
+                        ) {
+                            buildHighlightedClueText(
+                                rawText = clueText,
+                                tokens = if (isWordsUnlocked) extractableTokens else emptyList(),
+                                collectedIds = caseState.collectedWordIds,
+                                isPaperCard = isPaperCard,
+                                onTapWord = { wordId ->
+                                    haptic.performHapticFeedback(HapticFeedbackType.Confirm)
+                                    currentOnExtractWords(listOf(wordId))
                                 },
                             )
                         }
+                        Text(
+                            text = highlightedClueText,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = primaryInk,
+                        )
                     }
                 }
-            }
 
-            // Once this clue has nothing left to give, hand the player their next move instead
-            // of sending them back up to hunt for an unvisited pin.
-            if (isWordsUnlocked && uncollectedIds.isEmpty()) {
-                val goesToDeduce = nextStop == null
-                val (nextScene, nextSpot) = nextStop ?: (null to null)
-                val label = when {
-                    nextSpot == null -> "ALL CLUES FOUND — START DEDUCING ›"
-                    nextScene?.id != caseState.activeSceneId ->
-                        "NEXT SCENE: ${nextScene?.shortTabLabel} ›"
-                    else -> "NEXT CLUE: ${nextSpot.label} ›"
-                }
-                Button(
-                    onClick = {
-                        haptic.performHapticFeedback(HapticFeedbackType.VirtualKey)
-                        if (nextScene != null && nextSpot != null) onGoToNextStop(nextScene, nextSpot) else onJumpToDeduce()
-                    },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(min = 48.dp),
-                    shape = RoundedCornerShape(3.dp),
-                    colors = if (goesToDeduce) {
-                        ButtonDefaults.buttonColors(
-                            containerColor = FieldTerminalColors.AmberPhosphor,
+                if (!isWordsUnlocked && hotspot.benchPuzzle != null) {
+                    Button(
+                        onClick = {
+                            haptic.performHapticFeedback(HapticFeedbackType.VirtualKey)
+                            onLaunchLabScan()
+                        },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 44.dp),
+                        shape = RoundedCornerShape(3.dp),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = FieldTerminalColors.SkepticalTeal,
                             contentColor = FieldTerminalColors.MatteCharcoal,
+                        ),
+                    ) {
+                        Text(
+                            text = "RUN ${hotspot.benchPuzzle.type.toolName} ›",
+                            style = MaterialTheme.typography.labelLarge,
                         )
-                    } else if (isPaperCard) {
-                        ButtonDefaults.buttonColors(
-                            containerColor = FieldTerminalColors.DossierInk,
-                            contentColor = FieldTerminalColors.AmberPhosphor,
-                        )
-                    } else {
-                        ButtonDefaults.buttonColors(
-                            containerColor = FieldTerminalColors.TerminalPanelRaised,
-                            contentColor = FieldTerminalColors.AmberPhosphor,
-                        )
-                    },
-                ) {
-                    Text(
-                        text = label,
-                        style = MaterialTheme.typography.labelLarge,
-                        textAlign = TextAlign.Center,
+                    }
+                } else if (extractableTokens.isNotEmpty()) {
+                    HorizontalDivider(
+                        color = subtleBorder.copy(alpha = 0.7f),
+                        thickness = 1.dp,
                     )
+
+                    val hasUncollectedSceneMark = hotspot.wordMarks.any { it.wordId in uncollectedIds }
+                    if (uncollectedIds.size > 1 || hasUncollectedSceneMark) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(
+                                text = if (hasUncollectedSceneMark) {
+                                    "COLLECT BELOW OR ZOOM & TAP IN SCENE"
+                                } else {
+                                    "WORD BANK PICKUPS"
+                                },
+                                style = MaterialTheme.typography.labelSmall,
+                                color = mutedInk,
+                                modifier = Modifier.weight(1f),
+                            )
+                            if (uncollectedIds.size > 1) {
+                                TerminalChip(
+                                    text = "COLLECT ALL +${uncollectedIds.size}",
+                                    contentColor = FieldTerminalColors.MatteCharcoal,
+                                    containerColor = FieldTerminalColors.AmberPhosphor,
+                                    borderColor = FieldTerminalColors.AmberPhosphor,
+                                    onClick = {
+                                        haptic.performHapticFeedback(HapticFeedbackType.Confirm)
+                                        onExtractWords(uncollectedIds)
+                                    },
+                                    minHeight = 32.dp,
+                                    style = MaterialTheme.typography.labelSmall,
+                                )
+                            }
+                        }
+                    }
+
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(7.dp),
+                        verticalArrangement = Arrangement.spacedBy(7.dp),
+                    ) {
+                        extractableTokens.forEach { token ->
+                            val isCollected = token.id in caseState.collectedWordIds
+                            val catAccent = wordCategoryColor(token.category)
+                            val collectedInk = if (isPaperCard) FieldTerminalColors.SolvedInk else FieldTerminalColors.NominalPhosphor
+                            val chipInteraction = remember(token.id) { MutableInteractionSource() }
+                            val wasCollected = remember(token.id) { BooleanArray(1) { isCollected } }
+                            var collectPopEpoch by remember(token.id) { mutableIntStateOf(0) }
+                            SideEffect {
+                                if (isCollected && !wasCollected[0]) {
+                                    collectPopEpoch++
+                                }
+                                wasCollected[0] = isCollected
+                            }
+                            val popScaleState = rememberPopScale(triggerKey = collectPopEpoch, peakScale = 1.13f)
+                            val chipBg by animateColorAsState(
+                                targetValue = when {
+                                    isCollected && isPaperCard -> FieldTerminalColors.SolvedPaper
+                                    isCollected -> Color(0xFF132A1C)
+                                    isPaperCard -> FieldTerminalColors.DossierInk
+                                    else -> FieldTerminalColors.MatteCharcoal
+                                },
+                                animationSpec = tween(180),
+                                label = "wordChipBg",
+                            )
+                            val chipBorder by animateColorAsState(
+                                targetValue = if (isCollected) {
+                                    collectedInk.copy(alpha = 0.65f)
+                                } else {
+                                    catAccent.copy(alpha = 0.85f)
+                                },
+                                animationSpec = tween(180),
+                                label = "wordChipBorder",
+                            )
+                            Row(
+                                modifier = Modifier
+                                    .graphicsLayer {
+                                        val s = popScaleState.value
+                                        scaleX = s
+                                        scaleY = s
+                                    }
+                                    .tactilePressScale(chipInteraction, pressedScale = 0.93f)
+                                    .heightIn(min = 36.dp)
+                                    .clip(RoundedCornerShape(3.dp))
+                                    .background(chipBg)
+                                    .border(1.dp, chipBorder, RoundedCornerShape(3.dp))
+                                    .clickable(
+                                        interactionSource = chipInteraction,
+                                        indication = null,
+                                        enabled = !isCollected,
+                                        role = Role.Button,
+                                    ) {
+                                        haptic.performHapticFeedback(HapticFeedbackType.Confirm)
+                                        onExtractWords(listOf(token.id))
+                                    }
+                                    .padding(horizontal = 10.dp, vertical = 6.dp),
+                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(6.dp)
+                                        .clip(CircleShape)
+                                        .background(if (isCollected) collectedInk else catAccent),
+                                )
+                                Text(
+                                    text = token.category.shortTag,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = if (isCollected) collectedInk else catAccent,
+                                )
+                                Text(
+                                    text = if (isCollected) "${token.text} ✓" else "+ ${token.text}",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = if (isCollected) collectedInk else FieldTerminalColors.AgedManila,
+                                )
+                            }
+                        }
+                    }
                 }
-            }
+
+                // Once this clue has nothing left to give, hand the player their next move instead
+                // of sending them back up to hunt for an unvisited pin.
+                if (isWordsUnlocked && uncollectedIds.isEmpty()) {
+                    val goesToDeduce = nextStop == null
+                    val (nextScene, nextSpot) = nextStop ?: (null to null)
+                    val label = when {
+                        nextSpot == null -> "ALL CLUES FOUND — START DEDUCING ›"
+                        nextScene?.id != caseState.activeSceneId ->
+                            "NEXT SCENE: ${nextScene?.shortTabLabel} ›"
+                        else -> "NEXT CLUE: ${nextSpot.label} ›"
+                    }
+                    Button(
+                        onClick = {
+                            haptic.performHapticFeedback(HapticFeedbackType.VirtualKey)
+                            if (nextScene != null && nextSpot != null) onGoToNextStop(nextScene, nextSpot) else onJumpToDeduce()
+                        },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 44.dp),
+                        shape = RoundedCornerShape(3.dp),
+                        colors = if (goesToDeduce) {
+                            ButtonDefaults.buttonColors(
+                                containerColor = FieldTerminalColors.AmberPhosphor,
+                                contentColor = FieldTerminalColors.MatteCharcoal,
+                            )
+                        } else if (isPaperCard) {
+                            ButtonDefaults.buttonColors(
+                                containerColor = FieldTerminalColors.DossierInk,
+                                contentColor = FieldTerminalColors.AmberPhosphor,
+                            )
+                        } else {
+                            ButtonDefaults.buttonColors(
+                                containerColor = FieldTerminalColors.TerminalPanelRaised,
+                                contentColor = FieldTerminalColors.AmberPhosphor,
+                            )
+                        },
+                    ) {
+                        Text(
+                            text = label,
+                            style = MaterialTheme.typography.labelLarge,
+                            textAlign = TextAlign.Center,
+                        )
+                    }
+                }
         }
     }
 }
@@ -1636,85 +1732,3 @@ private fun hotspotPinState(
 }
 
 private val MutedCompleteGreen = Color(0xFF4F9A6A)
-private val MutedCompleteGreenContainer = Color(0xCC111F17)
-private val MutedCompleteGreenSelected = Color(0xFF3E7D55)
-
-private data class PinVisual(
-    val accent: Color,
-    val accentOnDark: Color,
-    val container: Color,
-    val label: Color,
-    val badgeContainer: Color,
-    val badgeInk: Color,
-)
-
-/**
- * 3-tier pin & chip colour hierarchy:
- * - [HotspotPinState.UNINSPECTED]: amber (high-priority attention cue, paired with amber radar pulse)
- * - [HotspotPinState.PENDING]: teal (inspected / pending scan or unextracted words remaining)
- * - [HotspotPinState.COMPLETE]: muted green checkmark (100% word-extracted & any scan completed)
- */
-private fun pinVisual(
-    isSelected: Boolean,
-    pinState: HotspotPinState,
-): PinVisual = when (pinState) {
-    HotspotPinState.UNINSPECTED -> if (isSelected) {
-        PinVisual(
-            accent = FieldTerminalColors.AmberPhosphor,
-            accentOnDark = FieldTerminalColors.AmberPhosphor,
-            container = FieldTerminalColors.AmberPhosphor,
-            label = FieldTerminalColors.MatteCharcoal,
-            badgeContainer = FieldTerminalColors.MatteCharcoal,
-            badgeInk = FieldTerminalColors.AmberPhosphor,
-        )
-    } else {
-        PinVisual(
-            accent = FieldTerminalColors.AmberPhosphor,
-            accentOnDark = FieldTerminalColors.AmberPhosphor,
-            container = Color(0xE6221A0C),
-            label = FieldTerminalColors.AmberPhosphor,
-            badgeContainer = FieldTerminalColors.AmberPhosphor,
-            badgeInk = FieldTerminalColors.MatteCharcoal,
-        )
-    }
-
-    HotspotPinState.PENDING -> if (isSelected) {
-        PinVisual(
-            accent = FieldTerminalColors.SkepticalTeal,
-            accentOnDark = FieldTerminalColors.SkepticalTeal,
-            container = FieldTerminalColors.SkepticalTeal,
-            label = FieldTerminalColors.MatteCharcoal,
-            badgeContainer = FieldTerminalColors.MatteCharcoal,
-            badgeInk = FieldTerminalColors.SkepticalTeal,
-        )
-    } else {
-        PinVisual(
-            accent = FieldTerminalColors.SkepticalTeal,
-            accentOnDark = FieldTerminalColors.SkepticalTeal,
-            container = Color(0xE60C2224),
-            label = FieldTerminalColors.SkepticalTeal,
-            badgeContainer = FieldTerminalColors.SkepticalTeal,
-            badgeInk = FieldTerminalColors.MatteCharcoal,
-        )
-    }
-
-    HotspotPinState.COMPLETE -> if (isSelected) {
-        PinVisual(
-            accent = MutedCompleteGreen,
-            accentOnDark = MutedCompleteGreen,
-            container = MutedCompleteGreenSelected,
-            label = FieldTerminalColors.AgedManila,
-            badgeContainer = FieldTerminalColors.MatteCharcoal,
-            badgeInk = FieldTerminalColors.NominalPhosphor,
-        )
-    } else {
-        PinVisual(
-            accent = MutedCompleteGreen,
-            accentOnDark = MutedCompleteGreen,
-            container = MutedCompleteGreenContainer,
-            label = MutedCompleteGreen,
-            badgeContainer = MutedCompleteGreen.copy(alpha = 0.85f),
-            badgeInk = FieldTerminalColors.MatteCharcoal,
-        )
-    }
-}

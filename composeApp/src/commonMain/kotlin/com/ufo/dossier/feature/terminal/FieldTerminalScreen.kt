@@ -1,34 +1,27 @@
 package com.ufo.dossier.feature.terminal
 
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -46,17 +39,10 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.key.KeyEvent
 import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
@@ -64,10 +50,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.window.core.layout.WindowSizeClass
 import com.ufo.dossier.core.audio.TerminalHapticCue
-import com.ufo.dossier.core.designsystem.components.TerminalTooltip
-import com.ufo.dossier.core.designsystem.components.rememberBreathingPhase
 import com.ufo.dossier.core.designsystem.components.rememberPopScale
-import com.ufo.dossier.core.designsystem.components.tactilePressScale
 import com.ufo.dossier.core.designsystem.theme.FieldTerminalColors
 import com.ufo.dossier.core.designsystem.theme.FieldTerminalTheme
 import com.ufo.dossier.core.ui.FormFactorPreviews
@@ -84,11 +67,12 @@ import com.ufo.dossier.domain.model.TurnLogEntry
 import com.ufo.dossier.domain.scenario.CuratedScenarioCatalog
 import com.ufo.dossier.feature.terminal.components.CaseClosedCeremonyDialog
 import com.ufo.dossier.feature.terminal.components.DeductionWorkbenchPanel
-import com.ufo.dossier.feature.terminal.components.FieldDispatchBanner
+import com.ufo.dossier.feature.terminal.components.FieldDispatchToast
 import com.ufo.dossier.feature.terminal.components.FieldLogBottomSheet
 import com.ufo.dossier.feature.terminal.components.FieldManualDialog
 import com.ufo.dossier.feature.terminal.components.FieldTerminalTopBar
 import com.ufo.dossier.feature.terminal.components.FreezeFrameExplorerPanel
+import com.ufo.dossier.feature.terminal.components.InvestigationBottomBar
 import com.ufo.dossier.feature.terminal.components.LabBenchPuzzleDialog
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
@@ -168,6 +152,7 @@ fun FieldTerminalScreen(
     onGeigerCue: () -> Unit = {},
     onInstrumentLock: () -> Unit = onGeigerCue,
     onAnomalyAlert: () -> Unit = {},
+    initialModeDeduce: Boolean = false,
 ) {
     var showLogDrawer by rememberSaveable { mutableStateOf(false) }
     var showFieldManual by rememberSaveable { mutableStateOf(false) }
@@ -184,7 +169,11 @@ fun FieldTerminalScreen(
             ceremonyAcknowledged = false
         }
     }
-    var activeModeName by rememberSaveable(scenario.id) { mutableStateOf(InvestigationMode.EXPLORE.name) }
+    var activeModeName by rememberSaveable(scenario.id) {
+        mutableStateOf(
+            if (initialModeDeduce) InvestigationMode.DEDUCE.name else InvestigationMode.EXPLORE.name,
+        )
+    }
     val activeMode = InvestigationMode.entries.firstOrNull { it.name == activeModeName } ?: InvestigationMode.EXPLORE
     // Saved by id so an open lab puzzle survives rotation, folding and window resizes.
     var activeScanHotspotId by rememberSaveable(scenario.id) { mutableStateOf<String?>(null) }
@@ -198,7 +187,6 @@ fun FieldTerminalScreen(
         WindowSizeClass.WIDTH_DP_EXPANDED_LOWER_BOUND,
     )
 
-    val scrollState = rememberScrollState()
     val haptic = LocalHapticFeedback.current
     val resetCase = {
         selectedHotspotId = null
@@ -265,12 +253,6 @@ fun FieldTerminalScreen(
         }
     }
 
-    LaunchedEffect(scrollToTopEpoch, activeMode, isExpandedLayout) {
-        if (scrollToTopEpoch > 0) {
-            scrollState.animateScrollTo(0)
-        }
-    }
-
     Scaffold(
         modifier = Modifier
             .fillMaxSize()
@@ -284,6 +266,7 @@ fun FieldTerminalScreen(
                     scenario = scenario,
                     caseState = caseState,
                     isSoundMuted = isSoundMuted,
+                    showNotesAction = isExpandedLayout,
                     onBackToArchive = {
                         haptic.performHapticFeedback(HapticFeedbackType.VirtualKey)
                         onBackToArchive()
@@ -308,179 +291,196 @@ fun FieldTerminalScreen(
                         scenario = scenario,
                         caseState = caseState,
                     )
-                } else {
-                    ModeSwitcherBar(
-                        activeMode = activeMode,
-                        scenario = scenario,
-                        caseState = caseState,
-                        onSelectMode = { mode ->
-                            if (mode != activeMode) {
-                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                onRelayClick()
-                                activeModeName = mode.name
-                            }
-                        },
-                    )
                 }
-                FieldDispatchBanner(
+            }
+        },
+        bottomBar = {
+            if (!isExpandedLayout) {
+                InvestigationBottomBar(
+                    isExploreActive = activeMode == InvestigationMode.EXPLORE,
+                    scenario = scenario,
                     caseState = caseState,
-                    onStreamingChunk = onStreamingChunk,
+                    onSelectExplore = {
+                        if (activeMode != InvestigationMode.EXPLORE) {
+                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            onRelayClick()
+                            activeModeName = InvestigationMode.EXPLORE.name
+                        }
+                    },
+                    onSelectDeduce = {
+                        if (activeMode != InvestigationMode.DEDUCE) {
+                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            onRelayClick()
+                            activeModeName = InvestigationMode.DEDUCE.name
+                        }
+                    },
+                    onOpenNotes = {
+                        haptic.performHapticFeedback(HapticFeedbackType.VirtualKey)
+                        onRelayClick()
+                        showLogDrawer = true
+                    },
                 )
             }
         },
     ) { innerPadding ->
-        if (isExpandedLayout) {
-            Row(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(innerPadding),
-            ) {
-                ExplorePaneContent(
-                    scenario = scenario,
-                    caseState = caseState,
-                    scrollState = scrollState,
-                    selectedHotspotId = selectedHotspotId,
-                    onSelectScene = { sceneId ->
-                        selectedHotspotId = null
-                        onEvent(CaseEvent.SceneSelected(sceneId))
-                    },
-                    onSelectHotspot = { selectedHotspotId = it },
-                    onJumpToDeduce = {
-                        onRelayClick()
-                        activeModeName = InvestigationMode.DEDUCE.name
-                    },
-                    onInspectHotspot = { hotspotId ->
-                        onEvent(CaseEvent.HotspotInspected(hotspotId))
-                    },
-                    onLaunchLabScan = { hotspot ->
-                        activeScanHotspotId = hotspot.id
-                    },
-                    onExtractWords = { hotspotId, wordIds ->
-                        onEvent(CaseEvent.WordsExtracted(hotspotId, wordIds))
-                    },
-                    modifier = Modifier
-                        .weight(0.52f)
-                        .fillMaxHeight(),
-                )
-                VerticalDivider(
-                    modifier = Modifier.fillMaxHeight(),
-                    thickness = 1.dp,
-                    color = FieldTerminalColors.TerminalBorder,
-                )
-                DeducePaneContent(
-                    scenario = scenario,
-                    caseState = caseState,
-                    showVictoryCard = !showCaseClosedCeremony,
-                    activePanelId = activePanelId,
-                    onAssignWord = { panelId, slotId, wordId ->
-                        onEvent(CaseEvent.BlankWordAssigned(panelId, slotId, wordId))
-                    },
-                    onSubmitPanel = { panelId ->
-                        onEvent(CaseEvent.PanelSubmitted(panelId))
-                    },
-                    onJumpToExplore = {
-                        onRelayClick()
-                        activeModeName = InvestigationMode.EXPLORE.name
-                    },
-                    onOpenNotes = {
-                        onRelayClick()
-                        showLogDrawer = true
-                    },
-                    onResetCase = resetCase,
-                    onBackToArchive = onBackToArchive,
-                    onSelectPanel = { panelId ->
-                        if (panelId != activePanelId) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(innerPadding),
+        ) {
+            if (isExpandedLayout) {
+                Row(modifier = Modifier.fillMaxSize()) {
+                    ExplorePaneContent(
+                        scenario = scenario,
+                        caseState = caseState,
+                        scrollToTopEpoch = scrollToTopEpoch,
+                        selectedHotspotId = selectedHotspotId,
+                        onSelectScene = { sceneId ->
+                            selectedHotspotId = null
+                            onEvent(CaseEvent.SceneSelected(sceneId))
+                        },
+                        onSelectHotspot = { selectedHotspotId = it },
+                        onJumpToDeduce = {
                             onRelayClick()
-                            activePanelId = panelId
+                            activeModeName = InvestigationMode.DEDUCE.name
+                        },
+                        onInspectHotspot = { hotspotId ->
+                            onEvent(CaseEvent.HotspotInspected(hotspotId))
+                        },
+                        onLaunchLabScan = { hotspot ->
+                            activeScanHotspotId = hotspot.id
+                        },
+                        onExtractWords = { hotspotId, wordIds ->
+                            onEvent(CaseEvent.WordsExtracted(hotspotId, wordIds))
+                        },
+                        modifier = Modifier
+                            .weight(0.52f)
+                            .fillMaxHeight(),
+                    )
+                    VerticalDivider(
+                        modifier = Modifier.fillMaxHeight(),
+                        thickness = 1.dp,
+                        color = FieldTerminalColors.TerminalBorder,
+                    )
+                    DeducePaneContent(
+                        scenario = scenario,
+                        caseState = caseState,
+                        showVictoryCard = !showCaseClosedCeremony,
+                        activePanelId = activePanelId,
+                        onAssignWord = { panelId, slotId, wordId ->
+                            onEvent(CaseEvent.BlankWordAssigned(panelId, slotId, wordId))
+                        },
+                        onSubmitPanel = { panelId ->
+                            onEvent(CaseEvent.PanelSubmitted(panelId))
+                        },
+                        onJumpToExplore = {
+                            onRelayClick()
+                            activeModeName = InvestigationMode.EXPLORE.name
+                        },
+                        onOpenNotes = {
+                            onRelayClick()
+                            showLogDrawer = true
+                        },
+                        onResetCase = resetCase,
+                        onBackToArchive = onBackToArchive,
+                        onSelectPanel = { panelId ->
+                            if (panelId != activePanelId) {
+                                onRelayClick()
+                                activePanelId = panelId
+                            }
+                        },
+                        modifier = Modifier
+                            .weight(0.48f)
+                            .fillMaxHeight(),
+                    )
+                }
+            } else {
+                AnimatedContent(
+                    targetState = activeMode,
+                    transitionSpec = {
+                        val toDeduce = targetState == InvestigationMode.DEDUCE
+                        if (toDeduce) {
+                            (slideInHorizontally(tween(220)) { it / 8 } + fadeIn(tween(180)))
+                                .togetherWith(slideOutHorizontally(tween(180)) { -it / 10 } + fadeOut(tween(140)))
+                        } else {
+                            (slideInHorizontally(tween(220)) { -it / 8 } + fadeIn(tween(180)))
+                                .togetherWith(slideOutHorizontally(tween(180)) { it / 10 } + fadeOut(tween(140)))
                         }
                     },
-                    modifier = Modifier
-                        .weight(0.48f)
-                        .fillMaxHeight(),
-                )
-            }
-        } else {
-            AnimatedContent(
-                targetState = activeMode,
-                transitionSpec = {
-                    val toDeduce = targetState == InvestigationMode.DEDUCE
-                    if (toDeduce) {
-                        (slideInHorizontally(tween(220)) { it / 8 } + fadeIn(tween(180)))
-                            .togetherWith(slideOutHorizontally(tween(180)) { -it / 10 } + fadeOut(tween(140)))
-                    } else {
-                        (slideInHorizontally(tween(220)) { -it / 8 } + fadeIn(tween(180)))
-                            .togetherWith(slideOutHorizontally(tween(180)) { it / 10 } + fadeOut(tween(140)))
-                    }
-                },
-                label = "exploreDeduceModeTransition",
-            ) { mode ->
-                when (mode) {
-                    InvestigationMode.EXPLORE -> {
-                        ExplorePaneContent(
-                            scenario = scenario,
-                            caseState = caseState,
-                            scrollState = scrollState,
-                            selectedHotspotId = selectedHotspotId,
-                            onSelectScene = { sceneId ->
-                                selectedHotspotId = null
-                                onEvent(CaseEvent.SceneSelected(sceneId))
-                            },
-                            onSelectHotspot = { selectedHotspotId = it },
-                            onJumpToDeduce = {
-                                onRelayClick()
-                                activeModeName = InvestigationMode.DEDUCE.name
-                            },
-                            onInspectHotspot = { hotspotId ->
-                                onEvent(CaseEvent.HotspotInspected(hotspotId))
-                            },
-                            onLaunchLabScan = { hotspot ->
-                                activeScanHotspotId = hotspot.id
-                            },
-                            onExtractWords = { hotspotId, wordIds ->
-                                onEvent(CaseEvent.WordsExtracted(hotspotId, wordIds))
-                            },
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .padding(innerPadding),
-                        )
-                    }
-
-                    InvestigationMode.DEDUCE -> {
-                        // Deduce manages its own scrolling so the Word Bank can stay docked on screen.
-                        DeducePaneContent(
-                            scenario = scenario,
-                            caseState = caseState,
-                            showVictoryCard = !showCaseClosedCeremony,
-                            activePanelId = activePanelId,
-                            onAssignWord = { panelId, slotId, wordId ->
-                                onEvent(CaseEvent.BlankWordAssigned(panelId, slotId, wordId))
-                            },
-                            onSubmitPanel = { panelId ->
-                                onEvent(CaseEvent.PanelSubmitted(panelId))
-                            },
-                            onJumpToExplore = {
-                                onRelayClick()
-                                activeModeName = InvestigationMode.EXPLORE.name
-                            },
-                            onOpenNotes = {
-                                onRelayClick()
-                                showLogDrawer = true
-                            },
-                            onResetCase = resetCase,
-                            onBackToArchive = onBackToArchive,
-                            onSelectPanel = { panelId ->
-                                if (panelId != activePanelId) {
+                    label = "exploreDeduceModeTransition",
+                    modifier = Modifier.fillMaxSize(),
+                ) { mode ->
+                    when (mode) {
+                        InvestigationMode.EXPLORE -> {
+                            ExplorePaneContent(
+                                scenario = scenario,
+                                caseState = caseState,
+                                scrollToTopEpoch = scrollToTopEpoch,
+                                selectedHotspotId = selectedHotspotId,
+                                onSelectScene = { sceneId ->
+                                    selectedHotspotId = null
+                                    onEvent(CaseEvent.SceneSelected(sceneId))
+                                },
+                                onSelectHotspot = { selectedHotspotId = it },
+                                onJumpToDeduce = {
                                     onRelayClick()
-                                    activePanelId = panelId
-                                }
-                            },
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .padding(innerPadding),
-                        )
+                                    activeModeName = InvestigationMode.DEDUCE.name
+                                },
+                                onInspectHotspot = { hotspotId ->
+                                    onEvent(CaseEvent.HotspotInspected(hotspotId))
+                                },
+                                onLaunchLabScan = { hotspot ->
+                                    activeScanHotspotId = hotspot.id
+                                },
+                                onExtractWords = { hotspotId, wordIds ->
+                                    onEvent(CaseEvent.WordsExtracted(hotspotId, wordIds))
+                                },
+                                modifier = Modifier.fillMaxSize(),
+                            )
+                        }
+
+                        InvestigationMode.DEDUCE -> {
+                            // Deduce manages its own scrolling so the Word Bank can stay docked on screen.
+                            DeducePaneContent(
+                                scenario = scenario,
+                                caseState = caseState,
+                                showVictoryCard = !showCaseClosedCeremony,
+                                activePanelId = activePanelId,
+                                onAssignWord = { panelId, slotId, wordId ->
+                                    onEvent(CaseEvent.BlankWordAssigned(panelId, slotId, wordId))
+                                },
+                                onSubmitPanel = { panelId ->
+                                    onEvent(CaseEvent.PanelSubmitted(panelId))
+                                },
+                                onJumpToExplore = {
+                                    onRelayClick()
+                                    activeModeName = InvestigationMode.EXPLORE.name
+                                },
+                                onOpenNotes = {
+                                    onRelayClick()
+                                    showLogDrawer = true
+                                },
+                                onResetCase = resetCase,
+                                onBackToArchive = onBackToArchive,
+                                onSelectPanel = { panelId ->
+                                    if (panelId != activePanelId) {
+                                        onRelayClick()
+                                        activePanelId = panelId
+                                    }
+                                },
+                                modifier = Modifier.fillMaxSize(),
+                            )
+                        }
                     }
                 }
             }
+
+            // Tier-4 floating transient event toast overlaid cleanly with 0dp permanent layout cost.
+            FieldDispatchToast(
+                caseState = caseState,
+                onStreamingChunk = onStreamingChunk,
+                modifier = Modifier.align(Alignment.TopCenter),
+            )
         }
     }
 
@@ -552,7 +552,7 @@ fun FieldTerminalScreen(
 private fun ExplorePaneContent(
     scenario: CaseScenario,
     caseState: CaseState,
-    scrollState: ScrollState,
+    scrollToTopEpoch: Int,
     selectedHotspotId: String?,
     onSelectScene: (sceneId: String) -> Unit,
     onSelectHotspot: (hotspotId: String) -> Unit,
@@ -562,25 +562,19 @@ private fun ExplorePaneContent(
     onExtractWords: (hotspotId: String, wordIds: List<String>) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Column(
-        modifier = modifier
-            .verticalScroll(scrollState)
-            .padding(horizontal = 12.dp, vertical = 10.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        FreezeFrameExplorerPanel(
-            scenario = scenario,
-            caseState = caseState,
-            onSelectScene = onSelectScene,
-            selectedHotspotId = selectedHotspotId,
-            onSelectHotspot = onSelectHotspot,
-            onJumpToDeduce = onJumpToDeduce,
-            onInspectHotspot = onInspectHotspot,
-            onLaunchLabScan = onLaunchLabScan,
-            onExtractWords = onExtractWords,
-        )
-        Spacer(modifier = Modifier.height(10.dp))
-    }
+    FreezeFrameExplorerPanel(
+        scenario = scenario,
+        caseState = caseState,
+        onSelectScene = onSelectScene,
+        selectedHotspotId = selectedHotspotId,
+        onSelectHotspot = onSelectHotspot,
+        onJumpToDeduce = onJumpToDeduce,
+        onInspectHotspot = onInspectHotspot,
+        onLaunchLabScan = onLaunchLabScan,
+        onExtractWords = onExtractWords,
+        scrollToTopEpoch = scrollToTopEpoch,
+        modifier = modifier,
+    )
 }
 
 @Composable
@@ -730,197 +724,6 @@ private fun ExpandedPaneHeaderBar(
     }
 }
 
-@Composable
-private fun ModeSwitcherBar(
-    activeMode: InvestigationMode,
-    scenario: CaseScenario,
-    caseState: CaseState,
-    onSelectMode: (InvestigationMode) -> Unit,
-) {
-    val completeClues = scenario.allHotspots.count { scenario.isHotspotComplete(it, caseState) }
-    val totalClues = scenario.allHotspots.size
-    val words = caseState.collectedWordIds.size
-    val totalWords = scenario.totalExtractableWords
-    val solvedPanels = caseState.solvedPanelIds.size
-    val totalPanels = scenario.panels.size
-
-    // Pop the 2 · DEDUCE word count badge whenever a new term lands in the Word Bank,
-    // and gently pulse DEDUCE once all clues are explored.
-    val lastWordCount = remember(scenario.id) { IntArray(1) { words } }
-    var wordPopEpoch by remember(scenario.id) { mutableIntStateOf(0) }
-    SideEffect {
-        if (words > lastWordCount[0]) {
-            wordPopEpoch++
-        }
-        lastWordCount[0] = words
-    }
-    val readyToDeduce = completeClues == totalClues && totalClues > 0 &&
-        !caseState.caseClosed && activeMode == InvestigationMode.EXPLORE
-
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .background(FieldTerminalColors.TerminalPanel),
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 10.dp, vertical = 8.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            TerminalTooltip(text = "Examine scenes for clues (Ctrl+1)", modifier = Modifier.weight(1f)) {
-                ModeTab(
-                    title = "1 · EXPLORE",
-                    detail = "CLUES $completeClues/$totalClues",
-                    isSelected = activeMode == InvestigationMode.EXPLORE,
-                    isComplete = completeClues == totalClues && totalClues > 0,
-                    onClick = { onSelectMode(InvestigationMode.EXPLORE) },
-                    modifier = Modifier.fillMaxWidth(),
-                )
-            }
-            TerminalTooltip(text = "Fill the redacted dossier (Ctrl+2)", modifier = Modifier.weight(1f)) {
-                ModeTab(
-                    title = "2 · DEDUCE",
-                    detail = "PANELS $solvedPanels/$totalPanels",
-                    badgeText = "WORDS $words/$totalWords",
-                    badgePopTrigger = wordPopEpoch,
-                    isSelected = activeMode == InvestigationMode.DEDUCE,
-                    isComplete = solvedPanels == totalPanels && totalPanels > 0,
-                    highlightPulse = readyToDeduce,
-                    onClick = { onSelectMode(InvestigationMode.DEDUCE) },
-                    modifier = Modifier.fillMaxWidth(),
-                )
-            }
-        }
-        HorizontalDivider(color = FieldTerminalColors.TerminalBorder, thickness = 1.dp)
-    }
-}
-
-/**
- * Selected = amber fill (same rule as scene and panel tabs). Green is reserved for "complete".
- */
-@Composable
-private fun ModeTab(
-    title: String,
-    detail: String,
-    isSelected: Boolean,
-    isComplete: Boolean,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    badgeText: String? = null,
-    badgePopTrigger: Int = 0,
-    highlightPulse: Boolean = false,
-) {
-    val shape = RoundedCornerShape(4.dp)
-    val interactionSource = remember { MutableInteractionSource() }
-    val badgePopScaleState = rememberPopScale(triggerKey = badgePopTrigger, peakScale = 1.15f)
-    val pulseAlphaState = if (highlightPulse && !isSelected) {
-        rememberBreathingPhase(durationMillis = 1200, minValue = 0.4f, maxValue = 1f)
-    } else {
-        null
-    }
-    val containerColor by animateColorAsState(
-        targetValue = if (isSelected) FieldTerminalColors.AmberPhosphor else FieldTerminalColors.MatteCharcoal,
-        animationSpec = tween(160),
-        label = "modeTabBg",
-    )
-    val borderColor by animateColorAsState(
-        targetValue = when {
-            isSelected -> FieldTerminalColors.AmberPhosphor
-            isComplete -> FieldTerminalColors.NominalPhosphor.copy(alpha = 0.6f)
-            else -> FieldTerminalColors.TerminalBorder
-        },
-        animationSpec = tween(160),
-        label = "modeTabBorder",
-    )
-    Column(
-        modifier = modifier
-            .tactilePressScale(interactionSource, pressedScale = 0.96f)
-            .heightIn(min = 48.dp)
-            .clip(shape)
-            .background(containerColor)
-            .then(
-                if (pulseAlphaState != null) {
-                    Modifier.drawWithContent {
-                        drawContent()
-                        val strokeWidth = 1.5.dp.toPx()
-                        val halfStroke = strokeWidth / 2f
-                        val cornerRadius = 4.dp.toPx()
-                        drawRoundRect(
-                            color = FieldTerminalColors.AmberPhosphor.copy(alpha = pulseAlphaState.value),
-                            topLeft = Offset(halfStroke, halfStroke),
-                            size = Size(size.width - strokeWidth, size.height - strokeWidth),
-                            cornerRadius = CornerRadius(cornerRadius, cornerRadius),
-                            style = Stroke(width = strokeWidth),
-                        )
-                    }
-                } else {
-                    Modifier.border(1.dp, borderColor, shape)
-                },
-            )
-            .clickable(
-                interactionSource = interactionSource,
-                indication = null,
-                role = Role.Tab,
-                onClick = onClick,
-            )
-            .padding(horizontal = 8.dp, vertical = 6.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center,
-    ) {
-        Text(
-            text = if (isComplete) "$title ✓" else title,
-            textAlign = TextAlign.Center,
-            style = MaterialTheme.typography.labelLarge,
-            color = if (isSelected) FieldTerminalColors.MatteCharcoal else FieldTerminalColors.AgedManila,
-        )
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(5.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(
-                text = detail,
-                textAlign = TextAlign.Center,
-                style = MaterialTheme.typography.labelSmall,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                color = when {
-                    isSelected -> FieldTerminalColors.MatteCharcoal.copy(alpha = 0.75f)
-                    isComplete -> FieldTerminalColors.NominalPhosphor
-                    highlightPulse -> FieldTerminalColors.AmberPhosphor
-                    else -> FieldTerminalColors.TerminalTextMuted
-                },
-            )
-            if (badgeText != null) {
-                val badgeInk = when {
-                    isSelected -> FieldTerminalColors.MatteCharcoal
-                    isComplete -> FieldTerminalColors.NominalPhosphor
-                    else -> FieldTerminalColors.AmberPhosphor
-                }
-                val badgeBorder = when {
-                    isSelected -> FieldTerminalColors.MatteCharcoal.copy(alpha = 0.45f)
-                    isComplete -> FieldTerminalColors.NominalPhosphor.copy(alpha = 0.6f)
-                    else -> FieldTerminalColors.AmberPhosphor.copy(alpha = 0.55f)
-                }
-                Text(
-                    text = badgeText,
-                    style = MaterialTheme.typography.labelSmall,
-                    color = badgeInk,
-                    maxLines = 1,
-                    modifier = Modifier
-                        .graphicsLayer {
-                            val s = badgePopScaleState.value
-                            scaleX = s
-                            scaleY = s
-                        }
-                        .border(1.dp, badgeBorder, RoundedCornerShape(2.dp))
-                        .padding(horizontal = 4.dp, vertical = 1.dp),
-                )
-            }
-        }
-    }
-}
-
 @FormFactorPreviews
 @Composable
 fun Incident1994Turn0Preview() {
@@ -935,6 +738,31 @@ fun Incident1994Turn0Preview() {
             onEvent = {},
             onResetCase = {},
             onBackToArchive = {},
+        )
+    }
+}
+
+@Preview(name = "Phone Deduce", showBackground = true, widthDp = 412, heightDp = 892)
+@Composable
+fun Incident1994DeducePreview() {
+    val scenario = remember { CuratedScenarioCatalog().all.first() }
+    val midState = remember(scenario) {
+        val base = scenario.initialState()
+        base.copy(
+            collectedWordIds = scenario.wordPool.take(7).map { it.id },
+            inspectedHotspotIds = scenario.allHotspots.take(6).map { it.id }.toSet(),
+        )
+    }
+    FieldTerminalTheme {
+        FieldTerminalScreen(
+            scenario = scenario,
+            caseState = midState,
+            turnLogs = emptyList(),
+            scrollToTopEpoch = 0,
+            onEvent = {},
+            onResetCase = {},
+            onBackToArchive = {},
+            initialModeDeduce = true,
         )
     }
 }

@@ -1,10 +1,15 @@
 package com.ufo.dossier.feature.terminal.components
 
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -72,6 +77,7 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import com.ufo.dossier.core.assets.DossierAssetRegistry
 import com.ufo.dossier.core.designsystem.components.RubberStampBadge
+import com.ufo.dossier.core.designsystem.components.TerminalChevronIcon
 import com.ufo.dossier.core.designsystem.components.TerminalChip
 import com.ufo.dossier.core.designsystem.components.TerminalTooltip
 import com.ufo.dossier.core.designsystem.components.rememberBreathingPhase
@@ -130,6 +136,7 @@ internal fun DeductionWorkbenchPanel(
     }
     var activeCategoryFilterName by rememberSaveable(scenario.id) { mutableStateOf<String?>(null) }
     val activeCategoryFilter = WordCategory.entries.firstOrNull { it.name == activeCategoryFilterName }
+    var isBankCollapsed by rememberSaveable(scenario.id) { mutableStateOf(false) }
     var clearedSnapshot by remember(scenario.id, activePanel.id) { mutableStateOf<Map<String, String>?>(null) }
 
     // Drag-and-drop coordinate registry (root window space -> relative overlay offset)
@@ -163,6 +170,9 @@ internal fun DeductionWorkbenchPanel(
     fun handleSlotClick(slotId: String) {
         if (!isPanelSolved) {
             haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+            if (isBankCollapsed) {
+                isBankCollapsed = false
+            }
             // Tap a filled non-selected slot to select it first; tap again while selected to clear.
             if (selectedSlotId == slotId && caseState.placedWords[slotId] != null) {
                 clearedSnapshot = null
@@ -205,31 +215,9 @@ internal fun DeductionWorkbenchPanel(
         // Keep the dossier readable on short screens: the docked bank's chip area scales with height.
         val bankChipMaxHeight = (maxHeight * 0.26f).coerceIn(80.dp, 200.dp)
         Column(modifier = Modifier.fillMaxSize()) {
-        Column(
-            modifier = Modifier
-                .weight(1f)
-                .fillMaxWidth()
-                .onGloballyPositioned { viewportRoot.value = it.boundsInRoot() }
-                .verticalScroll(panelScroll)
-                .padding(horizontal = 12.dp, vertical = 10.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            // Case Closed Victory Card (when all 3 panels are Declassified!)
-            if (caseState.caseClosed && showVictoryCard) {
-                CaseVictoryCard(
-                    caseState = caseState,
-                    onBackToArchive = onBackToArchive,
-                    onResetCase = onResetCase,
-                )
-            }
-
-            // 1. Panel Selector Strip (1. IDENTITIES | 2. FORENSIC LOG | 3. INCIDENT)
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-            ) {
-                scenario.panels.forEach { panel ->
-                    val isSelected = panel.id == activePanel.id
+            // 1. Pinned Tier-3 Panel Selector Bar (IDENTITIES | FORENSIC LOG | INCIDENT)
+            TerminalUnderlineTabRow(
+                items = scenario.panels.map { panel ->
                     val feedback = caseState.feedbackFor(panel.id)
                     val filledCount = panel.blanks.count { !caseState.placedWords[it.id].isNullOrBlank() }
                     val statusSuffix = when (feedback) {
@@ -242,57 +230,47 @@ internal fun DeductionWorkbenchPanel(
                         PanelFeedbackStatus.SOLVED -> FieldTerminalColors.NominalPhosphor
                         PanelFeedbackStatus.CLOSE_TWO_OR_FEWER -> FieldTerminalColors.AmberPhosphor
                         PanelFeedbackStatus.WRONG_THREE_PLUS -> FieldTerminalColors.RedactedCrimson
-                        PanelFeedbackStatus.UNCHECKED -> FieldTerminalColors.TerminalTextMuted
+                        PanelFeedbackStatus.UNCHECKED -> null
                     }
-                    val panelTabInteraction = remember(panel.id) { MutableInteractionSource() }
-                    val panelTabBg by animateColorAsState(
-                        targetValue = if (isSelected) FieldTerminalColors.AmberPhosphor else FieldTerminalColors.TerminalPanel,
-                        animationSpec = tween(160),
-                        label = "panelTabBg",
+                    TerminalUnderlineTabItem(
+                        id = panel.id,
+                        label = panel.kind.tabLabel,
+                        statusText = statusSuffix,
+                        statusColor = statusTint,
+                        isSelected = panel.id == activePanel.id,
+                        isComplete = feedback == PanelFeedbackStatus.SOLVED,
                     )
-                    Column(
-                        modifier = Modifier
-                            .weight(1f)
-                            .tactilePressScale(panelTabInteraction, pressedScale = 0.96f)
-                            .heightIn(min = 44.dp)
-                            .clip(RoundedCornerShape(3.dp))
-                            .background(panelTabBg)
-                            .border(
-                                1.2.dp,
-                                if (isSelected) FieldTerminalColors.AmberPhosphor else statusTint.copy(alpha = 0.7f),
-                                RoundedCornerShape(3.dp),
-                            )
-                            .clickable(
-                                interactionSource = panelTabInteraction,
-                                indication = null,
-                                role = Role.Tab,
-                            ) {
-                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                onSelectPanel(panel.id)
-                                selectedSlotId = panel.blanks.firstOrNull { caseState.placedWords[it.id] == null }?.id
-                                    ?: panel.blanks.firstOrNull()?.id
-                            }
-                            .padding(horizontal = 5.dp, vertical = 6.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.Center,
-                    ) {
-                        Text(
-                            text = panel.kind.tabLabel,
-                            textAlign = TextAlign.Center,
-                            style = MaterialTheme.typography.labelSmall,
-                            color = if (isSelected) FieldTerminalColors.MatteCharcoal else FieldTerminalColors.AgedManila,
-                        )
-                        Text(
-                            text = statusSuffix,
-                            textAlign = TextAlign.Center,
-                            style = MaterialTheme.typography.labelSmall,
-                            color = if (isSelected) FieldTerminalColors.MatteCharcoal.copy(alpha = 0.75f) else statusTint,
-                        )
+                },
+                onSelect = { panelId ->
+                    val targetPanel = scenario.panelById(panelId)
+                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    onSelectPanel(panelId)
+                    if (targetPanel != null) {
+                        selectedSlotId = targetPanel.blanks.firstOrNull { caseState.placedWords[it.id] == null }?.id
+                            ?: targetPanel.blanks.firstOrNull()?.id
                     }
-                }
-            }
+                },
+            )
 
-            // 2. Active Redacted Dossier Panel (Fill-in-the-Blank Sheet)
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth()
+                    .onGloballyPositioned { viewportRoot.value = it.boundsInRoot() }
+                    .verticalScroll(panelScroll)
+                    .padding(horizontal = 10.dp, vertical = 10.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                // Case Closed Victory Card (when all 3 panels are Declassified!)
+                if (caseState.caseClosed && showVictoryCard) {
+                    CaseVictoryCard(
+                        caseState = caseState,
+                        onBackToArchive = onBackToArchive,
+                        onResetCase = onResetCase,
+                    )
+                }
+
+                // 2. Active Redacted Dossier Panel (Fill-in-the-Blank Sheet)
             val panelFeedback = caseState.feedbackFor(activePanel.id)
             val lastSubmissions = remember(activePanel.id) { IntArray(1) { caseState.totalSubmissions } }
             var rejectShakeEpoch by remember(activePanel.id) { mutableIntStateOf(0) }
@@ -670,86 +648,134 @@ internal fun DeductionWorkbenchPanel(
 
         }
 
-            // 3. Docked Word Bank tray: always on screen next to the blanks (Tap-to-Slot + Drag-and-Drop)
+            // 3. Docked Collapsible Word Bank tray: always reachable next to the blanks (Tap-to-Slot + Drag-and-Drop)
             if (!isPanelSolved) {
                 Surface(
                     modifier = Modifier.fillMaxWidth(),
                     color = FieldTerminalColors.TerminalPanel,
-                    shape = RoundedCornerShape(topStart = 10.dp, topEnd = 10.dp),
-                    border = BorderStroke(1.dp, FieldTerminalColors.AmberPhosphorMuted),
-                    shadowElevation = 12.dp,
+                    shape = RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp),
+                    border = BorderStroke(1.dp, FieldTerminalColors.TerminalBorder),
+                    shadowElevation = 10.dp,
                 ) {
-                    Column(
-                        modifier = Modifier.padding(start = 12.dp, end = 12.dp, top = 10.dp, bottom = 8.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically,
+                    Column(modifier = Modifier.fillMaxWidth()) {
+                        val headerInteraction = remember { MutableInteractionSource() }
+                        TerminalTooltip(
+                            text = if (isBankCollapsed) "Expand word bank" else "Collapse word bank to read dossier",
                         ) {
-                            Text(
-                                text = "WORD BANK ${collectedWords.size}/${scenario.totalExtractableWords}",
-                                style = MaterialTheme.typography.labelMedium,
-                                color = FieldTerminalColors.AmberPhosphor,
-                            )
-                            Text(
-                                text = when {
-                                    selectedSlotId == null -> "PICK A BLANK FIRST"
-                                    selectedSlotCategory != null -> "FILLING [ ${selectedSlotCategory.shortTag} ] BLANK"
-                                    else -> "TAP · HOLD TO DRAG"
-                                },
-                                style = MaterialTheme.typography.labelSmall,
-                                color = FieldTerminalColors.TerminalTextMuted,
-                                textAlign = TextAlign.End,
+                            Row(
                                 modifier = Modifier
-                                    .weight(1f)
-                                    .padding(start = 8.dp),
-                            )
-                        }
-
-                        // Category Filter Pills
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(6.dp),
-                        ) {
-                            val filters: List<Pair<WordCategory?, String>> = listOf(
-                                null to "ALL ${collectedWords.size}",
-                                WordCategory.PERSON to "WHO ${collectedWords.count { it.category == WordCategory.PERSON }}",
-                                WordCategory.ACTION to "ACT ${collectedWords.count { it.category == WordCategory.ACTION }}",
-                                WordCategory.DETAIL to "DATA ${collectedWords.count { it.category == WordCategory.DETAIL }}",
-                            )
-                            filters.forEach { (cat, label) ->
-                                val selected = activeCategoryFilter == cat
-                                val accent = cat?.let(::wordCategoryColor) ?: FieldTerminalColors.AmberPhosphor
-                                val filterTooltip = when (cat) {
-                                    null -> "Show all collected words"
-                                    WordCategory.PERSON -> "Show only people"
-                                    WordCategory.ACTION -> "Show only actions"
-                                    WordCategory.DETAIL -> "Show only details"
-                                }
-                                // The wrapper takes the weight; the chip fills it so all four pills stay equal width.
-                                TerminalTooltip(text = filterTooltip, modifier = Modifier.weight(1f)) {
-                                    TerminalChip(
-                                        text = label,
-                                        contentColor = if (selected) FieldTerminalColors.MatteCharcoal else accent,
-                                        containerColor = if (selected) accent else FieldTerminalColors.MatteCharcoal,
-                                        borderColor = if (selected) accent else FieldTerminalColors.TerminalBorder,
-                                        onClick = {
-                                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                            activeCategoryFilterName = cat?.name
-                                        },
-                                        role = Role.Tab,
-                                        minHeight = 32.dp,
-                                        horizontalPadding = 4.dp,
-                                        style = MaterialTheme.typography.labelSmall,
-                                        modifier = Modifier.fillMaxWidth(),
-                                    )
-                                }
+                                    .fillMaxWidth()
+                                    .clickable(
+                                        interactionSource = headerInteraction,
+                                        indication = null,
+                                        role = Role.Button,
+                                    ) {
+                                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                        isBankCollapsed = !isBankCollapsed
+                                    }
+                                    .padding(horizontal = 12.dp, vertical = 8.dp),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Text(
+                                    text = "WORD BANK ${collectedWords.size}/${scenario.totalExtractableWords}",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = FieldTerminalColors.AmberPhosphor,
+                                )
+                                Text(
+                                    text = when {
+                                        isBankCollapsed -> "TAP TO EXPAND"
+                                        selectedSlotId == null -> "PICK A BLANK"
+                                        selectedSlotCategory != null -> "[ ${selectedSlotCategory.shortTag} ] BLANK"
+                                        else -> "TAP · HOLD TO DRAG"
+                                    },
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = FieldTerminalColors.TerminalTextMuted,
+                                    textAlign = TextAlign.End,
+                                    modifier = Modifier.weight(1f),
+                                )
+                                TerminalChevronIcon(
+                                    expanded = !isBankCollapsed,
+                                    tint = FieldTerminalColors.AmberPhosphor,
+                                    size = 14.dp,
+                                )
                             }
                         }
 
-                        if (collectedWords.isEmpty()) {
+                        AnimatedVisibility(
+                            visible = !isBankCollapsed,
+                            enter = expandVertically(tween(180)) + fadeIn(tween(140)),
+                            exit = shrinkVertically(tween(160)) + fadeOut(tween(120)),
+                        ) {
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(start = 12.dp, end = 12.dp, bottom = 8.dp),
+                                verticalArrangement = Arrangement.spacedBy(8.dp),
+                            ) {
+                                // Sleek Underline Category Filter Row
+                                Column(modifier = Modifier.fillMaxWidth()) {
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                                    ) {
+                                        val filters: List<Pair<WordCategory?, String>> = listOf(
+                                            null to "ALL ${collectedWords.size}",
+                                            WordCategory.PERSON to "WHO ${collectedWords.count { it.category == WordCategory.PERSON }}",
+                                            WordCategory.ACTION to "ACT ${collectedWords.count { it.category == WordCategory.ACTION }}",
+                                            WordCategory.DETAIL to "DATA ${collectedWords.count { it.category == WordCategory.DETAIL }}",
+                                        )
+                                        filters.forEach { (cat, label) ->
+                                            val selected = activeCategoryFilter == cat
+                                            val accent = cat?.let(::wordCategoryColor) ?: FieldTerminalColors.AmberPhosphor
+                                            val filterTooltip = when (cat) {
+                                                null -> "Show all collected words"
+                                                WordCategory.PERSON -> "Show only people"
+                                                WordCategory.ACTION -> "Show only actions"
+                                                WordCategory.DETAIL -> "Show only details"
+                                            }
+                                            val filterInteraction = remember(cat) { MutableInteractionSource() }
+                                            TerminalTooltip(text = filterTooltip, modifier = Modifier.weight(1f)) {
+                                                Column(
+                                                    modifier = Modifier
+                                                        .fillMaxWidth()
+                                                        .tactilePressScale(filterInteraction, pressedScale = 0.96f)
+                                                        .heightIn(min = 30.dp)
+                                                        .clip(RoundedCornerShape(topStart = 3.dp, topEnd = 3.dp))
+                                                        .background(
+                                                            if (selected) accent.copy(alpha = 0.12f) else Color.Transparent,
+                                                        )
+                                                        .clickable(
+                                                            interactionSource = filterInteraction,
+                                                            indication = null,
+                                                            role = Role.Tab,
+                                                        ) {
+                                                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                                            activeCategoryFilterName = cat?.name
+                                                        },
+                                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                                    verticalArrangement = Arrangement.SpaceBetween,
+                                                ) {
+                                                    Text(
+                                                        text = label,
+                                                        style = MaterialTheme.typography.labelSmall,
+                                                        color = if (selected) accent else FieldTerminalColors.TerminalTextMuted,
+                                                        modifier = Modifier.padding(horizontal = 4.dp, vertical = 5.dp),
+                                                    )
+                                                    Box(
+                                                        modifier = Modifier
+                                                            .fillMaxWidth()
+                                                            .height(2.dp)
+                                                            .background(if (selected) accent else Color.Transparent),
+                                                    )
+                                                }
+                                            }
+                                        }
+                                    }
+                                    HorizontalDivider(color = FieldTerminalColors.TerminalBorder, thickness = 1.dp)
+                                }
+
+                                if (collectedWords.isEmpty()) {
                             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                                 Text(
                                     text = "Your Word Bank is empty. Explore the Freeze-Frame scenes and tap highlighted words to collect them!",
@@ -944,6 +970,8 @@ internal fun DeductionWorkbenchPanel(
                                         .padding(horizontal = 6.dp, vertical = 2.dp),
                                 )
                             }
+                            }
+                        }
                             }
                         }
                     }

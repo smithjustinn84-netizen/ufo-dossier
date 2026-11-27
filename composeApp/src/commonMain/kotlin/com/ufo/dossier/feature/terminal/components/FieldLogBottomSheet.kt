@@ -1,14 +1,20 @@
 package com.ufo.dossier.feature.terminal.components
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -20,6 +26,7 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.VerticalDivider
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -35,8 +42,8 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.ufo.dossier.core.designsystem.components.TerminalChip
 import com.ufo.dossier.core.designsystem.theme.FieldTerminalColors
 import com.ufo.dossier.domain.model.CaseScenario
 import com.ufo.dossier.domain.model.CaseState
@@ -81,39 +88,83 @@ fun FieldLogBottomSheet(
                 .padding(bottom = 16.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
                     text = "CASE NOTES // ${scenario.caseCode}",
                     style = MaterialTheme.typography.titleSmall,
                     color = FieldTerminalColors.AmberPhosphor,
                 )
-                Text(
-                    text = "CLUES READ $examined/${scenario.allHotspots.size} • WORDS ${caseState.collectedWordIds.size}/${scenario.totalExtractableWords} • PANELS ${caseState.solvedPanelIds.size}/${scenario.panels.size}",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = FieldTerminalColors.TerminalTextMuted,
-                )
-            }
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-            ) {
-                listOf(
-                    NotesTab.CLUES to "CLUES $examined",
-                    NotesTab.TIMELINE to "TIMELINE ${turnLogs.size}",
-                ).forEach { (candidate, label) ->
-                    val selected = tab == candidate
-                    TerminalChip(
-                        text = label,
-                        contentColor = if (selected) FieldTerminalColors.MatteCharcoal else FieldTerminalColors.AgedManila,
-                        containerColor = if (selected) FieldTerminalColors.AmberPhosphor else FieldTerminalColors.TerminalPanel,
-                        borderColor = if (selected) FieldTerminalColors.AmberPhosphor else FieldTerminalColors.TerminalBorder,
-                        onClick = { tabName = candidate.name },
-                        role = Role.Tab,
-                        modifier = Modifier.weight(1f),
-                    )
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    color = FieldTerminalColors.TerminalPanel,
+                    shape = RoundedCornerShape(4.dp),
+                    border = BorderStroke(1.dp, FieldTerminalColors.TerminalBorder),
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(IntrinsicSize.Min)
+                            .padding(vertical = 7.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        NotesStatCell(
+                            label = "CLUES",
+                            value = "$examined/${scenario.allHotspots.size}",
+                            accent = if (examined == scenario.allHotspots.size && examined > 0) {
+                                FieldTerminalColors.NominalPhosphor
+                            } else {
+                                FieldTerminalColors.AgedManila
+                            },
+                            modifier = Modifier.weight(1f),
+                        )
+                        VerticalDivider(
+                            modifier = Modifier.fillMaxHeight(),
+                            thickness = 1.dp,
+                            color = FieldTerminalColors.TerminalBorder,
+                        )
+                        NotesStatCell(
+                            label = "WORDS",
+                            value = "${caseState.collectedWordIds.size}/${scenario.totalExtractableWords}",
+                            accent = FieldTerminalColors.AmberPhosphor,
+                            modifier = Modifier.weight(1f),
+                        )
+                        VerticalDivider(
+                            modifier = Modifier.fillMaxHeight(),
+                            thickness = 1.dp,
+                            color = FieldTerminalColors.TerminalBorder,
+                        )
+                        NotesStatCell(
+                            label = "PANELS",
+                            value = "${caseState.solvedPanelIds.size}/${scenario.panels.size}",
+                            accent = if (caseState.solvedPanelIds.size == scenario.panels.size) {
+                                FieldTerminalColors.NominalPhosphor
+                            } else {
+                                FieldTerminalColors.AgedManila
+                            },
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
                 }
             }
+
+            TerminalUnderlineTabRow(
+                items = listOf(
+                    TerminalUnderlineTabItem(
+                        id = NotesTab.CLUES.name,
+                        label = "CLUES",
+                        statusText = "$examined READ",
+                        isSelected = tab == NotesTab.CLUES,
+                    ),
+                    TerminalUnderlineTabItem(
+                        id = NotesTab.TIMELINE.name,
+                        label = "TIMELINE",
+                        statusText = "${turnLogs.size} EVENTS",
+                        isSelected = tab == NotesTab.TIMELINE,
+                    ),
+                ),
+                onSelect = { tabName = it },
+                containerColor = FieldTerminalColors.MatteCharcoal,
+            )
 
             LazyColumn(
                 modifier = Modifier
@@ -126,28 +177,46 @@ fun FieldLogBottomSheet(
                     NotesTab.CLUES -> {
                         if (examined == 0) {
                             item(key = "empty:clues", contentType = "empty_note") {
-                                EmptyNote("No clues read yet. Tap the numbered pins on a scene to examine them — everything you read is kept here.")
+                                EmptyNote("No clues read yet. Tap highlighted objects in a scene to examine them — everything you read is kept here.")
                             }
                         }
                         scenario.scenes.forEach { scene ->
                             val read = scene.hotspots.filter { it.id in caseState.inspectedHotspotIds }
                             val unread = scene.hotspots.size - read.size
+                            val sceneDone = scene.hotspots.all { scenario.isHotspotComplete(it, caseState) }
                             if (read.isEmpty() && examined == 0) return@forEach
                             item(key = "scene:${scene.id}", contentType = "scene_header") {
-                                Text(
-                                    text = buildString {
-                                        append(scene.title.uppercase())
-                                        if (unread > 0) append(" • $unread NOT EXAMINED")
-                                    },
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = when {
-                                        scene.hotspots.all { scenario.isHotspotComplete(it, caseState) } ->
-                                            FieldTerminalColors.NominalPhosphor
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(top = 4.dp),
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    Text(
+                                        text = scene.title.uppercase(),
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = if (sceneDone) FieldTerminalColors.NominalPhosphor else FieldTerminalColors.AgedManila,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                        modifier = Modifier.weight(1f),
+                                    )
+                                    val badgeText = when {
+                                        sceneDone -> "${scene.hotspots.size}/${scene.hotspots.size} ✓"
+                                        unread > 0 -> "$unread UNEXAMINED"
+                                        else -> "${read.size}/${scene.hotspots.size} READ"
+                                    }
+                                    val badgeColor = when {
+                                        sceneDone -> FieldTerminalColors.NominalPhosphor
                                         unread > 0 -> FieldTerminalColors.TerminalTextMuted
-                                        else -> FieldTerminalColors.AgedManila
-                                    },
-                                    modifier = Modifier.padding(top = 4.dp),
-                                )
+                                        else -> FieldTerminalColors.AmberPhosphor
+                                    }
+                                    Text(
+                                        text = badgeText,
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = badgeColor,
+                                    )
+                                }
                             }
                             items(
                                 items = read,
@@ -253,6 +322,31 @@ private fun EmptyNote(text: String) {
 }
 
 @Composable
+private fun NotesStatCell(
+    label: String,
+    value: String,
+    accent: Color,
+    modifier: Modifier = Modifier,
+) {
+    Column(
+        modifier = modifier.padding(horizontal = 6.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(1.dp),
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelSmall,
+            color = FieldTerminalColors.TerminalTextMuted,
+        )
+        Text(
+            text = value,
+            style = MaterialTheme.typography.labelLarge,
+            color = accent,
+        )
+    }
+}
+
+@Composable
 private fun ClueNoteCard(
     scenario: CaseScenario,
     caseState: CaseState,
@@ -265,7 +359,7 @@ private fun ClueNoteCard(
     val missing = if (needsScan) 0 else tokens.size - collected.size
     val status = when {
         needsScan -> "SCAN REQUIRED ›" to FieldTerminalColors.SkepticalTeal
-        missing > 0 -> "$missing WORD${if (missing == 1) "" else "S"} LEFT ›" to FieldTerminalColors.AmberPhosphor
+        missing > 0 -> "$missing LEFT ›" to FieldTerminalColors.AmberPhosphor
         else -> "✓" to FieldTerminalColors.NominalPhosphor
     }
     Surface(
@@ -273,55 +367,71 @@ private fun ClueNoteCard(
             .fillMaxWidth()
             .clickable(role = Role.Button, onClickLabel = "open this clue in explore", onClick = onOpen),
         color = FieldTerminalColors.TerminalPanel,
-        shape = RoundedCornerShape(3.dp),
+        shape = RoundedCornerShape(4.dp),
         border = BorderStroke(1.dp, FieldTerminalColors.TerminalBorder),
     ) {
-        Column(
-            modifier = Modifier.padding(10.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp),
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(IntrinsicSize.Min),
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically,
+            Box(
+                modifier = Modifier
+                    .width(3.dp)
+                    .fillMaxHeight()
+                    .background(status.second),
+            )
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .padding(horizontal = 10.dp, vertical = 9.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
-                Text(
-                    text = "${hotspot.kind.shortCode} • ${(hotspot.speakerName?.takeIf { it.isNotBlank() } ?: hotspot.label).uppercase()}",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = FieldTerminalColors.AgedManila,
-                    modifier = Modifier.weight(1f),
-                )
-                Text(
-                    text = status.first,
-                    style = MaterialTheme.typography.labelSmall,
-                    color = status.second,
-                )
-            }
-            val clueAnnotatedText = remember(hotspot.id, caseState.scannedHotspotIds, collected) {
-                buildAnnotatedString {
-                    val raw = hotspot.activeClueText(caseState)
-                    append(raw)
-                    val upper = raw.uppercase()
-                    // Only words already in the bank are marked: notes recap, they don't reveal.
-                    collected.forEach { token ->
-                        val needle = token.text.uppercase()
-                        var start = upper.indexOf(needle)
-                        while (start >= 0) {
-                            addStyle(
-                                SpanStyle(color = wordCategoryColor(token.category), fontWeight = FontWeight.Bold),
-                                start,
-                                start + needle.length,
-                            )
-                            start = upper.indexOf(needle, start + needle.length)
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = "${hotspot.kind.shortCode} • ${(hotspot.speakerName?.takeIf { it.isNotBlank() } ?: hotspot.label).uppercase()}",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = FieldTerminalColors.AgedManila,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f),
+                    )
+                    Text(
+                        text = status.first,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = status.second,
+                    )
+                }
+                val clueAnnotatedText = remember(hotspot.id, caseState.scannedHotspotIds, collected) {
+                    buildAnnotatedString {
+                        val raw = hotspot.activeClueText(caseState)
+                        append(raw)
+                        val upper = raw.uppercase()
+                        // Only words already in the bank are marked: notes recap, they don't reveal.
+                        collected.forEach { token ->
+                            val needle = token.text.uppercase()
+                            var start = upper.indexOf(needle)
+                            while (start >= 0) {
+                                addStyle(
+                                    SpanStyle(color = wordCategoryColor(token.category), fontWeight = FontWeight.Bold),
+                                    start,
+                                    start + needle.length,
+                                )
+                                start = upper.indexOf(needle, start + needle.length)
+                            }
                         }
                     }
                 }
+                Text(
+                    text = clueAnnotatedText,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = FieldTerminalColors.TerminalText,
+                )
             }
-            Text(
-                text = clueAnnotatedText,
-                style = MaterialTheme.typography.bodySmall,
-                color = FieldTerminalColors.TerminalText,
-            )
         }
     }
 }

@@ -85,6 +85,11 @@ fun ExploreRendleshamPreview() =
 fun ExploreHighPlainsPreview() =
     ExplorePreview(PreviewFixtures.fresh(PreviewFixtures.highPlains), PreviewFixtures.highPlains)
 
+@Preview(name = "Explore Point Pleasant", widthDp = 412, heightDp = 892)
+@Composable
+fun ExplorePointPleasantPreview() =
+    ExplorePreview(PreviewFixtures.fresh(PreviewFixtures.pointPleasant), PreviewFixtures.pointPleasant)
+
 @Composable
 private fun ExplorePreview(state: CaseState, scenario: CaseScenario = PreviewFixtures.hangar18) {
     PreviewFrame {
@@ -220,4 +225,10 @@ fun IntroRendleshamPreview() = PreviewFrame {
 @Composable
 fun IntroHighPlainsPreview() = PreviewFrame {
     CaseIntroDialog(scenario = PreviewFixtures.highPlains, onBegin = {}, skipTyping = true)
+}
+
+@Preview(name = "Intro Point Pleasant", widthDp = 412, heightDp = 892)
+@Composable
+fun IntroPointPleasantPreview() = PreviewFrame {
+    CaseIntroDialog(scenario = PreviewFixtures.pointPleasant, onBegin = {}, skipTyping = true)
 }

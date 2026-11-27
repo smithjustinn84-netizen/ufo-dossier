@@ -12,7 +12,7 @@ states, so a developer in Android Studio and an agent on the command line see th
 | `feature/archive/components/CaseArchiveCardPreviews.kt` | Archive card: new / in progress / declassified |
 | `feature/archive/CaseArchiveStatePreviews.kt` | Archive screen with one case of each status (phone + tablet) |
 | `feature/terminal/components/TerminalComponentPreviews.kt` | Top + bottom bars, EXPLORE panel (each case), DEDUCE panel (empty → part filled → close → wrong → solved → closed), one lab bench per instrument, notes sheet, intro dialog per case |
-| `feature/terminal/FieldTerminalStatePreviews.kt` | Whole terminal screen across progression, tablet layout, all three cases |
+| `feature/terminal/FieldTerminalStatePreviews.kt` | Whole terminal screen across progression, tablet layout, all four cases |
 | Screen files (`UfoStartScreen.kt`, `UfoSplashScreen.kt`, `SettingsScreen.kt`, `CaseArchiveScreen.kt`, `FieldTerminalScreen.kt`, dialog files) | The original previews. Four of them back the screenshot tests: don't change their output without updating the references (see `docs/testing.md`). |
 
 Paths are relative to `composeApp/src/commonMain/kotlin/com/ufo/dossier/`.
@@ -35,7 +35,7 @@ word bank only holds words from inspected clues, solved panels hold their expect
 | `hotspotWithPuzzle(type)` | A hotspot whose lab bench runs the given `MiniPuzzleType` |
 | `turnLogs(scenario, count)` | Timeline entries with fixed timestamps |
 
-Scenarios: `PreviewFixtures.hangar18`, `.rendlesham`, `.highPlains`, or `.catalog.all`.
+Scenarios: `PreviewFixtures.hangar18`, `.rendlesham`, `.highPlains`, `.pointPleasant`, or `.catalog.all`.
 
 ## Rendering from the command line (agents, CI, no IDE)
 

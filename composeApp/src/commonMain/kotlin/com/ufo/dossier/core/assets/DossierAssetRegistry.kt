@@ -30,6 +30,8 @@ import com.ufo.dossier.resources.scene_dm_pasture_freeze
 import com.ufo.dossier.resources.scene_forest_clearing
 import com.ufo.dossier.resources.scene_h18_bunker_freeze
 import com.ufo.dossier.resources.scene_h18_tarmac_freeze
+import com.ufo.dossier.resources.scene_motel_war_room
+import com.ufo.dossier.resources.scene_radar_bunker
 import com.ufo.dossier.resources.scene_rc_bunker_freeze
 import com.ufo.dossier.resources.scene_rc_east_gate_freeze
 import com.ufo.dossier.resources.scene_rc_forest_freeze
@@ -42,7 +44,7 @@ enum class AssetKind {
 }
 
 /**
- * Exhaustive registry mapping all 27 bundled WebP assets to their Compose Multiplatform
+ * Exhaustive registry mapping all 34 bundled WebP assets to their Compose Multiplatform
  * [DrawableResource] with deterministic fallback resolution.
  */
 enum class DossierAsset(
@@ -175,7 +177,7 @@ enum class DossierAsset(
         resource = Res.drawable.artifact_redacted_memo,
     ),
 
-    // Scenes (8)
+    // Scenes (14)
     SCENE_ARROYO_FREEZE_FRAME(
         key = "scene_arroyo_freeze_frame",
         displayName = "Arroyo Seco Freeze-Frame",
@@ -229,6 +231,18 @@ enum class DossierAsset(
         displayName = "Hangar 18 Tarmac Freeze-Frame",
         kind = AssetKind.SCENE,
         resource = Res.drawable.scene_h18_tarmac_freeze,
+    ),
+    SCENE_MOTEL_WAR_ROOM(
+        key = "scene_motel_war_room",
+        displayName = "Point Pleasant Investigator War Room",
+        kind = AssetKind.SCENE,
+        resource = Res.drawable.scene_motel_war_room,
+    ),
+    SCENE_RADAR_BUNKER(
+        key = "scene_radar_bunker",
+        displayName = "Ohio Valley Telemetry Bunker",
+        kind = AssetKind.SCENE,
+        resource = Res.drawable.scene_radar_bunker,
     ),
     SCENE_RC_BUNKER_FREEZE(
         key = "scene_rc_bunker_freeze",

@@ -23,7 +23,7 @@ class CuratedScenarioEngineTest {
     @Test
     fun allScenariosHaveConsistentHotspotsWordPoolsPanelsAndSpoilerFreeText() {
         val scenarios = catalog.all
-        assertEquals(3, scenarios.size)
+        assertEquals(4, scenarios.size)
         assertEquals(scenarios.size, scenarios.map { it.id }.toSet().size)
 
         val validAssets = DossierAssetRegistry.allKeys.toSet()
@@ -213,7 +213,7 @@ class CuratedScenarioEngineTest {
     }
 
     @Test
-    fun allThreeScenariosReachSRankWhenSolvedCleanly() {
+    fun allCuratedScenariosReachSRankWhenSolvedCleanly() {
         catalog.all.forEach { scenario ->
             var state = collectAllWordsInScenario(scenario)
             assertEquals(scenario.totalExtractableWords, state.collectedWordIds.size)
@@ -235,6 +235,34 @@ class CuratedScenarioEngineTest {
             assertEquals(3, state.finalScore)
             assertEquals(3, state.totalSubmissions)
         }
+    }
+
+    @Test
+    fun pointPleasantCryptidScenarioHasDistinctSceneAssetsAndScanGating() {
+        val scenario = catalog.byId(CaseIds.POINT_PLEASANT)
+        assertEquals("67-PP4", scenario.caseCode)
+        assertEquals(
+            listOf("scene_forest_clearing", "scene_radar_bunker", "scene_motel_war_room"),
+            scenario.scenes.map { it.sceneAssetKey },
+        )
+
+        var state = scenario.initialState()
+        val scalesSpot = scenario.hotspotById("hs_pp_scales_scan")!!.second
+        val blocked = reducer.reduce(
+            scenario,
+            state,
+            CaseEvent.WordsExtracted(scalesSpot.id, scalesSpot.extractableWordIds),
+        )
+        assertFalse(blocked.stateMutated)
+
+        state = reducer.reduce(scenario, state, CaseEvent.HotspotScanCompleted(scalesSpot.id)).newState
+        state = reducer.reduce(
+            scenario,
+            state,
+            CaseEvent.WordsExtracted(scalesSpot.id, scalesSpot.extractableWordIds),
+        ).newState
+        assertTrue("w_pp_phosphor_scales" in state.collectedWordIds)
+        assertTrue("w_pp_barred_owl" in state.collectedWordIds)
     }
 
     private fun collectAllWordsInScenario(scenario: CaseScenario): CaseState {

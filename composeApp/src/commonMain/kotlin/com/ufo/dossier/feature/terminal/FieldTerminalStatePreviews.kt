@@ -8,7 +8,7 @@ import com.ufo.dossier.domain.model.CaseRank
 import com.ufo.dossier.domain.model.CaseScenario
 import com.ufo.dossier.domain.model.CaseState
 
-// Whole-screen previews across the game's progression and all three cases. The screenshot
+// Whole-screen previews across the game's progression and all curated cases. The screenshot
 // tests wrap Incident1994Turn0Preview (FieldTerminalScreen.kt); these are for development.
 
 @Preview(name = "Terminal Mid investigation", showBackground = true, widthDp = 412, heightDp = 892)
@@ -43,6 +43,11 @@ fun TerminalRendleshamPreview() =
 @Composable
 fun TerminalHighPlainsPreview() =
     TerminalPreview(PreviewFixtures.fresh(PreviewFixtures.highPlains), PreviewFixtures.highPlains)
+
+@Preview(name = "Terminal Point Pleasant", showBackground = true, widthDp = 412, heightDp = 892)
+@Composable
+fun TerminalPointPleasantPreview() =
+    TerminalPreview(PreviewFixtures.fresh(PreviewFixtures.pointPleasant), PreviewFixtures.pointPleasant)
 
 @Composable
 private fun TerminalPreview(

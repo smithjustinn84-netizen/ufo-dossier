@@ -18,7 +18,7 @@ class LabPuzzleLogicTest {
     private val catalog = CuratedScenarioCatalog()
 
     @Test
-    fun allSevenInstrumentsAppearTwiceAcrossAnthologyWithZeroDuplicatesPerCase() {
+    fun allSevenInstrumentsAppearAtLeastTwiceAcrossAnthologyWithZeroDuplicatesPerCase() {
         val typeCounts = mutableMapOf<MiniPuzzleType, Int>()
 
         catalog.all.forEach { scenario ->
@@ -35,10 +35,10 @@ class LabPuzzleLogicTest {
         }
 
         MiniPuzzleType.entries.forEach { type ->
-            assertEquals(
-                2,
-                typeCounts[type] ?: 0,
-                "Expected instrument $type to appear exactly twice across the anthology (Tier 1 & Tier 2)",
+            val count = typeCounts[type] ?: 0
+            assertTrue(
+                count >= 2,
+                "Expected instrument $type to appear at least twice across the anthology (got $count)",
             )
         }
     }
@@ -151,7 +151,7 @@ class LabPuzzleLogicTest {
             .flatMap { it.allHotspots }
             .filter { it.benchPuzzle?.type == MiniPuzzleType.RADAR_TRIANGULATOR }
 
-        assertEquals(2, radars.size)
+        assertEquals(3, radars.size)
 
         radars.forEach { hs ->
             val spec = assertNotNull(hs.benchPuzzle?.radar, "Missing RadarTriangulationSpec on ${hs.id}")
@@ -205,7 +205,7 @@ class LabPuzzleLogicTest {
             .flatMap { it.allHotspots }
             .filter { it.benchPuzzle?.type == MiniPuzzleType.FRAME_SCRUBBER }
 
-        assertEquals(2, scrubbers.size)
+        assertEquals(3, scrubbers.size)
 
         scrubbers.forEach { hs ->
             val p = assertNotNull(hs.benchPuzzle)
@@ -251,7 +251,7 @@ class LabPuzzleLogicTest {
             .flatMap { it.allHotspots }
             .filter { it.benchPuzzle?.type == MiniPuzzleType.UV_SCANNER }
 
-        assertEquals(2, uvScans.size)
+        assertEquals(3, uvScans.size)
 
         uvScans.forEach { hs ->
             val p = assertNotNull(hs.benchPuzzle)

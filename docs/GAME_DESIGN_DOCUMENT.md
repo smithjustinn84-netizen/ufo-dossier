@@ -102,7 +102,7 @@ To keep state readable at a glance, status colors and Word Bank category colors 
 * **Top Bar:** Compact header with `‹ FILES` (return to Case Archive), case title/code/rank, `SFX ON/OFF`, and `NOTES`.
 * **Field Dispatch Banner:** Teletype-streamed status readout with color-coded outcome tags (`EXPLORE`, `SCAN`, `WORD BANK`, `DECLASSIFIED`, `CLOSE`, `REJECTED`).
 * **Field Log Bottom Sheet (`NOTES`):** Displays clue checklist with one-tap jump straight back to any hotspot, chronological turn history, and case reset controls.
-* **Case Archive (`CaseArchiveScreen`):** Lists all 3 anthology cases with progress, declassification status, and earned rank badges, persisted locally via Room.
+* **Case Archive (`CaseArchiveScreen`):** Lists all 4 anthology cases with progress, declassification status, and earned rank badges, persisted locally via Room.
 
 ### 4.3 Audio & Semantic Haptics
 * **Procedural Score (`scripts/synthesize_music.py`):** Two seamless-looping stereo Ogg/Opus tracks played by `Media3AmbientAudioEngine`. `mus_title_theme` (64 s, D minor pads, FM bell motif, muted sequencer arpeggio) plays on the splash, title, and Case Archive screens; `mus_investigation` (96 s, slow D drone, sparse bells, faint evidence-room clock) plays inside a case. Changing screens crossfades over 1.8 s, and a faded-out track resumes where it left off. Both carry the CRT/bunker room tone.
@@ -111,20 +111,22 @@ To keep state readable at a glance, status colors and Word Bank category colors 
 
 ---
 
-## 5. Curated 3-Case Anthology
+## 5. Curated 4-Case Anthology
 
-All 31 registered visual assets in `DossierAssetRegistry` are actively used across the 3 curated cases (enforced by automated tests).
+All 34 registered visual assets in `DossierAssetRegistry` are actively used across the 4 curated cases (enforced by automated tests).
 
 | Case | Code | Date & Location | Scenes (3) | Hotspots | Lab Scans | Word Pool | Blanks |
 | :--- | :--- | :--- | :--- | :---: | :---: | :---: | :---: |
 | **01. Incident 1994: Hangar 18** | `94-H18` | 1994-07-19 · Nevada Test Range | Arroyo Seco Crash Ring · Hangar 18 Tarmac · Sub-Level 3 Command Bunker | 13 | 5 | 20 | 17 |
 | **02. Incident 1980: Rendlesham Corridor** | `80-RC2` | 1980-12-27 · Suffolk Pine Corridor, UK | RAF Woodbridge Forest Clearing · East Gate Whitehall Checkpoint · Bentwaters Nuclear Radar Bunker | 8 | 4 | 16 | 15 |
 | **03. Incident 1991: High Plains Mesa** | `91-DM4` | 1991-10-14 · Archuleta Mesa, NM | Boone Ranch North Pasture · Chama Motel Press War Room · Sandia Annex Hangar 9 | 10 | 5 | 16 | 15 |
+| **04. Incident 1967: Point Pleasant** | `67-PP4` | 1967-12-15 · Mason County TNT Area, WV | TNT Area North Clearing · Ohio Valley Telemetry Bunker · Point Pleasant Investigator's War Room | 11 | 5 | 19 | 17 |
 
 ### Case Briefs
 1. **Case 01 — *Incident 1994: Hangar 18* (`94-H18`):** At 02:11Z an unidentified craft dropped beside Groom Lake and the perimeter was sealed by dawn. Inspect the Arroyo Seco crash ring, Hangar 18 tarmac, and Sub-Level 3 bunker to test the official cover story against soil, radar, and encrypted disk evidence.
 2. **Case 02 — *Incident 1980: Rendlesham Corridor* (`80-RC2`):** An obsidian delta descended into Rendlesham Forest beside NATO nuclear storage bunkers, triggering an immediate US–UK communications blackout. Cross-check RAF pilot testimony, 16mm gun-camera film, dosimeter logs, and Whitehall cables.
 3. **Case 03 — *Incident 1991: High Plains Mesa* (`91-DM4`):** Six tagged cattle were found beneath a silent blue beam on Boone Ranch while locals arrived at Chama Clinic with scarless micro-implants. Separate forged agricultural cover memos from RF telemetry and X-ray evidence across the pasture, motel war room, and Hangar 9.
+4. **Case 04 — *Incident 1967: Point Pleasant* (`67-PP4`):** For thirteen months a seven-foot winged, crimson-eyed entity haunted the abandoned WWII TNT bunkers north of Point Pleasant before vanishing the night the Silver Bridge buckled into the Ohio River. Cross-check Deputy Calloway's Route 62 pursuit, phosphor chitin assays, 19 Hz bridge strain gauges, Eyebar 330 radiographs, and federal confiscation slips to separate wildlife cover stories from Project Silverwing.
 
 ---
 
@@ -132,4 +134,4 @@ All 31 registered visual assets in `DossierAssetRegistry` are actively used acro
 
 * **Deterministic State Engine:** `CaseReducer` is a pure function `(CaseScenario, CaseState, CaseEvent) -> ReductionResult` handling `SceneSelected`, `HotspotInspected`, `HotspotScanCompleted`, `WordsExtracted`, `BlankWordAssigned`, and `PanelSubmitted`.
 * **Local Persistence:** `DossierDatabase` (Room KMP v2, bundled SQLite) stores serialized `CaseState` (`schemaVersion = 4`, auto-resetting incompatible legacy saves cleanly), `CaseTruthEntity`, and `TurnHistoryEntity`.
-* **Content & Asset Integrity (`CuratedScenarioEngineTest`):** Automated tests verify that every scenario has 3 scenes and 3 panels, all hotspot coordinates and `SceneWordMark` bounds stay within `[0, 1]`, cipher rotor wheels stay `≤ 7` characters, every word in `wordPool` is extractable, every panel blank maps to valid words, every registered bundled asset is referenced, and all 3 cases deterministically achieve `S-RANK` on a clean 3-submission solve.
+* **Content & Asset Integrity (`CuratedScenarioEngineTest`):** Automated tests verify that every scenario has 3 scenes and 3 panels, all hotspot coordinates and `SceneWordMark` bounds stay within `[0, 1]`, cipher rotor wheels stay `≤ 7` characters, every word in `wordPool` is extractable, every panel blank maps to valid words, every registered bundled asset is referenced, and all 4 cases deterministically achieve `S-RANK` on a clean 3-submission solve.

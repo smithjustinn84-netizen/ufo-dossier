@@ -43,6 +43,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.ufo.dossier.core.designsystem.shader.crtScanlineShaderOverlay
 import com.ufo.dossier.core.designsystem.shader.supportsRuntimeShaders
+import com.ufo.dossier.core.designsystem.theme.LocalCrtEffectsEnabled
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlin.math.PI
@@ -181,6 +182,7 @@ fun CrtScanlineOverlay(
     lineAlpha: Float = 0.06f,
     stepDp: Dp = 3.dp,
 ) {
+    if (!LocalCrtEffectsEnabled.current) return
     if (supportsRuntimeShaders()) {
         Box(
             modifier = modifier.crtScanlineShaderOverlay(

@@ -40,7 +40,8 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ufo.dossier.core.designsystem.components.CrtScanlineOverlay
 import com.ufo.dossier.core.designsystem.components.TerminalChip
-import com.ufo.dossier.core.designsystem.components.TerminalStatusLed
+import com.ufo.dossier.core.designsystem.components.TerminalIconButton
+import com.ufo.dossier.core.designsystem.components.TerminalSettingsIcon
 import com.ufo.dossier.core.designsystem.components.soundTooltip
 import com.ufo.dossier.core.designsystem.theme.FieldTerminalColors
 import com.ufo.dossier.core.designsystem.theme.FieldTerminalTheme
@@ -57,12 +58,15 @@ import com.ufo.dossier.feature.archive.components.ArchiveCaseStatus
 import com.ufo.dossier.feature.archive.components.CaseArchiveCard
 import com.ufo.dossier.feature.archive.components.archiveStatusColor
 import com.ufo.dossier.feature.archive.components.archiveStatusOf
+import com.ufo.dossier.feature.archive.components.mostRecentInProgress
+import com.ufo.dossier.feature.archive.components.recencyRank
 import org.koin.compose.viewmodel.koinViewModel
 
 @Composable
 fun CaseArchiveRoute(
     onSelectCase: (CaseScenario) -> Unit,
     onBackToTitle: (() -> Unit)? = null,
+    onOpenSettings: () -> Unit = {},
     viewModel: CaseArchiveViewModel = koinViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -70,12 +74,17 @@ fun CaseArchiveRoute(
     CaseArchiveScreen(
         scenarios = uiState.scenarios,
         savedStates = uiState.savedStates,
+        recentCaseIds = uiState.recentCaseIds,
         isSoundMuted = uiState.isSoundMuted,
         onSelectCase = { scenario ->
             viewModel.onCaseOpened()
             onSelectCase(scenario)
         },
         onBackToTitle = onBackToTitle,
+        onOpenSettings = {
+            viewModel.onSettingsOpened()
+            onOpenSettings()
+        },
         onToggleMute = viewModel::toggleSoundMuted,
     )
 }
@@ -85,8 +94,10 @@ fun CaseArchiveScreen(
     scenarios: List<CaseScenario>,
     savedStates: Map<String, CaseState>,
     onSelectCase: (CaseScenario) -> Unit,
+    recentCaseIds: List<String> = emptyList(),
     isSoundMuted: Boolean = false,
     onBackToTitle: (() -> Unit)? = null,
+    onOpenSettings: () -> Unit = {},
     onToggleMute: () -> Unit = {},
 ) {
     if (onBackToTitle != null) {
@@ -97,15 +108,17 @@ fun CaseArchiveScreen(
     }
     // Most actionable first: what you were doing, then what you could start, then what is done.
     val sections = listOf(
-        ArchiveCaseStatus.IN_PROGRESS to "ACTIVE INVESTIGATIONS",
-        ArchiveCaseStatus.NEW to "UNOPENED FILES",
+        ArchiveCaseStatus.IN_PROGRESS to "IN PROGRESS",
+        ArchiveCaseStatus.NEW to "NEW",
         ArchiveCaseStatus.DECLASSIFIED to "DECLASSIFIED",
     ).mapNotNull { (status, title) ->
         val cases = scenarios.filter { statuses[it.id] == status }
+            .sortedBy { recencyRank(it.id, recentCaseIds) }
         if (cases.isEmpty()) null else Triple(status, title, cases)
     }
-    val primaryStatus = sections.firstOrNull()?.first?.takeIf { it != ArchiveCaseStatus.DECLASSIFIED }
-    val isFirstRun = statuses.values.all { it == ArchiveCaseStatus.NEW }
+    // Exactly one filled button: the case you were last playing, else the first unopened file.
+    val primaryCaseId = mostRecentInProgress(scenarios, savedStates, recentCaseIds)?.id
+        ?: sections.firstOrNull { it.first == ArchiveCaseStatus.NEW }?.third?.firstOrNull()?.id
     val gridState = rememberLazyGridState()
     val haptic = LocalHapticFeedback.current
 
@@ -124,8 +137,6 @@ fun CaseArchiveScreen(
             },
         containerColor = FieldTerminalColors.MatteCharcoal,
         topBar = {
-            val allDeclassified = scenarios.isNotEmpty() &&
-                scenarios.all { statuses[it.id] == ArchiveCaseStatus.DECLASSIFIED }
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -156,34 +167,14 @@ fun CaseArchiveScreen(
                                 horizontalPadding = 8.dp,
                             )
                         }
-                        Column(
-                            modifier = Modifier.weight(1f),
-                            verticalArrangement = Arrangement.spacedBy(2.dp),
-                        ) {
-                            Row(
-                                horizontalArrangement = Arrangement.spacedBy(7.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                TerminalStatusLed(
-                                    color = if (allDeclassified) {
-                                        FieldTerminalColors.NominalPhosphor
-                                    } else {
-                                        FieldTerminalColors.AmberPhosphor
-                                    },
-                                )
-                                Text(
-                                    text = "UAP FIELD TERMINAL",
-                                    style = MaterialTheme.typography.titleSmall,
-                                    color = FieldTerminalColors.AmberPhosphor,
-                                )
-                            }
-                            // Clearance is flavour, not a control, so it is plain text rather than a chip.
-                            Text(
-                                text = "CASE ARCHIVE • CLEARANCE UMBRAL",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = FieldTerminalColors.TerminalTextMuted,
-                            )
-                        }
+                        Text(
+                            text = "CASE ARCHIVE",
+                            style = MaterialTheme.typography.titleSmall,
+                            color = FieldTerminalColors.AgedManila,
+                            modifier = Modifier
+                                .weight(1f)
+                                .semantics { heading() },
+                        )
                         // Same control, colours and position as the in-case top bar.
                         TerminalChip(
                             text = if (isSoundMuted) "SFX OFF" else "SFX ON",
@@ -201,6 +192,21 @@ fun CaseArchiveScreen(
                             horizontalPadding = 8.dp,
                             tooltip = soundTooltip(isSoundMuted),
                         )
+                        TerminalIconButton(
+                            contentDescription = "Open Terminal Settings",
+                            onClick = {
+                                haptic.performHapticFeedback(HapticFeedbackType.VirtualKey)
+                                onOpenSettings()
+                            },
+                            containerColor = FieldTerminalColors.MatteCharcoal,
+                            borderColor = FieldTerminalColors.TerminalBorder,
+                            tooltip = "Terminal settings",
+                        ) {
+                            TerminalSettingsIcon(
+                                tint = FieldTerminalColors.AgedManila,
+                                size = 18.dp,
+                            )
+                        }
                     }
                     ArchiveProgressStrip(
                         statuses = scenarios.map { statuses[it.id] ?: ArchiveCaseStatus.NEW },
@@ -222,16 +228,6 @@ fun CaseArchiveScreen(
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            if (isFirstRun) {
-                item(key = "first-run-hint", span = { GridItemSpan(maxLineSpan) }) {
-                    Text(
-                        text = "Pick any case file to begin. Progress saves automatically.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = FieldTerminalColors.TerminalText,
-                    )
-                }
-            }
-
             sections.forEachIndexed { index, (status, title, cases) ->
                 item(key = "header-${status.name}", span = { GridItemSpan(maxLineSpan) }) {
                     Column {
@@ -244,7 +240,7 @@ fun CaseArchiveScreen(
                         scenario = scenario,
                         savedState = savedStates[scenario.id],
                         onOpen = { onSelectCase(scenario) },
-                        isPrimaryAction = status == primaryStatus,
+                        isPrimaryAction = scenario.id == primaryCaseId,
                     )
                 }
             }

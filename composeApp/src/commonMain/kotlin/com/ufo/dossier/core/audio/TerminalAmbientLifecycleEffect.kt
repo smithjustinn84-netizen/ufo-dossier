@@ -49,15 +49,17 @@ fun TerminalAmbientLifecycleEffect(
     scene: TerminalAmbientScene = TerminalAmbientScene.TITLE,
     lifecycleOwner: LifecycleOwner = LocalLifecycleOwner.current,
 ) {
-    val isMuted by audioRouter.isMuted.collectAsStateWithLifecycle()
+    val isSoundMuted by audioRouter.isMuted.collectAsStateWithLifecycle()
+    val isMusicMuted by audioRouter.isMusicMuted.collectAsStateWithLifecycle()
+    val isAmbientMuted = isSoundMuted || isMusicMuted
 
     val lastApplied = remember { AppliedAmbientState() }
     SideEffect {
         val engineChanged = lastApplied.engine !== ambientEngine
         lastApplied.engine = ambientEngine
-        if (engineChanged || lastApplied.isMuted != isMuted) {
-            lastApplied.isMuted = isMuted
-            ambientEngine.setMuted(isMuted)
+        if (engineChanged || lastApplied.isMuted != isAmbientMuted) {
+            lastApplied.isMuted = isAmbientMuted
+            ambientEngine.setMuted(isAmbientMuted)
         }
         if (engineChanged || lastApplied.scene != scene) {
             lastApplied.scene = scene
@@ -67,7 +69,7 @@ fun TerminalAmbientLifecycleEffect(
 
     DisposableEffect(lifecycleOwner, ambientEngine, audioRouter) {
         // Apply current mute state synchronously before ON_START catches up on observer attach.
-        ambientEngine.setMuted(audioRouter.isMuted.value)
+        ambientEngine.setMuted(audioRouter.isMuted.value || audioRouter.isMusicMuted.value)
         val observer = LifecycleEventObserver { _, event ->
             handleAmbientLifecycleEvent(ambientEngine, event)
         }

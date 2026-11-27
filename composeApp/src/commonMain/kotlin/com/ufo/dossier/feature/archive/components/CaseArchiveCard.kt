@@ -38,8 +38,6 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.ufo.dossier.core.assets.DossierAssetRegistry
-import com.ufo.dossier.core.designsystem.components.RubberStampBadge
-import com.ufo.dossier.core.designsystem.components.TerminalStatusLed
 import com.ufo.dossier.core.designsystem.components.tactilePressScale
 import com.ufo.dossier.core.designsystem.theme.FieldTerminalColors
 import com.ufo.dossier.domain.model.CaseScenario
@@ -65,6 +63,19 @@ fun archiveStatusOf(savedState: CaseState?): ArchiveCaseStatus = when {
     else -> ArchiveCaseStatus.NEW
 }
 
+/** Position in [recentCaseIds] (0 = played last); cases never saved sort after all saved ones. */
+fun recencyRank(caseId: String, recentCaseIds: List<String>): Int =
+    recentCaseIds.indexOf(caseId).let { if (it < 0) Int.MAX_VALUE else it }
+
+/** The in-progress case the player touched last: what "resume" means on the title and archive. */
+fun mostRecentInProgress(
+    scenarios: List<CaseScenario>,
+    savedStates: Map<String, CaseState>,
+    recentCaseIds: List<String>,
+): CaseScenario? = scenarios
+    .filter { archiveStatusOf(savedStates[it.id]) == ArchiveCaseStatus.IN_PROGRESS }
+    .minByOrNull { recencyRank(it.id, recentCaseIds) }
+
 internal fun archiveStatusColor(status: ArchiveCaseStatus): Color = when (status) {
     ArchiveCaseStatus.IN_PROGRESS -> FieldTerminalColors.AmberPhosphor
     ArchiveCaseStatus.NEW -> FieldTerminalColors.TerminalBorder
@@ -86,25 +97,15 @@ fun CaseArchiveCard(
     val status = archiveStatusOf(savedState)
     val rank = savedState?.finalRank
 
-    val statusLabel = when (status) {
-        ArchiveCaseStatus.IN_PROGRESS -> "IN PROGRESS"
-        ArchiveCaseStatus.NEW -> "UNOPENED"
-        ArchiveCaseStatus.DECLASSIFIED -> "DECLASSIFIED ✓"
-    }
-    val statusFg = when (status) {
-        ArchiveCaseStatus.IN_PROGRESS -> FieldTerminalColors.AmberPhosphor
-        ArchiveCaseStatus.NEW -> FieldTerminalColors.AgedManila
-        ArchiveCaseStatus.DECLASSIFIED -> FieldTerminalColors.NominalPhosphor
-    }
     val borderColor = when (status) {
         ArchiveCaseStatus.IN_PROGRESS -> FieldTerminalColors.AmberPhosphor
         ArchiveCaseStatus.NEW -> FieldTerminalColors.TerminalBorder
         ArchiveCaseStatus.DECLASSIFIED -> FieldTerminalColors.NominalPhosphor.copy(alpha = 0.55f)
     }
     val actionLabel = when (status) {
-        ArchiveCaseStatus.IN_PROGRESS -> "RESUME INVESTIGATION"
-        ArchiveCaseStatus.NEW -> "OPEN CASE FILE"
-        ArchiveCaseStatus.DECLASSIFIED -> "REVIEW FILE"
+        ArchiveCaseStatus.IN_PROGRESS -> "RESUME"
+        ArchiveCaseStatus.NEW -> "OPEN CASE"
+        ArchiveCaseStatus.DECLASSIFIED -> "REVIEW"
     }
 
     val haptic = LocalHapticFeedback.current
@@ -159,80 +160,18 @@ fun CaseArchiveCard(
                         .fillMaxWidth()
                         .heightIn(min = 128.dp)
                         .padding(12.dp),
-                    verticalArrangement = Arrangement.SpaceBetween,
+                    verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.Bottom),
                 ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        // Reference data, not state: kept neutral so only the status badge carries colour.
-                        Text(
-                            text = "CASE ${scenario.caseCode}",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = FieldTerminalColors.AgedManila,
-                            modifier = Modifier
-                                .background(Color(0xCC121413), RoundedCornerShape(2.dp))
-                                .padding(horizontal = 6.dp, vertical = 3.dp),
-                        )
-                        when (status) {
-                            ArchiveCaseStatus.DECLASSIFIED -> {
-                                RubberStampBadge(
-                                    text = statusLabel,
-                                    tint = statusFg,
-                                    containerColor = Color(0xE6121413),
-                                    rotationDegrees = -2.5f,
-                                    borderWidth = 1.2.dp,
-                                    horizontalPadding = 6.dp,
-                                    verticalPadding = 3.dp,
-                                )
-                            }
-                            ArchiveCaseStatus.IN_PROGRESS -> {
-                                Row(
-                                    modifier = Modifier
-                                        .background(Color(0xE6121413), RoundedCornerShape(2.dp))
-                                        .border(1.dp, statusFg, RoundedCornerShape(2.dp))
-                                        .padding(horizontal = 6.dp, vertical = 3.dp),
-                                    horizontalArrangement = Arrangement.spacedBy(5.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                ) {
-                                    TerminalStatusLed(color = statusFg, size = 6.dp)
-                                    Text(
-                                        text = statusLabel,
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = statusFg,
-                                    )
-                                }
-                            }
-                            ArchiveCaseStatus.NEW -> {
-                                Text(
-                                    text = statusLabel,
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = statusFg,
-                                    modifier = Modifier
-                                        .background(Color(0xE6121413), RoundedCornerShape(2.dp))
-                                        .border(1.dp, statusFg, RoundedCornerShape(2.dp))
-                                        .padding(horizontal = 6.dp, vertical = 3.dp),
-                                )
-                            }
-                        }
-                    }
-
-                    Column(
-                        modifier = Modifier.padding(top = 10.dp),
-                        verticalArrangement = Arrangement.spacedBy(2.dp),
-                    ) {
-                        Text(
-                            text = scenario.title.uppercase(),
-                            style = MaterialTheme.typography.titleMedium,
-                            color = FieldTerminalColors.AgedManila,
-                        )
-                        Text(
-                            text = "${scenario.dateLabel} • ${scenario.locationSummary}",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = FieldTerminalColors.TerminalText,
-                        )
-                    }
+                    Text(
+                        text = scenario.title.uppercase(),
+                        style = MaterialTheme.typography.titleMedium,
+                        color = FieldTerminalColors.AgedManila,
+                    )
+                    Text(
+                        text = "${scenario.dateLabel} • ${scenario.locationSummary}",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = FieldTerminalColors.TerminalText,
+                    )
                 }
             }
 
@@ -242,33 +181,19 @@ fun CaseArchiveCard(
                     .padding(12.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text(
+                // One line of state per card: the hook before you start, progress while you play,
+                // the result once it is closed.
+                when (status) {
+                    ArchiveCaseStatus.IN_PROGRESS -> CaseProgressRow(scenario, savedState ?: scenario.initialState())
+                    ArchiveCaseStatus.NEW -> Text(
                         text = scenario.briefingSummary,
                         style = MaterialTheme.typography.bodySmall,
                         color = FieldTerminalColors.TerminalText,
                     )
-                    Text(
-                        text = scenario.subtitle,
-                        style = MaterialTheme.typography.labelSmall,
-                        color = FieldTerminalColors.TerminalTextMuted,
-                    )
-                }
-
-                when (status) {
-                    ArchiveCaseStatus.IN_PROGRESS -> CaseProgressRow(scenario, savedState ?: scenario.initialState())
-                    ArchiveCaseStatus.NEW -> Text(
-                        text = "${scenario.scenes.size} SCENES • ${scenario.allHotspots.size} CLUES • " +
-                            "${scenario.panels.size} PANELS TO DECLASSIFY",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = FieldTerminalColors.TerminalTextMuted,
-                    )
                     ArchiveCaseStatus.DECLASSIFIED -> Text(
                         text = buildString {
-                            append("${rank?.grade ?: "B"}-RANK")
+                            append("DECLASSIFIED • ${rank?.grade ?: "B"}-RANK")
                             rank?.codeName?.let { append(" • $it") }
-                            val checks = savedState?.totalSubmissions ?: 0
-                            if (checks > 0) append(" • $checks VERIFICATIONS")
                         },
                         style = MaterialTheme.typography.labelMedium,
                         color = FieldTerminalColors.NominalPhosphor,
@@ -385,7 +310,7 @@ private fun CaseActionBar(
         contentAlignment = Alignment.Center,
     ) {
         Text(
-            text = "$label  ››",
+            text = label,
             textAlign = TextAlign.Center,
             style = MaterialTheme.typography.labelLarge,
             color = if (isFilled) FieldTerminalColors.MatteCharcoal else tint,

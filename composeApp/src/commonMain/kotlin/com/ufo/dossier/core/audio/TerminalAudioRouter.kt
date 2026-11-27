@@ -65,7 +65,11 @@ class TerminalAudioRouter(
     private val _isMuted = MutableStateFlow(soundEngine.isMuted())
     val isMuted: StateFlow<Boolean> = _isMuted.asStateFlow()
 
+    private val _isMusicMuted = MutableStateFlow(false)
+    val isMusicMuted: StateFlow<Boolean> = _isMusicMuted.asStateFlow()
+
     private val pendingLocalMute = MutableStateFlow<Boolean?>(null)
+    private val pendingLocalMusicMute = MutableStateFlow<Boolean?>(null)
 
     init {
         scope.launch(start = CoroutineStart.UNDISPATCHED) {
@@ -80,12 +84,31 @@ class TerminalAudioRouter(
                     }
                 }
         }
+        scope.launch(start = CoroutineStart.UNDISPATCHED) {
+            preferences.settings
+                .map { it.isMusicMuted }
+                .distinctUntilChanged()
+                .collect { persistedMusicMuted ->
+                    val pending = pendingLocalMusicMute.value
+                    if (pending == null || pending == persistedMusicMuted) {
+                        _isMusicMuted.value = persistedMusicMuted
+                    }
+                }
+        }
         scope.launch {
             pendingLocalMute
                 .filterNotNull()
                 .collect { muted ->
                     preferences.setSoundMuted(muted)
                     pendingLocalMute.compareAndSet(muted, null)
+                }
+        }
+        scope.launch {
+            pendingLocalMusicMute
+                .filterNotNull()
+                .collect { muted ->
+                    preferences.setMusicMuted(muted)
+                    pendingLocalMusicMute.compareAndSet(muted, null)
                 }
         }
     }
@@ -102,6 +125,16 @@ class TerminalAudioRouter(
         if (!nextMuted) {
             onDirectiveTap()
         }
+    }
+
+    fun setMusicMuted(muted: Boolean) {
+        _isMusicMuted.value = muted
+        pendingLocalMusicMute.value = muted
+    }
+
+    fun toggleMusicMuted() {
+        setMusicMuted(!_isMusicMuted.value)
+        onDirectiveTap()
     }
 
     fun onDirectiveTap() {

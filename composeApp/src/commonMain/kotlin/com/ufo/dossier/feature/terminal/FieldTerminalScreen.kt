@@ -86,6 +86,7 @@ private enum class InvestigationMode {
 fun FieldTerminalRoute(
     caseId: String,
     onBackToArchive: () -> Unit,
+    onOpenSettings: () -> Unit = {},
     viewModel: FieldTerminalViewModel = koinViewModel(
         key = caseId,
         parameters = { parametersOf(caseId) },
@@ -123,6 +124,10 @@ fun FieldTerminalRoute(
             viewModel.onNavigateBack()
             onBackToArchive()
         },
+        onOpenSettings = {
+            viewModel.playDirectiveTap()
+            onOpenSettings()
+        },
         onToggleMute = viewModel::toggleSoundMuted,
         onStreamingChunk = viewModel::onStreamingChunk,
         onTerminalControlTap = viewModel::playDirectiveTap,
@@ -143,6 +148,7 @@ fun FieldTerminalScreen(
     onEvent: (CaseEvent) -> Unit,
     onResetCase: () -> Unit,
     onBackToArchive: () -> Unit,
+    onOpenSettings: () -> Unit = {},
     isSoundMuted: Boolean = false,
     onToggleMute: () -> Unit = {},
     onStreamingChunk: (String) -> Unit = {},
@@ -284,6 +290,10 @@ fun FieldTerminalScreen(
                         haptic.performHapticFeedback(HapticFeedbackType.VirtualKey)
                         onRelayClick()
                         showFieldManual = true
+                    },
+                    onOpenSettings = {
+                        haptic.performHapticFeedback(HapticFeedbackType.VirtualKey)
+                        onOpenSettings()
                     },
                 )
                 if (isExpandedLayout) {

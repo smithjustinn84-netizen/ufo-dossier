@@ -23,6 +23,7 @@ import com.ufo.dossier.core.designsystem.components.CrtScanlineOverlay
 import com.ufo.dossier.core.designsystem.shader.crtScanlineShaderOverlay
 import com.ufo.dossier.core.designsystem.shader.supportsRuntimeShaders
 import com.ufo.dossier.core.designsystem.theme.FieldTerminalColors
+import com.ufo.dossier.core.designsystem.theme.LocalCrtEffectsEnabled
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
@@ -139,21 +140,23 @@ fun UfoTerminalBackdrop(
                 },
         )
 
-        if (supportsRuntimeShaders()) {
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .crtScanlineShaderOverlay(
-                        lineAlpha = 0.065f,
-                        vignetteAlpha = 0.26f,
-                        timeSecProvider = timeSecProvider,
-                    ),
-            )
-        } else {
-            CrtScanlineOverlay(
-                modifier = Modifier.fillMaxSize(),
-                lineAlpha = 0.055f,
-            )
+        if (LocalCrtEffectsEnabled.current) {
+            if (supportsRuntimeShaders()) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .crtScanlineShaderOverlay(
+                            lineAlpha = 0.065f,
+                            vignetteAlpha = 0.26f,
+                            timeSecProvider = timeSecProvider,
+                        ),
+                )
+            } else {
+                CrtScanlineOverlay(
+                    modifier = Modifier.fillMaxSize(),
+                    lineAlpha = 0.055f,
+                )
+            }
         }
     }
 }

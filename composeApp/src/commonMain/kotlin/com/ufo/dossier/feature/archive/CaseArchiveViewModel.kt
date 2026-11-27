@@ -23,6 +23,7 @@ class CaseArchiveViewModel(
         CaseArchiveUiState(
             scenarios = scenarioCatalog.all,
             savedStates = savedStates,
+            recentCaseIds = savedStates.keys.toList(),
             isSoundMuted = isMuted,
         )
     }.stateIn(
@@ -40,5 +41,9 @@ class CaseArchiveViewModel(
 
     fun onCaseOpened() {
         audioRouter.onArtifactInspectTap()
+    }
+
+    fun onSettingsOpened() {
+        audioRouter.onDirectiveTap()
     }
 }

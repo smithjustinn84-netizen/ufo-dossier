@@ -31,6 +31,9 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import kotlin.math.PI
+import kotlin.math.cos
+import kotlin.math.sin
 
 /**
  * Compact ghost or translucent terminal icon button with a guaranteed touch target,
@@ -451,5 +454,49 @@ fun TerminalChevronIcon(
             color = tint,
             style = Stroke(width = stroke, cap = StrokeCap.Round, join = StrokeJoin.Round),
         )
+    }
+}
+
+/** Mechanical calibration gear glyph for Terminal Settings. */
+@Composable
+fun TerminalSettingsIcon(
+    tint: Color,
+    modifier: Modifier = Modifier,
+    size: Dp = 18.dp,
+) {
+    Canvas(modifier = modifier.size(size)) {
+        val w = this.size.width
+        val h = this.size.height
+        val cx = w * 0.5f
+        val cy = h * 0.5f
+        val outerR = w * 0.31f
+        val innerR = w * 0.14f
+        val toothTipR = w * 0.43f
+        val stroke = 1.55.dp.toPx()
+
+        drawCircle(
+            color = tint,
+            radius = outerR,
+            center = Offset(cx, cy),
+            style = Stroke(width = stroke),
+        )
+        drawCircle(
+            color = tint,
+            radius = innerR,
+            center = Offset(cx, cy),
+            style = Stroke(width = 1.35.dp.toPx()),
+        )
+        for (i in 0 until 8) {
+            val rad = (i * 45.0) * (PI / 180.0)
+            val cosA = cos(rad).toFloat()
+            val sinA = sin(rad).toFloat()
+            drawLine(
+                color = tint,
+                start = Offset(cx + cosA * outerR, cy + sinA * outerR),
+                end = Offset(cx + cosA * toothTipR, cy + sinA * toothTipR),
+                strokeWidth = 1.85.dp.toPx(),
+                cap = StrokeCap.Round,
+            )
+        }
     }
 }

@@ -14,6 +14,7 @@ import com.ufo.dossier.domain.repository.CaseRepository
 import com.ufo.dossier.domain.repository.ScenarioCatalog
 import com.ufo.dossier.domain.scenario.CaseIds
 import com.ufo.dossier.feature.archive.CaseArchiveViewModel
+import com.ufo.dossier.feature.settings.SettingsViewModel
 import com.ufo.dossier.feature.start.StartScreenViewModel
 import com.ufo.dossier.feature.terminal.FieldTerminalViewModel
 import kotlinx.coroutines.Dispatchers
@@ -121,10 +122,12 @@ class KoinModulesTest {
 
         val startVm = koin.get<StartScreenViewModel>()
         val archiveVm = koin.get<CaseArchiveViewModel>()
+        val settingsVm = koin.get<SettingsViewModel>()
         val terminalVm = koin.get<FieldTerminalViewModel> { parametersOf(CaseIds.HANGAR_18) }
 
         assertEquals(3, startVm.uiState.value.totalCases)
         assertEquals(3, archiveVm.uiState.value.scenarios.size)
+        assertEquals(3, settingsVm.uiState.value.totalCases)
         assertEquals(CaseIds.HANGAR_18, terminalVm.uiState.value.scenario.id)
 
         koinApp.close()

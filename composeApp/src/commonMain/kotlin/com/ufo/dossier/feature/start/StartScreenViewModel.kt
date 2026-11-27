@@ -8,6 +8,7 @@ import com.ufo.dossier.domain.repository.CaseRepository
 import com.ufo.dossier.domain.repository.ScenarioCatalog
 import com.ufo.dossier.feature.archive.components.ArchiveCaseStatus
 import com.ufo.dossier.feature.archive.components.archiveStatusOf
+import com.ufo.dossier.feature.archive.components.mostRecentInProgress
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
@@ -23,12 +24,13 @@ class StartScreenViewModel(
         caseRepository.observeAllCaseStates(),
         audioRouter.isMuted,
     ) { savedStates, isMuted ->
-        buildState(savedStates = savedStates, isMuted = isMuted)
+        buildState(savedStates = savedStates, recentCaseIds = savedStates.keys.toList(), isMuted = isMuted)
     }.stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5_000),
         initialValue = buildState(
             savedStates = emptyMap(),
+            recentCaseIds = emptyList(),
             isMuted = audioRouter.isMuted.value,
         ),
     )
@@ -51,13 +53,13 @@ class StartScreenViewModel(
 
     private fun buildState(
         savedStates: Map<String, CaseState>,
+        recentCaseIds: List<String>,
         isMuted: Boolean,
     ): StartScreenUiState {
         val scenarios = scenarioCatalog.all
         val statuses = scenarios.map { archiveStatusOf(savedStates[it.id]) }
-        val activeScenario = scenarios.firstOrNull { scenario ->
-            archiveStatusOf(savedStates[scenario.id]) == ArchiveCaseStatus.IN_PROGRESS
-        }
+        // Same pick as the archive's highlighted card: the in-progress case played most recently.
+        val activeScenario = mostRecentInProgress(scenarios, savedStates, recentCaseIds)
         return StartScreenUiState(
             totalCases = scenarios.size,
             declassifiedCount = statuses.count { it == ArchiveCaseStatus.DECLASSIFIED },

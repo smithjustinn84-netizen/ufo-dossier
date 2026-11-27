@@ -24,7 +24,16 @@ data class TerminalSettings(
     val isSoundMuted: Boolean = false,
     val isHapticsEnabled: Boolean = true,
     val isCrtEffectsEnabled: Boolean = true,
-)
+    val isMusicMuted: Boolean = false,
+    val showClueOutlinesByDefault: Boolean = true,
+) {
+    val isDefault: Boolean
+        get() = this == Default
+
+    companion object {
+        val Default = TerminalSettings()
+    }
+}
 
 /**
  * Reactive store for persisting [TerminalSettings].
@@ -34,9 +43,22 @@ interface TerminalPreferences {
 
     suspend fun setSoundMuted(muted: Boolean)
 
+    suspend fun setMusicMuted(muted: Boolean) {}
+
     suspend fun setHapticsEnabled(enabled: Boolean)
 
     suspend fun setCrtEffectsEnabled(enabled: Boolean)
+
+    suspend fun setShowClueOutlinesByDefault(enabled: Boolean) {}
+
+    suspend fun resetToDefaults() {
+        val defaults = TerminalSettings.Default
+        setSoundMuted(defaults.isSoundMuted)
+        setMusicMuted(defaults.isMusicMuted)
+        setHapticsEnabled(defaults.isHapticsEnabled)
+        setCrtEffectsEnabled(defaults.isCrtEffectsEnabled)
+        setShowClueOutlinesByDefault(defaults.showClueOutlinesByDefault)
+    }
 }
 
 /**
@@ -52,12 +74,24 @@ class InMemoryTerminalPreferences(
         _settings.update { it.copy(isSoundMuted = muted) }
     }
 
+    override suspend fun setMusicMuted(muted: Boolean) {
+        _settings.update { it.copy(isMusicMuted = muted) }
+    }
+
     override suspend fun setHapticsEnabled(enabled: Boolean) {
         _settings.update { it.copy(isHapticsEnabled = enabled) }
     }
 
     override suspend fun setCrtEffectsEnabled(enabled: Boolean) {
         _settings.update { it.copy(isCrtEffectsEnabled = enabled) }
+    }
+
+    override suspend fun setShowClueOutlinesByDefault(enabled: Boolean) {
+        _settings.update { it.copy(showClueOutlinesByDefault = enabled) }
+    }
+
+    override suspend fun resetToDefaults() {
+        _settings.value = TerminalSettings.Default
     }
 }
 
@@ -73,12 +107,20 @@ class DataStoreTerminalPreferences(
             isSoundMuted = prefs[KEY_IS_SOUND_MUTED] ?: false,
             isHapticsEnabled = prefs[KEY_IS_HAPTICS_ENABLED] ?: true,
             isCrtEffectsEnabled = prefs[KEY_IS_CRT_EFFECTS_ENABLED] ?: true,
+            isMusicMuted = prefs[KEY_IS_MUSIC_MUTED] ?: false,
+            showClueOutlinesByDefault = prefs[KEY_SHOW_CLUE_OUTLINES_BY_DEFAULT] ?: true,
         )
     }
 
     override suspend fun setSoundMuted(muted: Boolean) {
         dataStore.edit { prefs ->
             prefs[KEY_IS_SOUND_MUTED] = muted
+        }
+    }
+
+    override suspend fun setMusicMuted(muted: Boolean) {
+        dataStore.edit { prefs ->
+            prefs[KEY_IS_MUSIC_MUTED] = muted
         }
     }
 
@@ -94,10 +136,24 @@ class DataStoreTerminalPreferences(
         }
     }
 
+    override suspend fun setShowClueOutlinesByDefault(enabled: Boolean) {
+        dataStore.edit { prefs ->
+            prefs[KEY_SHOW_CLUE_OUTLINES_BY_DEFAULT] = enabled
+        }
+    }
+
+    override suspend fun resetToDefaults() {
+        dataStore.edit { prefs ->
+            prefs.clear()
+        }
+    }
+
     private companion object {
         val KEY_IS_SOUND_MUTED = booleanPreferencesKey("is_sound_muted")
+        val KEY_IS_MUSIC_MUTED = booleanPreferencesKey("is_music_muted")
         val KEY_IS_HAPTICS_ENABLED = booleanPreferencesKey("is_haptics_enabled")
         val KEY_IS_CRT_EFFECTS_ENABLED = booleanPreferencesKey("is_crt_effects_enabled")
+        val KEY_SHOW_CLUE_OUTLINES_BY_DEFAULT = booleanPreferencesKey("show_clue_outlines_by_default")
     }
 }
 

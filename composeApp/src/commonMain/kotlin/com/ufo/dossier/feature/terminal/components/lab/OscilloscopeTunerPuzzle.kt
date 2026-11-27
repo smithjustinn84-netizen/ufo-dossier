@@ -41,6 +41,7 @@ import com.ufo.dossier.core.designsystem.components.CrtScanlineOverlay
 import com.ufo.dossier.core.designsystem.shader.crtOscilloscopeEffect
 import com.ufo.dossier.core.designsystem.shader.supportsRuntimeShaders
 import com.ufo.dossier.core.designsystem.theme.FieldTerminalColors
+import com.ufo.dossier.core.designsystem.theme.LocalCrtEffectsEnabled
 import com.ufo.dossier.domain.model.BenchPuzzleSpec
 import com.ufo.dossier.domain.puzzle.LabPuzzleLogic
 import kotlinx.coroutines.delay
@@ -56,7 +57,7 @@ internal fun OscilloscopeTunerPuzzle(
     onGeigerCue: () -> Unit,
 ) {
     val haptic = LocalHapticFeedback.current
-    val useRuntimeShaders = remember { supportsRuntimeShaders() }
+    val useRuntimeShaders = remember { supportsRuntimeShaders() } && LocalCrtEffectsEnabled.current
     val shaderTimeSec = rememberShaderTimeState(key = id, enabled = useRuntimeShaders)
 
     val targetFreq = puzzle.targetPrimary

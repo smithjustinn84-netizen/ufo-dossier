@@ -50,17 +50,57 @@ class TerminalPreferencesTest {
         )
 
         preferences.setSoundMuted(true)
+        preferences.setMusicMuted(true)
         preferences.setHapticsEnabled(false)
         preferences.setCrtEffectsEnabled(false)
+        preferences.setShowClueOutlinesByDefault(false)
 
         assertEquals(
             TerminalSettings(
                 isSoundMuted = true,
                 isHapticsEnabled = false,
                 isCrtEffectsEnabled = false,
+                isMusicMuted = true,
+                showClueOutlinesByDefault = false,
             ),
             preferences.settings.first(),
         )
+        assertFalse(preferences.settings.first().isDefault)
+
+        preferences.resetToDefaults()
+        assertEquals(TerminalSettings.Default, preferences.settings.first())
+        assertTrue(preferences.settings.first().isDefault)
+    }
+
+    @Test
+    fun audioRouterPersistsMusicMuteStateAndSyncsExternalChanges() = runTest {
+        val preferences = InMemoryTerminalPreferences(
+            initialSettings = TerminalSettings(isMusicMuted = true),
+        )
+        val engine = TestMuteSoundEngine()
+        val router = TerminalAudioRouter(
+            soundEngine = engine,
+            preferences = preferences,
+            scope = backgroundScope,
+        )
+        runCurrent()
+
+        assertTrue(router.isMusicMuted.value)
+        assertFalse(router.isMuted.value)
+
+        router.setMusicMuted(false)
+        assertFalse(router.isMusicMuted.value)
+        runCurrent()
+        assertFalse(preferences.settings.first().isMusicMuted)
+
+        router.toggleMusicMuted()
+        assertTrue(router.isMusicMuted.value)
+        runCurrent()
+        assertTrue(preferences.settings.first().isMusicMuted)
+
+        preferences.setMusicMuted(false)
+        runCurrent()
+        assertFalse(router.isMusicMuted.value)
     }
 
     @Test

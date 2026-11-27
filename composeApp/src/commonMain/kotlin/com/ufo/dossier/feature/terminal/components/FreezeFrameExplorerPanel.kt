@@ -117,6 +117,7 @@ import com.ufo.dossier.core.designsystem.components.rememberRadarPulse
 import com.ufo.dossier.core.designsystem.components.tactilePressScale
 import com.ufo.dossier.core.designsystem.shader.opticalLoupeEffect
 import com.ufo.dossier.core.designsystem.theme.FieldTerminalColors
+import com.ufo.dossier.core.designsystem.theme.LocalClueOutlinesDefault
 import com.ufo.dossier.domain.model.CaseScenario
 import com.ufo.dossier.domain.model.CaseState
 import com.ufo.dossier.domain.model.ClueOutline
@@ -244,7 +245,8 @@ internal fun FreezeFrameExplorerPanel(
         val offsetXAnim = remember(activeScene.id) { Animatable(0f) }
         val offsetYAnim = remember(activeScene.id) { Animatable(0f) }
 
-        var showHints by rememberSaveable { mutableStateOf(true) }
+        val defaultHints = LocalClueOutlinesDefault.current
+        var showHints by rememberSaveable(defaultHints) { mutableStateOf(defaultHints) }
         var sceneRevealed by remember(activeScene.id) { mutableStateOf(false) }
         LaunchedEffect(activeScene.id) {
             sceneRevealed = false

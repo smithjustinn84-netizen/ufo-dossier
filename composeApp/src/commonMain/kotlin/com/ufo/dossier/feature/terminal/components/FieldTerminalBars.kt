@@ -61,6 +61,7 @@ import com.ufo.dossier.core.designsystem.components.TerminalExploreIcon
 import com.ufo.dossier.core.designsystem.components.TerminalIconButton
 import com.ufo.dossier.core.designsystem.components.TerminalManualIcon
 import com.ufo.dossier.core.designsystem.components.TerminalNotesIcon
+import com.ufo.dossier.core.designsystem.components.TerminalSettingsIcon
 import com.ufo.dossier.core.designsystem.components.TerminalSoundIcon
 import com.ufo.dossier.core.designsystem.components.TerminalStatusLed
 import com.ufo.dossier.core.designsystem.components.TerminalTooltip
@@ -88,6 +89,7 @@ internal fun FieldTerminalTopBar(
     onToggleMute: () -> Unit,
     onOpenFieldLog: () -> Unit,
     onOpenManual: () -> Unit = {},
+    onOpenSettings: () -> Unit = {},
     showNotesAction: Boolean = false,
 ) {
     val notesCount = caseState.inspectedHotspotIds.size
@@ -241,6 +243,17 @@ internal fun FieldTerminalTopBar(
                 ) {
                     TerminalManualIcon(
                         tint = FieldTerminalColors.AmberPhosphor,
+                        size = 18.dp,
+                    )
+                }
+
+                TerminalIconButton(
+                    contentDescription = "Open Terminal Settings",
+                    onClick = onOpenSettings,
+                    tooltip = "Terminal settings",
+                ) {
+                    TerminalSettingsIcon(
+                        tint = FieldTerminalColors.AgedManila,
                         size = 18.dp,
                     )
                 }

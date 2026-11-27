@@ -27,7 +27,7 @@ class RoomCaseRepository(
 
     override fun observeAllCaseStates(): Flow<Map<String, CaseState>> =
         caseDao.observeAllCaseStates().map { entities ->
-            entities.mapNotNull { entity ->
+            entities.sortedByDescending { it.updatedAtMillis }.mapNotNull { entity ->
                 val scenario = scenarioCatalog.findById(entity.caseId) ?: run {
                     TerminalLogger.w("Skipping persisted state for unknown case '${entity.caseId}'")
                     return@mapNotNull null
@@ -106,6 +106,14 @@ class RoomCaseRepository(
         val fresh = scenario.initialState()
         saveCaseState(fresh)
         return fresh
+    }
+
+    override suspend fun resetAllCases() {
+        TerminalLogger.w("Purging persisted progress for all ${scenarioCatalog.all.size} cases")
+        scenarioCatalog.all.forEach { scenario ->
+            caseDao.deleteTurnHistory(scenario.id)
+            caseDao.deleteCaseState(scenario.id)
+        }
     }
 
     private fun CaseStateEntity.decodeOrFallback(scenario: CaseScenario): CaseState =

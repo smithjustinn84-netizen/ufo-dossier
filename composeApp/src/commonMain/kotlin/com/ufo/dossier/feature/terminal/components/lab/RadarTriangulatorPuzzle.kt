@@ -42,6 +42,7 @@ import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.unit.dp
 import com.ufo.dossier.core.designsystem.components.CrtScanlineOverlay
 import com.ufo.dossier.core.designsystem.theme.FieldTerminalColors
@@ -131,9 +132,11 @@ internal fun RadarTriangulatorPuzzle(
         }
     }
 
-    // Continuous PPI radar sweep rotation and triangulation lock integration
+    // Continuous PPI radar sweep rotation and triangulation lock integration. Previews and
+    // screenshot tests capture one frame, so the sweep stays parked at 0° there.
+    val isInspectionMode = LocalInspectionMode.current
     LaunchedEffect(id, activeStage, allStagesComplete) {
-        if (allStagesComplete) return@LaunchedEffect
+        if (allStagesComplete || isInspectionMode) return@LaunchedEffect
         val stepMs = 40L
         val dt = stepMs / 1000f
         val degPerSec = 360f / spec.sweepPeriodSec.coerceAtLeast(2.2f)

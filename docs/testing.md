@@ -79,6 +79,8 @@ Record or update the reference images after an intended UI change, then review t
 - **Report**: `androidApp/build/reports/tests/testDebugScreenshotTestDefaultTestSuite/index.html`.
 - **Rendered and diff images** from the last run: `androidApp/build/intermediates/debug/testDebugScreenshotTestDefaultTestSuite/results/` (`rendered/`, `diffs/`).
 
+`ComponentScreenshots.kt` wraps the component and game-state previews from `docs/previews.md` (design-system gallery, archive cards, top/bottom bars, EXPLORE and DEDUCE panels at each stage, all seven lab benches, the notes sheet, intro dialogs and whole-terminal states for every case), each once at the size its preview declares. Their states come from `PreviewFixtures`, so a change to a fixture changes these references. To add one, write the preview in `:composeApp`, make it public, and add a `@PreviewTest` wrapper there.
+
 Rules for screenshot previews:
 - Make previews deterministic. Layoutlib captures a single frame, so anything driven by a `delay` or a one-shot tween may be caught mid-way and fail at random. Use `previewSettled` (start screen) or `LocalInspectionMode` (e.g. the freeze-frame clue-outline reveal) to start in the settled state.
 - Don't put a `.` in a `@Preview` name. The engine treats it as an extension, and the reference files of different tests collide.
@@ -127,6 +129,6 @@ Journeys are plain-language XML user journeys, run by an agent with the Android 
 
 ## Known gaps / next steps
 
-- Screenshot tests cover four screens in one state each. Not yet covered: dialogs (case intro, case closed, field manual, lab puzzles), the splash screen, the terminal's deduce mode, and the nine-size height grid (400/500/1000dp) from the testing-setup skill.
+- Screen-level screenshot tests cover four screens at every form factor; component and state tests (`ComponentScreenshots.kt`) run at one size each. Not yet covered: the Hangar 18 intro, case-closed ceremony and field manual dialogs (their previews are private), the splash screen, and the nine-size height grid (400/500/1000dp) from the testing-setup skill.
 - No Compose UI behaviour tests for individual screens or lab puzzle dialogs. No state-restoration or window-size (`DeviceConfigurationOverride`) tests.
 - Coverage covers host tests only, with no threshold. Device and E2E tests aren't measured.

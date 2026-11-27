@@ -55,7 +55,8 @@ Explore 1990s UAP incident tableaux through an optical loupe, run tactile forens
 │       └── commonTest/                 # Scenario integrity, reducer, audio router, Koin & ViewModel tests
 ├── docs/
 │   ├── GAME_DESIGN_DOCUMENT.md         # Full v4.0 Game Design Document
-│   └── ASSETS.md                       # Visual, audio & icon asset inventory
+│   ├── ASSETS.md                       # Visual, audio & icon asset inventory
+│   └── previews.md                     # Compose previews, fixtures, and rendering them with the android CLI
 └── scripts/
     ├── synthesize_sfx.py               # Procedural 16-bit 44.1 kHz stereo WAV SFX generator
     └── synthesize_music.py             # Procedural seamless-looping score composer (Ogg/Opus)

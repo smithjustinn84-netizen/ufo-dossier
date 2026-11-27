@@ -135,6 +135,7 @@ fun FieldTerminalRoute(
         onToggleMute = viewModel::toggleSoundMuted,
         onStreamingChunk = viewModel::onStreamingChunk,
         onTerminalControlTap = viewModel::playDirectiveTap,
+        onRelayClick = viewModel::playRelayClick,
         onTokenTick = viewModel::playTokenTick,
         onGeigerCue = viewModel::playGeigerCue,
         onInstrumentLock = viewModel::playInstrumentLock,
@@ -155,6 +156,7 @@ fun FieldTerminalScreen(
     onToggleMute: () -> Unit = {},
     onStreamingChunk: (String) -> Unit = {},
     onTerminalControlTap: () -> Unit = {},
+    onRelayClick: () -> Unit = onTerminalControlTap,
     onTokenTick: () -> Unit = {},
     onGeigerCue: () -> Unit = {},
     onInstrumentLock: () -> Unit = onGeigerCue,
@@ -224,12 +226,12 @@ fun FieldTerminalScreen(
                     },
                     onOpenFieldLog = {
                         haptic.performHapticFeedback(HapticFeedbackType.VirtualKey)
-                        onTerminalControlTap()
+                        onRelayClick()
                         showLogDrawer = true
                     },
                     onOpenManual = {
                         haptic.performHapticFeedback(HapticFeedbackType.VirtualKey)
-                        onTerminalControlTap()
+                        onRelayClick()
                         showFieldManual = true
                     },
                 )
@@ -244,9 +246,11 @@ fun FieldTerminalScreen(
                         scenario = scenario,
                         caseState = caseState,
                         onSelectMode = { mode ->
-                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                            onTerminalControlTap()
-                            activeModeName = mode.name
+                            if (mode != activeMode) {
+                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                onRelayClick()
+                                activeModeName = mode.name
+                            }
                         },
                     )
                 }
@@ -274,7 +278,7 @@ fun FieldTerminalScreen(
                     },
                     onSelectHotspot = { selectedHotspotId = it },
                     onJumpToDeduce = {
-                        onTerminalControlTap()
+                        onRelayClick()
                         activeModeName = InvestigationMode.DEDUCE.name
                     },
                     onInspectHotspot = { hotspotId ->
@@ -307,15 +311,21 @@ fun FieldTerminalScreen(
                         onEvent(CaseEvent.PanelSubmitted(panelId))
                     },
                     onJumpToExplore = {
+                        onRelayClick()
                         activeModeName = InvestigationMode.EXPLORE.name
                     },
                     onOpenNotes = {
-                        onTerminalControlTap()
+                        onRelayClick()
                         showLogDrawer = true
                     },
                     onResetCase = resetCase,
                     onBackToArchive = onBackToArchive,
-                    onSelectPanel = { activePanelId = it },
+                    onSelectPanel = { panelId ->
+                        if (panelId != activePanelId) {
+                            onRelayClick()
+                            activePanelId = panelId
+                        }
+                    },
                     modifier = Modifier
                         .weight(0.48f)
                         .fillMaxHeight(),
@@ -349,7 +359,7 @@ fun FieldTerminalScreen(
                             },
                             onSelectHotspot = { selectedHotspotId = it },
                             onJumpToDeduce = {
-                                onTerminalControlTap()
+                                onRelayClick()
                                 activeModeName = InvestigationMode.DEDUCE.name
                             },
                             onInspectHotspot = { hotspotId ->
@@ -381,15 +391,21 @@ fun FieldTerminalScreen(
                                 onEvent(CaseEvent.PanelSubmitted(panelId))
                             },
                             onJumpToExplore = {
+                                onRelayClick()
                                 activeModeName = InvestigationMode.EXPLORE.name
                             },
                             onOpenNotes = {
-                                onTerminalControlTap()
+                                onRelayClick()
                                 showLogDrawer = true
                             },
                             onResetCase = resetCase,
                             onBackToArchive = onBackToArchive,
-                            onSelectPanel = { activePanelId = it },
+                            onSelectPanel = { panelId ->
+                                if (panelId != activePanelId) {
+                                    onRelayClick()
+                                    activePanelId = panelId
+                                }
+                            },
                             modifier = Modifier
                                 .fillMaxSize()
                                 .padding(innerPadding),
@@ -553,7 +569,7 @@ private fun ExpandedPaneHeaderBar(
         }
         lastWordCount[0] = words
     }
-    val wordPopScaleState = rememberPopScale(triggerKey = wordPopEpoch, peakScale = 1.05f)
+    val wordPopScaleState = rememberPopScale(triggerKey = wordPopEpoch, peakScale = 1.12f)
 
     Column(
         modifier = Modifier
@@ -581,19 +597,13 @@ private fun ExpandedPaneHeaderBar(
                     overflow = TextOverflow.Ellipsis,
                 )
                 Text(
-                    text = "CLUES $completeClues/$totalClues · WORDS $words/$totalWords",
+                    text = "CLUES $completeClues/$totalClues",
                     style = MaterialTheme.typography.labelSmall,
                     color = if (exploreComplete) FieldTerminalColors.NominalPhosphor else FieldTerminalColors.TerminalTextMuted,
                     textAlign = TextAlign.End,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier
-                        .weight(1f)
-                        .graphicsLayer {
-                            val s = wordPopScaleState.value
-                            scaleX = s
-                            scaleY = s
-                        },
+                    modifier = Modifier.weight(1f),
                 )
             }
             VerticalDivider(
@@ -614,6 +624,28 @@ private fun ExpandedPaneHeaderBar(
                     color = if (deduceComplete) FieldTerminalColors.NominalPhosphor else FieldTerminalColors.AmberPhosphor,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    text = "WORDS $words/$totalWords",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = if (words > 0) FieldTerminalColors.AmberPhosphor else FieldTerminalColors.TerminalTextMuted,
+                    maxLines = 1,
+                    modifier = Modifier
+                        .graphicsLayer {
+                            val s = wordPopScaleState.value
+                            scaleX = s
+                            scaleY = s
+                        }
+                        .border(
+                            width = 1.dp,
+                            color = if (words > 0) {
+                                FieldTerminalColors.AmberPhosphor.copy(alpha = 0.55f)
+                            } else {
+                                FieldTerminalColors.TerminalBorder
+                            },
+                            shape = RoundedCornerShape(2.dp),
+                        )
+                        .padding(horizontal = 5.dp, vertical = 1.dp),
                 )
                 Text(
                     text = "PANELS $solvedPanels/$totalPanels",
@@ -644,7 +676,8 @@ private fun ModeSwitcherBar(
     val solvedPanels = caseState.solvedPanelIds.size
     val totalPanels = scenario.panels.size
 
-    // Pop the explore counter when new words land in the bank, and gently pulse DEDUCE once ready.
+    // Pop the 2 · DEDUCE word count badge whenever a new term lands in the Word Bank,
+    // and gently pulse DEDUCE once all clues are explored.
     val lastWordCount = remember(scenario.id) { IntArray(1) { words } }
     var wordPopEpoch by remember(scenario.id) { mutableIntStateOf(0) }
     SideEffect {
@@ -669,16 +702,17 @@ private fun ModeSwitcherBar(
         ) {
             ModeTab(
                 title = "1 · EXPLORE",
-                detail = "CLUES $completeClues/$totalClues · WORDS $words/$totalWords",
+                detail = "CLUES $completeClues/$totalClues",
                 isSelected = activeMode == InvestigationMode.EXPLORE,
                 isComplete = completeClues == totalClues && totalClues > 0,
-                popTrigger = wordPopEpoch,
                 onClick = { onSelectMode(InvestigationMode.EXPLORE) },
                 modifier = Modifier.weight(1f),
             )
             ModeTab(
                 title = "2 · DEDUCE",
                 detail = "PANELS $solvedPanels/$totalPanels",
+                badgeText = "WORDS $words/$totalWords",
+                badgePopTrigger = wordPopEpoch,
                 isSelected = activeMode == InvestigationMode.DEDUCE,
                 isComplete = solvedPanels == totalPanels && totalPanels > 0,
                 highlightPulse = readyToDeduce,
@@ -701,12 +735,13 @@ private fun ModeTab(
     isComplete: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    popTrigger: Int = 0,
+    badgeText: String? = null,
+    badgePopTrigger: Int = 0,
     highlightPulse: Boolean = false,
 ) {
     val shape = RoundedCornerShape(4.dp)
     val interactionSource = remember { MutableInteractionSource() }
-    val popScaleState = rememberPopScale(triggerKey = popTrigger, peakScale = 1.05f)
+    val badgePopScaleState = rememberPopScale(triggerKey = badgePopTrigger, peakScale = 1.15f)
     val pulseAlphaState = if (highlightPulse && !isSelected) {
         rememberBreathingPhase(durationMillis = 1200, minValue = 0.4f, maxValue = 1f)
     } else {
@@ -729,11 +764,6 @@ private fun ModeTab(
     Column(
         modifier = modifier
             .tactilePressScale(interactionSource, pressedScale = 0.96f)
-            .graphicsLayer {
-                val s = popScaleState.value
-                scaleX = s
-                scaleY = s
-            }
             .heightIn(min = 48.dp)
             .clip(shape)
             .background(containerColor)
@@ -772,17 +802,50 @@ private fun ModeTab(
             style = MaterialTheme.typography.labelLarge,
             color = if (isSelected) FieldTerminalColors.MatteCharcoal else FieldTerminalColors.AgedManila,
         )
-        Text(
-            text = detail,
-            textAlign = TextAlign.Center,
-            style = MaterialTheme.typography.labelSmall,
-            color = when {
-                isSelected -> FieldTerminalColors.MatteCharcoal.copy(alpha = 0.75f)
-                isComplete -> FieldTerminalColors.NominalPhosphor
-                highlightPulse -> FieldTerminalColors.AmberPhosphor
-                else -> FieldTerminalColors.TerminalTextMuted
-            },
-        )
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(5.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = detail,
+                textAlign = TextAlign.Center,
+                style = MaterialTheme.typography.labelSmall,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                color = when {
+                    isSelected -> FieldTerminalColors.MatteCharcoal.copy(alpha = 0.75f)
+                    isComplete -> FieldTerminalColors.NominalPhosphor
+                    highlightPulse -> FieldTerminalColors.AmberPhosphor
+                    else -> FieldTerminalColors.TerminalTextMuted
+                },
+            )
+            if (badgeText != null) {
+                val badgeInk = when {
+                    isSelected -> FieldTerminalColors.MatteCharcoal
+                    isComplete -> FieldTerminalColors.NominalPhosphor
+                    else -> FieldTerminalColors.AmberPhosphor
+                }
+                val badgeBorder = when {
+                    isSelected -> FieldTerminalColors.MatteCharcoal.copy(alpha = 0.45f)
+                    isComplete -> FieldTerminalColors.NominalPhosphor.copy(alpha = 0.6f)
+                    else -> FieldTerminalColors.AmberPhosphor.copy(alpha = 0.55f)
+                }
+                Text(
+                    text = badgeText,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = badgeInk,
+                    maxLines = 1,
+                    modifier = Modifier
+                        .graphicsLayer {
+                            val s = badgePopScaleState.value
+                            scaleX = s
+                            scaleY = s
+                        }
+                        .border(1.dp, badgeBorder, RoundedCornerShape(2.dp))
+                        .padding(horizontal = 4.dp, vertical = 1.dp),
+                )
+            }
+        }
     }
 }
 

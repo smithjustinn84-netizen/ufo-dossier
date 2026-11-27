@@ -39,6 +39,10 @@ private class RecordingAmbientEngine : TerminalAmbientEngine {
         events += "scene:$scene"
     }
 
+    override fun setDucked(ducked: Boolean) {
+        events += "ducked:$ducked"
+    }
+
     override fun isMuted(): Boolean = muted
 
     override fun release() {
@@ -74,11 +78,22 @@ class TerminalAmbientEngineTest {
 
         NoOpTerminalAmbientEngine.start()
         NoOpTerminalAmbientEngine.setMuted(false)
+        NoOpTerminalAmbientEngine.setDucked(true)
+        NoOpTerminalAmbientEngine.setDucked(false)
         NoOpTerminalAmbientEngine.pause()
         NoOpTerminalAmbientEngine.setMuted(true)
         NoOpTerminalAmbientEngine.release()
 
         assertTrue(NoOpTerminalAmbientEngine.isMuted())
+    }
+
+    @Test
+    fun duckingRecordsTransitionsOnAmbientEngine() {
+        val engine = RecordingAmbientEngine()
+        engine.start()
+        engine.setDucked(true)
+        engine.setDucked(false)
+        assertEquals(listOf("start", "ducked:true", "ducked:false"), engine.events)
     }
 
     @Test

@@ -21,6 +21,7 @@ private class RecordingSoundEngine : TerminalSoundEngine {
 
     override fun playDirectiveTap() = record("directive_tap")
     override fun playTokenTick() = record("token_tick")
+    override fun playRelayClick() = record("relay_click")
     override fun playRedactionReveal() = record("redaction_reveal")
     override fun playArtifactInspect() = record("artifact_inspect")
     override fun playCredibilityDrop() = record("credibility_drop")
@@ -134,8 +135,9 @@ class TerminalAudioRouterTest {
         router.onRadarPing()
         router.onSplashUnlock()
         router.onInstrumentLock()
+        router.onRelayClick()
         assertEquals(
-            listOf("token_tick", "directive_tap", "radar_ping", "redaction_reveal", "instrument_lock"),
+            listOf("token_tick", "directive_tap", "radar_ping", "redaction_reveal", "instrument_lock", "relay_click"),
             engine.events,
         )
     }

@@ -291,7 +291,7 @@ internal fun FrameScrubberPuzzle(
             } else {
                 "HOLD >92% OPTICAL LOCK TO BURN PRINT"
             },
-            progress = if (lockLatched) 1f else lockCharge,
+            progressProvider = { if (lockLatched) 1f else lockCharge },
             isComplete = lockLatched,
             activeColor = if (eval.isLocked) FieldTerminalColors.NominalPhosphor else FieldTerminalColors.AmberPhosphor,
         )

@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -31,11 +30,15 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.ufo.dossier.core.designsystem.theme.FieldTerminalColors
 import kotlin.math.roundToInt
@@ -81,11 +84,13 @@ internal fun DifficultyTierBadge(difficulty: Int) {
 @Composable
 internal fun LockHoldProgressBar(
     label: String,
-    progress: Float,
+    progressProvider: () -> Float,
     isComplete: Boolean,
     activeColor: Color = FieldTerminalColors.NominalPhosphor,
 ) {
-    val clamped = progress.coerceIn(0f, 1f)
+    // The lock charge ticks at ~25 Hz. Reading it here (not in the puzzle body) keeps that
+    // recomposition scoped to this bar, and the fill itself is read in the draw phase.
+    val fillColor = if (isComplete) FieldTerminalColors.NominalPhosphor else activeColor
     Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -98,7 +103,7 @@ internal fun LockHoldProgressBar(
                 color = if (isComplete) FieldTerminalColors.NominalPhosphor else FieldTerminalColors.TerminalTextMuted,
             )
             Text(
-                text = if (isComplete) "LOCKED ✓" else "${(clamped * 100).roundToInt()}%",
+                text = if (isComplete) "LOCKED ✓" else "${(progressProvider().coerceIn(0f, 1f) * 100).roundToInt()}%",
                 style = MaterialTheme.typography.labelSmall,
                 color = if (isComplete) FieldTerminalColors.NominalPhosphor else activeColor,
             )
@@ -109,17 +114,20 @@ internal fun LockHoldProgressBar(
                 .height(8.dp)
                 .clip(RoundedCornerShape(2.dp))
                 .background(FieldTerminalColors.MatteCharcoal)
+                .drawBehind {
+                    val clamped = progressProvider().coerceIn(0f, 1f)
+                    if (clamped > 0.005f) {
+                        val fillWidth = size.width * clamped
+                        val left = if (layoutDirection == LayoutDirection.Rtl) size.width - fillWidth else 0f
+                        drawRect(
+                            color = fillColor,
+                            topLeft = Offset(left, 0f),
+                            size = Size(fillWidth, size.height),
+                        )
+                    }
+                }
                 .border(1.dp, FieldTerminalColors.TerminalBorder, RoundedCornerShape(2.dp)),
-        ) {
-            if (clamped > 0.005f) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxHeight()
-                        .fillMaxWidth(clamped)
-                        .background(if (isComplete) FieldTerminalColors.NominalPhosphor else activeColor),
-                )
-            }
-        }
+        )
     }
 }
 

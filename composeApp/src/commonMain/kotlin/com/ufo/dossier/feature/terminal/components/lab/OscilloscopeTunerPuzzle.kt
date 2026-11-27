@@ -297,7 +297,7 @@ internal fun OscilloscopeTunerPuzzle(
 
         LockHoldProgressBar(
             label = if (lockLatched) "SIGNAL CAPACITOR CHARGED" else "HOLD ALL 3 AXES IN BAND (${holdSec}s)",
-            progress = if (lockLatched) 1f else lockCharge,
+            progressProvider = { if (lockLatched) 1f else lockCharge },
             isComplete = lockLatched,
             activeColor = if (eval.allLocked) FieldTerminalColors.NominalPhosphor else FieldTerminalColors.SkepticalTeal,
         )

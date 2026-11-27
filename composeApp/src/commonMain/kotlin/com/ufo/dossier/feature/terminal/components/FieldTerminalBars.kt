@@ -41,6 +41,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.Role
@@ -345,9 +346,10 @@ internal fun InvestigationBottomBar(
                         detail = if (deduceComplete) "$solvedPanels/$totalPanels ✓" else "$solvedPanels/$totalPanels",
                         isSelected = !isExploreActive,
                         isComplete = deduceComplete,
-                        pulseAlpha = readyPulseState?.value,
+                        isPulsing = readyPulseState != null,
+                        pulseAlphaProvider = { readyPulseState?.value ?: 1f },
                         badgeText = "W $words/$totalWords",
-                        badgeScale = wordPopScaleState.value,
+                        badgeScaleProvider = { wordPopScaleState.value },
                         onClick = onSelectDeduce,
                         icon = { tint -> TerminalDeduceIcon(tint = tint, size = 18.dp) },
                     )
@@ -381,16 +383,17 @@ private fun BottomDockTab(
     onClick: () -> Unit,
     icon: @Composable (tint: Color) -> Unit,
     role: Role = Role.Tab,
-    pulseAlpha: Float? = null,
+    isPulsing: Boolean = false,
+    pulseAlphaProvider: () -> Float = { 1f },
     badgeText: String? = null,
-    badgeScale: Float = 1f,
+    badgeScaleProvider: () -> Float = { 1f },
 ) {
     val interactionSource = remember { MutableInteractionSource() }
     val activeAccent = if (isComplete) FieldTerminalColors.NominalPhosphor else FieldTerminalColors.AmberPhosphor
     val contentTint by animateColorAsState(
         targetValue = when {
             isSelected -> activeAccent
-            pulseAlpha != null -> FieldTerminalColors.AmberPhosphor
+            isPulsing -> FieldTerminalColors.AmberPhosphor
             isComplete -> FieldTerminalColors.NominalPhosphor.copy(alpha = 0.85f)
             else -> FieldTerminalColors.TerminalTextMuted
         },
@@ -419,16 +422,19 @@ private fun BottomDockTab(
             },
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        // Top phosphor indicator bar
+        // Top phosphor indicator bar. The breathing pulse alpha is read in the draw phase so the
+        // infinite animation never recomposes the dock.
         Box(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(2.5.dp)
-                .background(
+                .then(
                     when {
-                        isSelected -> activeAccent
-                        pulseAlpha != null -> FieldTerminalColors.AmberPhosphor.copy(alpha = pulseAlpha)
-                        else -> Color.Transparent
+                        isSelected -> Modifier.background(activeAccent)
+                        isPulsing -> Modifier.drawBehind {
+                            drawRect(FieldTerminalColors.AmberPhosphor.copy(alpha = pulseAlphaProvider()))
+                        }
+                        else -> Modifier
                     },
                 ),
         )
@@ -460,7 +466,7 @@ private fun BottomDockTab(
                     color = when {
                         isSelected -> contentTint.copy(alpha = 0.9f)
                         isComplete -> FieldTerminalColors.NominalPhosphor
-                        pulseAlpha != null -> FieldTerminalColors.AmberPhosphor
+                        isPulsing -> FieldTerminalColors.AmberPhosphor
                         else -> FieldTerminalColors.TerminalTextMuted
                     },
                     maxLines = 1,
@@ -474,6 +480,7 @@ private fun BottomDockTab(
                         maxLines = 1,
                         modifier = Modifier
                             .graphicsLayer {
+                                val badgeScale = badgeScaleProvider()
                                 scaleX = badgeScale
                                 scaleY = badgeScale
                             }

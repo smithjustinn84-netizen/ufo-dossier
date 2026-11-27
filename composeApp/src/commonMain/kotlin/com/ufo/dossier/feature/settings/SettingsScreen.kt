@@ -59,6 +59,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
@@ -816,7 +817,7 @@ private fun TerminalToggleSwitch(
         animationSpec = tween(160),
         label = "toggleThumbColor",
     )
-    val thumbOffset by animateDpAsState(
+    val thumbOffsetState = animateDpAsState(
         targetValue = if (checked) trackWidth - thumbSize - 4.dp else 4.dp,
         animationSpec = tween(160),
         label = "toggleThumbOffset",
@@ -844,7 +845,8 @@ private fun TerminalToggleSwitch(
         Box(
             modifier = Modifier
                 .align(Alignment.CenterStart)
-                .offset(x = thumbOffset)
+                // Read in the layout phase so the slide animation does not recompose the toggle.
+                .offset { IntOffset(thumbOffsetState.value.roundToPx(), 0) }
                 .size(thumbSize)
                 .background(thumbColor, RoundedCornerShape(2.dp)),
         )

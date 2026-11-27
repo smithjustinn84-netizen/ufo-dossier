@@ -229,13 +229,17 @@ fun CaseArchiveScreen(
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             sections.forEachIndexed { index, (status, title, cases) ->
-                item(key = "header-${status.name}", span = { GridItemSpan(maxLineSpan) }) {
+                item(
+                    key = "header-${status.name}",
+                    span = { GridItemSpan(maxLineSpan) },
+                    contentType = "archive_header",
+                ) {
                     Column {
                         if (index > 0) Spacer(modifier = Modifier.height(6.dp))
                         ArchiveSectionHeader(title = title, count = cases.size, status = status)
                     }
                 }
-                items(items = cases, key = { it.id }) { scenario ->
+                items(items = cases, key = { it.id }, contentType = { "archive_case" }) { scenario ->
                     CaseArchiveCard(
                         scenario = scenario,
                         savedState = savedStates[scenario.id],

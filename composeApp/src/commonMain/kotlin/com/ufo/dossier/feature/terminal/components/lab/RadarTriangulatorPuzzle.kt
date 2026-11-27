@@ -438,7 +438,7 @@ internal fun RadarTriangulatorPuzzle(
                 totalStages > 1 -> "STAGE ${activeStage + 1}/$totalStages — ALIGN ALL 3 RANGE TICKS ON UAP BLIP"
                 else -> "ALIGN ALL 3 RANGE TICKS ON THE ANOMALOUS BLIP"
             },
-            progress = if (allStagesComplete) 1f else lockCharge,
+            progressProvider = { if (allStagesComplete) 1f else lockCharge },
             isComplete = allStagesComplete,
             activeColor = if (eval.isTargetLocked) FieldTerminalColors.NominalPhosphor else FieldTerminalColors.SkepticalTeal,
         )

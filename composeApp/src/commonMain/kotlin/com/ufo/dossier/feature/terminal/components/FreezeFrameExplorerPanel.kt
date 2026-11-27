@@ -601,6 +601,16 @@ internal fun FreezeFrameExplorerPanel(
                         val scratchPath = remember { Path() }
                         val shimmerSegmentPath = remember { Path() }
                         val pathMeasure = remember { PathMeasure() }
+                        // Allocated once per density, not on every frame of the breathing/shimmer redraw.
+                        val outlineDensity = LocalDensity.current
+                        val dashedEffect = remember(outlineDensity) {
+                            with(outlineDensity) {
+                                PathEffect.dashPathEffect(
+                                    intervals = floatArrayOf(7.dp.toPx(), 4.dp.toPx()),
+                                    phase = 0f,
+                                )
+                            }
+                        }
                         Canvas(modifier = Modifier.fillMaxSize()) {
                             val hintsAlpha = hintsAlphaState.value
                             val flashAlpha = hiddenTapFlashAlpha.value
@@ -610,10 +620,6 @@ internal fun FreezeFrameExplorerPanel(
                             val breathing = breathingPhaseState.value
                             val shimmerPhase = shimmerPhaseState.value
                             val lockProgress = selectionLockAnim.value
-                            val dashedEffect = PathEffect.dashPathEffect(
-                                intervals = floatArrayOf(7.dp.toPx(), 4.dp.toPx()),
-                                phase = 0f,
-                            )
 
                             if (isLoupeZoomed && selectedHotspot != null) {
                                 // In Loupe zoom, trace only the active clue's own contour gently around the subject.
@@ -906,6 +912,7 @@ internal fun FreezeFrameExplorerPanel(
                     itemsIndexed(
                         items = activeScene.hotspots,
                         key = { _, spot -> spot.id },
+                        contentType = { _, _ -> "hotspot_chip" },
                     ) { idx, spot ->
                         val isSelected = selectedHotspot?.id == spot.id
                         val pinState = hotspotPinState(scenario, spot, caseState)

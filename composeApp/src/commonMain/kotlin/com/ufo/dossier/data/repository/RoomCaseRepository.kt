@@ -11,44 +11,77 @@ import com.ufo.dossier.domain.model.CaseState
 import com.ufo.dossier.domain.model.TurnLogEntry
 import com.ufo.dossier.domain.repository.CaseRepository
 import com.ufo.dossier.domain.repository.ScenarioCatalog
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
 
 class RoomCaseRepository(
-    private val caseDao: CaseDao,
+    private val caseDaoProvider: () -> CaseDao,
     private val scenarioCatalog: ScenarioCatalog,
     private val json: Json = Json {
         ignoreUnknownKeys = true
         encodeDefaults = true
     },
     private val clockProvider: ClockProvider = SystemClockProvider,
+    private val workDispatcher: CoroutineDispatcher? = null,
 ) : CaseRepository {
 
+    constructor(
+        caseDao: CaseDao,
+        scenarioCatalog: ScenarioCatalog,
+        json: Json = Json {
+            ignoreUnknownKeys = true
+            encodeDefaults = true
+        },
+        clockProvider: ClockProvider = SystemClockProvider,
+        workDispatcher: CoroutineDispatcher? = null,
+    ) : this(
+        caseDaoProvider = { caseDao },
+        scenarioCatalog = scenarioCatalog,
+        json = json,
+        clockProvider = clockProvider,
+        workDispatcher = workDispatcher,
+    )
+
+    // Lazily resolved on [workDispatcher] so database path lookup and native SQLite driver loading
+    // never execute synchronously on the main thread when ViewModels are instantiated.
+    private val caseDao: CaseDao by lazy(LazyThreadSafetyMode.SYNCHRONIZED) {
+        caseDaoProvider()
+    }
+
     override fun observeAllCaseStates(): Flow<Map<String, CaseState>> =
-        caseDao.observeAllCaseStates().map { entities ->
-            entities.sortedByDescending { it.updatedAtMillis }.mapNotNull { entity ->
-                val scenario = scenarioCatalog.findById(entity.caseId) ?: run {
-                    TerminalLogger.w("Skipping persisted state for unknown case '${entity.caseId}'")
-                    return@mapNotNull null
-                }
-                entity.caseId to entity.decodeOrFallback(scenario)
-            }.toMap()
-        }
+        flow { emitAll(caseDao.observeAllCaseStates()) }
+            .map { entities ->
+                entities.sortedByDescending { it.updatedAtMillis }.mapNotNull { entity ->
+                    val scenario = scenarioCatalog.findById(entity.caseId) ?: run {
+                        TerminalLogger.w("Skipping persisted state for unknown case '${entity.caseId}'")
+                        return@mapNotNull null
+                    }
+                    entity.caseId to entity.decodeOrFallback(scenario)
+                }.toMap()
+            }
+            .applyWorkDispatcher()
 
     override fun observeCaseState(scenario: CaseScenario): Flow<CaseState> =
-        caseDao.observeCaseState(scenario.id).map { entity ->
-            entity?.decodeOrFallback(scenario) ?: scenario.initialState()
-        }
+        flow { emitAll(caseDao.observeCaseState(scenario.id)) }
+            .map { entity ->
+                entity?.decodeOrFallback(scenario) ?: scenario.initialState()
+            }
+            .applyWorkDispatcher()
 
-    override suspend fun getOrInitializeCase(scenario: CaseScenario): CaseState {
+    override suspend fun getOrInitializeCase(scenario: CaseScenario): CaseState = runOffMain {
         val existing = caseDao.getCaseState(scenario.id)
         if (existing != null) {
             val decoded = existing.decodeOrFallback(scenario)
             if (decoded.schemaVersion >= CaseState.CURRENT_SCHEMA_VERSION &&
                 decoded.activeSceneId.isNotBlank()
             ) {
-                return decoded
+                return@runOffMain decoded
             }
             TerminalLogger.w(
                 "Reinitializing case '${scenario.id}' after fallback decode " +
@@ -56,23 +89,15 @@ class RoomCaseRepository(
             )
         }
         val initial = scenario.initialState()
-        saveCaseState(initial)
-        return initial
+        saveCaseStateInternal(initial)
+        initial
     }
 
-    override suspend fun saveCaseState(state: CaseState) {
-        val encoded = json.encodeToString(CaseState.serializer(), state)
-        caseDao.upsertCaseState(
-            CaseStateEntity(
-                caseId = state.caseId,
-                turnNumber = state.turnNumber,
-                stateJson = encoded,
-                updatedAtMillis = clockProvider.nowMillis(),
-            ),
-        )
+    override suspend fun saveCaseState(state: CaseState) = runOffMain {
+        saveCaseStateInternal(state)
     }
 
-    override suspend fun appendTurnLog(entry: TurnLogEntry) {
+    override suspend fun appendTurnLog(entry: TurnLogEntry) = runOffMain {
         caseDao.insertTurnHistory(
             TurnHistoryEntity(
                 id = entry.id,
@@ -86,35 +111,55 @@ class RoomCaseRepository(
     }
 
     override fun observeTurnLogs(caseId: String): Flow<List<TurnLogEntry>> =
-        caseDao.observeTurnHistory(caseId).map { rows ->
-            rows.map { row ->
-                TurnLogEntry(
-                    id = row.id,
-                    caseId = row.caseId,
-                    turnNumber = row.turnNumber,
-                    actionId = row.actionId,
-                    summary = row.summary,
-                    timestampMillis = row.timestampMillis,
-                )
+        flow { emitAll(caseDao.observeTurnHistory(caseId)) }
+            .map { rows ->
+                rows.map { row ->
+                    TurnLogEntry(
+                        id = row.id,
+                        caseId = row.caseId,
+                        turnNumber = row.turnNumber,
+                        actionId = row.actionId,
+                        summary = row.summary,
+                        timestampMillis = row.timestampMillis,
+                    )
+                }
             }
-        }
+            .applyWorkDispatcher()
 
-    override suspend fun resetCase(scenario: CaseScenario): CaseState {
+    override suspend fun resetCase(scenario: CaseScenario): CaseState = runOffMain {
         TerminalLogger.w("Resetting case '${scenario.id}' to initial state")
         caseDao.deleteTurnHistory(scenario.id)
         caseDao.deleteCaseState(scenario.id)
         val fresh = scenario.initialState()
-        saveCaseState(fresh)
-        return fresh
+        saveCaseStateInternal(fresh)
+        fresh
     }
 
-    override suspend fun resetAllCases() {
+    override suspend fun resetAllCases() = runOffMain {
         TerminalLogger.w("Purging persisted progress for all ${scenarioCatalog.all.size} cases")
         scenarioCatalog.all.forEach { scenario ->
             caseDao.deleteTurnHistory(scenario.id)
             caseDao.deleteCaseState(scenario.id)
         }
     }
+
+    private suspend fun saveCaseStateInternal(state: CaseState) {
+        val encoded = json.encodeToString(CaseState.serializer(), state)
+        caseDao.upsertCaseState(
+            CaseStateEntity(
+                caseId = state.caseId,
+                turnNumber = state.turnNumber,
+                stateJson = encoded,
+                updatedAtMillis = clockProvider.nowMillis(),
+            ),
+        )
+    }
+
+    private suspend fun <T> runOffMain(block: suspend () -> T): T =
+        if (workDispatcher != null) withContext(workDispatcher) { block() } else block()
+
+    private fun <T> Flow<T>.applyWorkDispatcher(): Flow<T> =
+        if (workDispatcher != null) flowOn(workDispatcher) else this
 
     private fun CaseStateEntity.decodeOrFallback(scenario: CaseScenario): CaseState =
         runCatching {

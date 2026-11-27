@@ -5,7 +5,6 @@ import com.ufo.dossier.core.preferences.TerminalPreferences
 import com.ufo.dossier.domain.model.CaseScenario
 import com.ufo.dossier.domain.model.CaseState
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -72,7 +71,7 @@ class TerminalAudioRouter(
     private val pendingLocalMusicMute = MutableStateFlow<Boolean?>(null)
 
     init {
-        scope.launch(start = CoroutineStart.UNDISPATCHED) {
+        scope.launch {
             preferences.settings
                 .map { it.isSoundMuted }
                 .distinctUntilChanged()
@@ -84,7 +83,7 @@ class TerminalAudioRouter(
                     }
                 }
         }
-        scope.launch(start = CoroutineStart.UNDISPATCHED) {
+        scope.launch {
             preferences.settings
                 .map { it.isMusicMuted }
                 .distinctUntilChanged()

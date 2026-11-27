@@ -7,12 +7,15 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.withContext
 import okio.Path.Companion.toPath
 
 const val TERMINAL_PREFERENCES_FILE_NAME = "ufo_terminal.preferences_pb"
@@ -100,51 +103,66 @@ class InMemoryTerminalPreferences(
  */
 class DataStoreTerminalPreferences(
     private val dataStore: DataStore<Preferences>,
+    private val ioDispatcher: CoroutineDispatcher? = null,
 ) : TerminalPreferences {
 
-    override val settings: Flow<TerminalSettings> = dataStore.data.map { prefs ->
-        TerminalSettings(
-            isSoundMuted = prefs[KEY_IS_SOUND_MUTED] ?: false,
-            isHapticsEnabled = prefs[KEY_IS_HAPTICS_ENABLED] ?: true,
-            isCrtEffectsEnabled = prefs[KEY_IS_CRT_EFFECTS_ENABLED] ?: true,
-            isMusicMuted = prefs[KEY_IS_MUSIC_MUTED] ?: false,
-            showClueOutlinesByDefault = prefs[KEY_SHOW_CLUE_OUTLINES_BY_DEFAULT] ?: true,
-        )
-    }
+    override val settings: Flow<TerminalSettings> = dataStore.data
+        .map { prefs ->
+            TerminalSettings(
+                isSoundMuted = prefs[KEY_IS_SOUND_MUTED] ?: false,
+                isHapticsEnabled = prefs[KEY_IS_HAPTICS_ENABLED] ?: true,
+                isCrtEffectsEnabled = prefs[KEY_IS_CRT_EFFECTS_ENABLED] ?: true,
+                isMusicMuted = prefs[KEY_IS_MUSIC_MUTED] ?: false,
+                showClueOutlinesByDefault = prefs[KEY_SHOW_CLUE_OUTLINES_BY_DEFAULT] ?: true,
+            )
+        }
+        .let { upstream -> if (ioDispatcher != null) upstream.flowOn(ioDispatcher) else upstream }
 
     override suspend fun setSoundMuted(muted: Boolean) {
-        dataStore.edit { prefs ->
+        editOffMain { prefs ->
             prefs[KEY_IS_SOUND_MUTED] = muted
         }
     }
 
     override suspend fun setMusicMuted(muted: Boolean) {
-        dataStore.edit { prefs ->
+        editOffMain { prefs ->
             prefs[KEY_IS_MUSIC_MUTED] = muted
         }
     }
 
     override suspend fun setHapticsEnabled(enabled: Boolean) {
-        dataStore.edit { prefs ->
+        editOffMain { prefs ->
             prefs[KEY_IS_HAPTICS_ENABLED] = enabled
         }
     }
 
     override suspend fun setCrtEffectsEnabled(enabled: Boolean) {
-        dataStore.edit { prefs ->
+        editOffMain { prefs ->
             prefs[KEY_IS_CRT_EFFECTS_ENABLED] = enabled
         }
     }
 
     override suspend fun setShowClueOutlinesByDefault(enabled: Boolean) {
-        dataStore.edit { prefs ->
+        editOffMain { prefs ->
             prefs[KEY_SHOW_CLUE_OUTLINES_BY_DEFAULT] = enabled
         }
     }
 
     override suspend fun resetToDefaults() {
-        dataStore.edit { prefs ->
+        editOffMain { prefs ->
             prefs.clear()
+        }
+    }
+
+    private suspend fun editOffMain(
+        transform: suspend (androidx.datastore.preferences.core.MutablePreferences) -> Unit,
+    ) {
+        if (ioDispatcher != null) {
+            withContext(ioDispatcher) {
+                dataStore.edit(transform)
+            }
+        } else {
+            dataStore.edit(transform)
         }
     }
 

@@ -14,6 +14,7 @@ import org.koin.dsl.module
 import org.koin.dsl.onClose
 
 internal val APPLICATION_SCOPE_QUALIFIER = named("ApplicationScope")
+internal val IO_DISPATCHER_QUALIFIER = named("IoDispatcher")
 
 val coreModule: Module = module {
     single<Json> {

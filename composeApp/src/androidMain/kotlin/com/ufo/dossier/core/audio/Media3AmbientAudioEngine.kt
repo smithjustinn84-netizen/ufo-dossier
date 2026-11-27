@@ -2,6 +2,7 @@ package com.ufo.dossier.core.audio
 
 import android.content.Context
 import android.os.Handler
+import android.os.HandlerThread
 import android.os.Looper
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
@@ -19,15 +20,21 @@ import java.util.concurrent.atomic.AtomicBoolean
  * crossfades between them; a track that has faded out is paused in place, so returning to it
  * picks the music up where it left off instead of restarting the loop.
  *
- * All [ExoPlayer] creation and control calls are dispatched onto Android's main [Looper] so
- * callers on any thread never trigger ExoPlayer's application-thread check.
+ * All [ExoPlayer] creation, crossfade stepping, control, and blocking [ExoPlayer.release] calls
+ * are serialized onto a dedicated [HandlerThread] looper rather than Android's main thread so
+ * startup, scene transitions, and audio teardown never stall UI input or frame rendering.
  */
 class Media3AmbientAudioEngine(
     context: Context,
 ) : TerminalAmbientEngine {
 
     private val appContext: Context = context.applicationContext
-    private val mainHandler: Handler = Handler(Looper.getMainLooper())
+    private val playbackThread: HandlerThread = HandlerThread("ufo-ambient-audio").apply {
+        isDaemon = true
+        start()
+    }
+    private val playbackLooper: Looper = playbackThread.looper
+    private val playbackHandler: Handler = Handler(playbackLooper)
     private val muted = AtomicBoolean(false)
     private val ducked = AtomicBoolean(false)
     private val released = AtomicBoolean(false)
@@ -36,7 +43,7 @@ class Media3AmbientAudioEngine(
     @Volatile
     private var scene: TerminalAmbientScene = TerminalAmbientScene.TITLE
 
-    // Accessed strictly on Android's main looper.
+    // Accessed strictly on [playbackLooper].
     private val players = mutableMapOf<TerminalAmbientScene, ExoPlayer>()
     private val fadeLevels = mutableMapOf<TerminalAmbientScene, Float>()
     private var duckFactor: Float = 1f
@@ -53,8 +60,8 @@ class Media3AmbientAudioEngine(
     override fun start() {
         if (released.get()) return
         shouldPlay.set(true)
-        runOnMainThread {
-            if (released.get() || !shouldPlay.get()) return@runOnMainThread
+        runOnPlaybackThread {
+            if (released.get() || !shouldPlay.get()) return@runOnPlaybackThread
             // Tracks caught mid-fade when playback was paused resume alongside the active one.
             players.forEach { (trackScene, player) ->
                 if (trackScene != scene && (fadeLevels[trackScene] ?: 0f) > 0f) player.play()
@@ -67,9 +74,9 @@ class Media3AmbientAudioEngine(
 
     override fun pause() {
         shouldPlay.set(false)
-        runOnMainThread {
-            if (released.get()) return@runOnMainThread
-            mainHandler.removeCallbacks(fadeStep)
+        runOnPlaybackThread {
+            if (released.get()) return@runOnPlaybackThread
+            playbackHandler.removeCallbacks(fadeStep)
             fadeScheduled = false
             players.values.forEach { it.pause() }
         }
@@ -78,8 +85,8 @@ class Media3AmbientAudioEngine(
     override fun setScene(scene: TerminalAmbientScene) {
         if (this.scene == scene) return
         this.scene = scene
-        runOnMainThread {
-            if (released.get() || !shouldPlay.get()) return@runOnMainThread
+        runOnPlaybackThread {
+            if (released.get() || !shouldPlay.get()) return@runOnPlaybackThread
             playerFor(scene).play()
             scheduleFade()
         }
@@ -87,16 +94,16 @@ class Media3AmbientAudioEngine(
 
     override fun setMuted(muted: Boolean) {
         this.muted.set(muted)
-        runOnMainThread {
-            if (released.get()) return@runOnMainThread
+        runOnPlaybackThread {
+            if (released.get()) return@runOnPlaybackThread
             applyVolumes()
         }
     }
 
     override fun setDucked(ducked: Boolean) {
         if (this.ducked.getAndSet(ducked) == ducked) return
-        runOnMainThread {
-            if (released.get()) return@runOnMainThread
+        runOnPlaybackThread {
+            if (released.get()) return@runOnPlaybackThread
             if (shouldPlay.get()) {
                 scheduleFade()
             } else {
@@ -112,13 +119,14 @@ class Media3AmbientAudioEngine(
         if (!released.compareAndSet(false, true)) return
         shouldPlay.set(false)
         ducked.set(false)
-        runOnMainThread {
-            mainHandler.removeCallbacks(fadeStep)
+        playbackHandler.post {
+            playbackHandler.removeCallbacks(fadeStep)
             fadeScheduled = false
             duckFactor = 1f
             players.values.forEach { it.release() }
             players.clear()
             fadeLevels.clear()
+            playbackThread.quitSafely()
         }
     }
 
@@ -154,9 +162,9 @@ class Media3AmbientAudioEngine(
     }
 
     private fun scheduleFade() {
-        if (fadeScheduled) return
+        if (fadeScheduled || released.get()) return
         fadeScheduled = true
-        mainHandler.postDelayed(fadeStep, FADE_TICK_MS)
+        playbackHandler.postDelayed(fadeStep, FADE_TICK_MS)
     }
 
     private fun applyVolumes() {
@@ -181,6 +189,7 @@ class Media3AmbientAudioEngine(
         val mediaUri = "android.resource://${appContext.packageName}/${trackScene.rawRes}"
 
         return ExoPlayer.Builder(appContext)
+            .setLooper(playbackLooper)
             .setAudioAttributes(audioAttributes, /* handleAudioFocus = */ false)
             .build()
             .apply {
@@ -207,11 +216,12 @@ class Media3AmbientAudioEngine(
             TerminalAmbientScene.INVESTIGATION -> INVESTIGATION_VOLUME
         }
 
-    private fun runOnMainThread(block: () -> Unit) {
-        if (Looper.myLooper() == Looper.getMainLooper()) {
+    private fun runOnPlaybackThread(block: () -> Unit) {
+        if (released.get() || !playbackThread.isAlive) return
+        if (Looper.myLooper() == playbackLooper) {
             block()
         } else {
-            mainHandler.post(block)
+            playbackHandler.post(block)
         }
     }
 

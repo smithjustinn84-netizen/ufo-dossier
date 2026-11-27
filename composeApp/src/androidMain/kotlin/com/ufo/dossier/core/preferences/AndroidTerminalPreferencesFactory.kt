@@ -1,6 +1,7 @@
 package com.ufo.dossier.core.preferences
 
 import android.content.Context
+import kotlinx.coroutines.Dispatchers
 
 object AndroidTerminalPreferencesFactory {
     fun create(context: Context): DataStoreTerminalPreferences {
@@ -10,6 +11,9 @@ object AndroidTerminalPreferencesFactory {
                 appContext.filesDir.resolve(TERMINAL_PREFERENCES_FILE_NAME).absolutePath
             },
         )
-        return DataStoreTerminalPreferences(dataStore)
+        return DataStoreTerminalPreferences(
+            dataStore = dataStore,
+            ioDispatcher = Dispatchers.IO,
+        )
     }
 }

@@ -26,6 +26,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -73,12 +74,12 @@ internal fun FrameScrubberPuzzle(
     val driftRate = puzzle.driftRate
     val holdSec = puzzle.lockHoldSeconds.coerceAtLeast(1.0f)
 
-    var frame by remember(id) { mutableIntStateOf(1) }
-    var focus by remember(id) { mutableFloatStateOf(0.24f) }
-    var contrast by remember(id) { mutableFloatStateOf(0.28f) }
+    var frame by rememberSaveable(id) { mutableIntStateOf(1) }
+    var focus by rememberSaveable(id) { mutableFloatStateOf(0.24f) }
+    var contrast by rememberSaveable(id) { mutableFloatStateOf(0.28f) }
     var driftClock by remember(id) { mutableFloatStateOf(0f) }
     var lockCharge by remember(id) { mutableFloatStateOf(0f) }
-    var lockLatched by remember(id) { mutableStateOf(false) }
+    var lockLatched by rememberSaveable(id) { mutableStateOf(false) }
 
     val eval = LabPuzzleLogic.evaluateFrameScrubber(
         frame = frame,

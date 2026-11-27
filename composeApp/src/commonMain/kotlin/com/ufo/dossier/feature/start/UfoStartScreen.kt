@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -39,6 +40,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
@@ -67,9 +69,15 @@ import com.ufo.dossier.core.designsystem.components.RubberStampBadge
 import com.ufo.dossier.core.designsystem.components.TerminalChip
 import com.ufo.dossier.core.designsystem.components.TerminalStatusLed
 import com.ufo.dossier.core.designsystem.components.rememberBreathingPhase
+import com.ufo.dossier.core.designsystem.components.soundTooltip
 import com.ufo.dossier.core.designsystem.components.tactilePressScale
 import com.ufo.dossier.core.designsystem.theme.FieldTerminalColors
 import com.ufo.dossier.core.designsystem.theme.FieldTerminalTheme
+import com.ufo.dossier.core.ui.FormFactorPreviews
+import com.ufo.dossier.core.ui.TerminalShortcutGroup
+import com.ufo.dossier.core.ui.TerminalShortcuts
+import com.ufo.dossier.core.ui.keyboardShortcutHost
+import com.ufo.dossier.core.ui.matches
 import com.ufo.dossier.domain.model.CaseScenario
 import com.ufo.dossier.domain.scenario.CuratedScenarioCatalog
 import com.ufo.dossier.feature.archive.components.ArchiveCaseStatus
@@ -113,7 +121,7 @@ fun UfoStartScreen(
 ) {
     var timeSec by remember { mutableFloatStateOf(if (previewSettled) 4.48f else 0f) }
     var pingCount by remember { mutableIntStateOf(0) }
-    var showProtocolDialog by remember { mutableStateOf(false) }
+    var showProtocolDialog by rememberSaveable { mutableStateOf(false) }
 
     val pingProgress = remember { Animatable(1f) }
     val entranceProgress = remember { Animatable(if (previewSettled) 1f else 0f) }
@@ -156,12 +164,24 @@ fun UfoStartScreen(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(FieldTerminalColors.MatteCharcoal),
+            .background(FieldTerminalColors.MatteCharcoal)
+            .keyboardShortcutHost(groups = StartShortcutGroups) { event ->
+                if (event.matches(TerminalShortcuts.ToggleSound)) {
+                    onToggleMute()
+                    true
+                } else {
+                    false
+                }
+            },
     ) {
         UfoTerminalBackdrop(timeSecProvider = { timeSec }, gridAlpha = 0.30f)
 
         Column(
             modifier = Modifier
+                // Keep the console a readable width on tablets, unfolded foldables and desktop
+                // windows; the animated backdrop still fills the whole window behind it.
+                .align(Alignment.TopCenter)
+                .widthIn(max = StartContentMaxWidth)
                 .fillMaxSize()
                 .windowInsetsPadding(WindowInsets.safeDrawing)
                 .verticalScroll(rememberScrollState())
@@ -215,6 +235,7 @@ fun UfoStartScreen(
                                 showProtocolDialog = true
                             },
                             horizontalPadding = 8.dp,
+                            tooltip = "Field protocol briefing",
                         )
                     }
                     TerminalChip(
@@ -231,6 +252,7 @@ fun UfoStartScreen(
                             onToggleMute()
                         },
                         horizontalPadding = 8.dp,
+                        tooltip = soundTooltip(uiState.isSoundMuted),
                     )
                 }
             }
@@ -799,7 +821,7 @@ fun UfoStartScreenFirstRunPreview() {
     }
 }
 
-@Preview(showBackground = true, widthDp = 412, heightDp = 892)
+@FormFactorPreviews
 @Composable
 fun UfoStartScreenResumePreview() {
     val catalog = remember { CuratedScenarioCatalog() }
@@ -822,3 +844,7 @@ fun UfoStartScreenResumePreview() {
         )
     }
 }
+
+private val StartContentMaxWidth = 640.dp
+
+private val StartShortcutGroups = listOf(TerminalShortcutGroup("General", listOf(TerminalShortcuts.ToggleSound)))

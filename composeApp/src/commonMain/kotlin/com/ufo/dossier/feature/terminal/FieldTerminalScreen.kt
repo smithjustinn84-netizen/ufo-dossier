@@ -54,6 +54,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.key.KeyEvent
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
@@ -63,12 +64,18 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.window.core.layout.WindowSizeClass
 import com.ufo.dossier.core.audio.TerminalHapticCue
+import com.ufo.dossier.core.designsystem.components.TerminalTooltip
 import com.ufo.dossier.core.designsystem.components.rememberBreathingPhase
 import com.ufo.dossier.core.designsystem.components.rememberPopScale
 import com.ufo.dossier.core.designsystem.components.tactilePressScale
 import com.ufo.dossier.core.designsystem.theme.FieldTerminalColors
 import com.ufo.dossier.core.designsystem.theme.FieldTerminalTheme
+import com.ufo.dossier.core.ui.FormFactorPreviews
 import com.ufo.dossier.core.ui.PlatformBackHandler
+import com.ufo.dossier.core.ui.TerminalShortcutGroup
+import com.ufo.dossier.core.ui.TerminalShortcuts
+import com.ufo.dossier.core.ui.keyboardShortcutHost
+import com.ufo.dossier.core.ui.matches
 import com.ufo.dossier.domain.engine.CaseEvent
 import com.ufo.dossier.domain.model.CaseScenario
 import com.ufo.dossier.domain.model.CaseState
@@ -162,11 +169,11 @@ fun FieldTerminalScreen(
     onInstrumentLock: () -> Unit = onGeigerCue,
     onAnomalyAlert: () -> Unit = {},
 ) {
-    var showLogDrawer by remember { mutableStateOf(false) }
-    var showFieldManual by remember { mutableStateOf(false) }
+    var showLogDrawer by rememberSaveable { mutableStateOf(false) }
+    var showFieldManual by rememberSaveable { mutableStateOf(false) }
     // Ceremony fires only on the live false -> true flip, never when reopening an already-closed case.
     // Seeded true for a case that was already closed on entry; cleared again whenever the case reopens.
-    var ceremonyAcknowledged by remember(scenario.id) { mutableStateOf(caseState.caseClosed) }
+    var ceremonyAcknowledged by rememberSaveable(scenario.id) { mutableStateOf(caseState.caseClosed) }
     // Derived during composition so the overlay (and the hidden victory card) are in sync on the
     // very frame the case closes, with no flash of the inline card first.
     val showCaseClosedCeremony = caseState.caseClosed && !ceremonyAcknowledged
@@ -179,7 +186,9 @@ fun FieldTerminalScreen(
     }
     var activeModeName by rememberSaveable(scenario.id) { mutableStateOf(InvestigationMode.EXPLORE.name) }
     val activeMode = InvestigationMode.entries.firstOrNull { it.name == activeModeName } ?: InvestigationMode.EXPLORE
-    var activeScanHotspot by remember(scenario.id) { mutableStateOf<SceneHotspotSpec?>(null) }
+    // Saved by id so an open lab puzzle survives rotation, folding and window resizes.
+    var activeScanHotspotId by rememberSaveable(scenario.id) { mutableStateOf<String?>(null) }
+    val activeScanHotspot = activeScanHotspotId?.let { scenario.hotspotById(it)?.second }
     // Explore <-> Deduce is the core loop, so flipping modes must never lose the player's place.
     var selectedHotspotId by rememberSaveable(scenario.id) { mutableStateOf<String?>(null) }
     var activePanelId by rememberSaveable(scenario.id) { mutableStateOf(scenario.panels.first().id) }
@@ -198,6 +207,64 @@ fun FieldTerminalScreen(
         onResetCase()
     }
 
+    val shortcutGroups = remember(isExpandedLayout) { investigationShortcutGroups(isExpandedLayout) }
+    val handleShortcut: (KeyEvent) -> Boolean = handler@{ event ->
+        // Deduce content is on screen in the two-pane layout, or when Deduce is the active mode.
+        val deduceVisible = isExpandedLayout || activeMode == InvestigationMode.DEDUCE
+        when {
+            event.matches(TerminalShortcuts.ToggleSound) -> {
+                onToggleMute()
+                true
+            }
+            !isExpandedLayout && event.matches(TerminalShortcuts.ExploreMode) -> {
+                if (activeMode != InvestigationMode.EXPLORE) {
+                    onRelayClick()
+                    activeModeName = InvestigationMode.EXPLORE.name
+                }
+                true
+            }
+            !isExpandedLayout && event.matches(TerminalShortcuts.DeduceMode) -> {
+                if (activeMode != InvestigationMode.DEDUCE) {
+                    onRelayClick()
+                    activeModeName = InvestigationMode.DEDUCE.name
+                }
+                true
+            }
+            event.matches(TerminalShortcuts.NextTab) || event.matches(TerminalShortcuts.PreviousTab) -> {
+                val step = if (event.matches(TerminalShortcuts.NextTab)) 1 else -1
+                // Panels cycle only when Deduce is the single visible mode; otherwise scenes do.
+                if (!isExpandedLayout && activeMode == InvestigationMode.DEDUCE) {
+                    val ids = scenario.panels.map { it.id }
+                    val next = ids[(ids.indexOf(activePanelId).coerceAtLeast(0) + step).mod(ids.size)]
+                    if (next != activePanelId) {
+                        onRelayClick()
+                        activePanelId = next
+                    }
+                } else {
+                    val ids = scenario.scenes.map { it.id }
+                    val next = ids[(ids.indexOf(caseState.activeSceneId).coerceAtLeast(0) + step).mod(ids.size)]
+                    if (next != caseState.activeSceneId) {
+                        selectedHotspotId = null
+                        onEvent(CaseEvent.SceneSelected(next))
+                    }
+                }
+                true
+            }
+            event.matches(TerminalShortcuts.VerifyPanel) -> {
+                val panel = scenario.panelById(activePanelId) ?: return@handler false
+                val canVerify = deduceVisible &&
+                    !caseState.isPanelSolved(panel.id) &&
+                    scenario.isPanelFilled(panel, caseState)
+                if (canVerify) {
+                    haptic.performHapticFeedback(HapticFeedbackType.Confirm)
+                    onEvent(CaseEvent.PanelSubmitted(panel.id))
+                }
+                canVerify
+            }
+            else -> false
+        }
+    }
+
     LaunchedEffect(scrollToTopEpoch, activeMode, isExpandedLayout) {
         if (scrollToTopEpoch > 0) {
             scrollState.animateScrollTo(0)
@@ -208,7 +275,8 @@ fun FieldTerminalScreen(
         modifier = Modifier
             .fillMaxSize()
             .background(FieldTerminalColors.MatteCharcoal)
-            .windowInsetsPadding(WindowInsets.safeDrawing),
+            .windowInsetsPadding(WindowInsets.safeDrawing)
+            .keyboardShortcutHost(groups = shortcutGroups, onShortcut = handleShortcut),
         containerColor = FieldTerminalColors.MatteCharcoal,
         topBar = {
             Column {
@@ -285,7 +353,7 @@ fun FieldTerminalScreen(
                         onEvent(CaseEvent.HotspotInspected(hotspotId))
                     },
                     onLaunchLabScan = { hotspot ->
-                        activeScanHotspot = hotspot
+                        activeScanHotspotId = hotspot.id
                     },
                     onExtractWords = { hotspotId, wordIds ->
                         onEvent(CaseEvent.WordsExtracted(hotspotId, wordIds))
@@ -366,7 +434,7 @@ fun FieldTerminalScreen(
                                 onEvent(CaseEvent.HotspotInspected(hotspotId))
                             },
                             onLaunchLabScan = { hotspot ->
-                                activeScanHotspot = hotspot
+                                activeScanHotspotId = hotspot.id
                             },
                             onExtractWords = { hotspotId, wordIds ->
                                 onEvent(CaseEvent.WordsExtracted(hotspotId, wordIds))
@@ -420,10 +488,10 @@ fun FieldTerminalScreen(
         LabBenchPuzzleDialog(
             hotspot = hotspot,
             onCompleted = {
-                activeScanHotspot = null
+                activeScanHotspotId = null
                 onEvent(CaseEvent.HotspotScanCompleted(hotspot.id))
             },
-            onDismiss = { activeScanHotspot = null },
+            onDismiss = { activeScanHotspotId = null },
             onTokenTick = onTokenTick,
             onDirectiveTap = onTerminalControlTap,
             onGeigerCue = onGeigerCue,
@@ -700,25 +768,29 @@ private fun ModeSwitcherBar(
                 .padding(horizontal = 10.dp, vertical = 8.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            ModeTab(
-                title = "1 · EXPLORE",
-                detail = "CLUES $completeClues/$totalClues",
-                isSelected = activeMode == InvestigationMode.EXPLORE,
-                isComplete = completeClues == totalClues && totalClues > 0,
-                onClick = { onSelectMode(InvestigationMode.EXPLORE) },
-                modifier = Modifier.weight(1f),
-            )
-            ModeTab(
-                title = "2 · DEDUCE",
-                detail = "PANELS $solvedPanels/$totalPanels",
-                badgeText = "WORDS $words/$totalWords",
-                badgePopTrigger = wordPopEpoch,
-                isSelected = activeMode == InvestigationMode.DEDUCE,
-                isComplete = solvedPanels == totalPanels && totalPanels > 0,
-                highlightPulse = readyToDeduce,
-                onClick = { onSelectMode(InvestigationMode.DEDUCE) },
-                modifier = Modifier.weight(1f),
-            )
+            TerminalTooltip(text = "Examine scenes for clues (Ctrl+1)", modifier = Modifier.weight(1f)) {
+                ModeTab(
+                    title = "1 · EXPLORE",
+                    detail = "CLUES $completeClues/$totalClues",
+                    isSelected = activeMode == InvestigationMode.EXPLORE,
+                    isComplete = completeClues == totalClues && totalClues > 0,
+                    onClick = { onSelectMode(InvestigationMode.EXPLORE) },
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+            TerminalTooltip(text = "Fill the redacted dossier (Ctrl+2)", modifier = Modifier.weight(1f)) {
+                ModeTab(
+                    title = "2 · DEDUCE",
+                    detail = "PANELS $solvedPanels/$totalPanels",
+                    badgeText = "WORDS $words/$totalWords",
+                    badgePopTrigger = wordPopEpoch,
+                    isSelected = activeMode == InvestigationMode.DEDUCE,
+                    isComplete = solvedPanels == totalPanels && totalPanels > 0,
+                    highlightPulse = readyToDeduce,
+                    onClick = { onSelectMode(InvestigationMode.DEDUCE) },
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
         }
         HorizontalDivider(color = FieldTerminalColors.TerminalBorder, thickness = 1.dp)
     }
@@ -849,7 +921,7 @@ private fun ModeTab(
     }
 }
 
-@Preview(showBackground = true, widthDp = 412, heightDp = 892)
+@FormFactorPreviews
 @Composable
 fun Incident1994Turn0Preview() {
     val scenario = remember { CuratedScenarioCatalog().all.first() }
@@ -884,3 +956,20 @@ fun Incident1994ExpandedPreview() {
         )
     }
 }
+
+private fun investigationShortcutGroups(isExpandedLayout: Boolean): List<TerminalShortcutGroup> = listOf(
+    TerminalShortcutGroup(
+        title = "Investigation",
+        shortcuts = buildList {
+            // Both modes are on screen at once in the two-pane layout, so there is nothing to switch.
+            if (!isExpandedLayout) {
+                add(TerminalShortcuts.ExploreMode)
+                add(TerminalShortcuts.DeduceMode)
+            }
+            add(TerminalShortcuts.NextTab)
+            add(TerminalShortcuts.PreviousTab)
+            add(TerminalShortcuts.VerifyPanel)
+        },
+    ),
+    TerminalShortcutGroup("General", listOf(TerminalShortcuts.ToggleSound)),
+)

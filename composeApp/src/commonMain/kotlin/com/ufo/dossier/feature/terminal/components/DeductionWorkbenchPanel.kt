@@ -44,6 +44,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -65,13 +66,14 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.IntOffset
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.ufo.dossier.core.assets.DossierAssetRegistry
 import com.ufo.dossier.core.designsystem.components.RubberStampBadge
 import com.ufo.dossier.core.designsystem.components.TerminalChip
+import com.ufo.dossier.core.designsystem.components.TerminalTooltip
 import com.ufo.dossier.core.designsystem.components.rememberBreathingPhase
 import com.ufo.dossier.core.designsystem.components.rememberPopScale
 import com.ufo.dossier.core.designsystem.components.rememberShakeOffsetPx
@@ -87,8 +89,8 @@ import com.ufo.dossier.domain.model.PanelFeedbackStatus
 import com.ufo.dossier.domain.model.PanelSegment
 import com.ufo.dossier.domain.model.WordCategory
 import com.ufo.dossier.domain.model.WordTokenSpec
-import org.jetbrains.compose.resources.painterResource
 import kotlin.math.roundToInt
+import org.jetbrains.compose.resources.painterResource
 
 private class OffsetHolder(var value: Offset = Offset.Zero)
 private class RectHolder(var value: Rect = Rect.Zero)
@@ -120,13 +122,14 @@ internal fun DeductionWorkbenchPanel(
     val activePanel = scenario.panelById(activePanelId) ?: scenario.panels.first()
     val isPanelSolved = caseState.isPanelSolved(activePanel.id)
 
-    var selectedSlotId by remember(activePanel.id) {
+    var selectedSlotId by rememberSaveable(activePanel.id) {
         mutableStateOf(
             activePanel.blanks.firstOrNull { caseState.placedWords[it.id] == null }?.id
                 ?: activePanel.blanks.firstOrNull()?.id,
         )
     }
-    var activeCategoryFilter by remember(scenario.id) { mutableStateOf<WordCategory?>(null) }
+    var activeCategoryFilterName by rememberSaveable(scenario.id) { mutableStateOf<String?>(null) }
+    val activeCategoryFilter = WordCategory.entries.firstOrNull { it.name == activeCategoryFilterName }
     var clearedSnapshot by remember(scenario.id, activePanel.id) { mutableStateOf<Map<String, String>?>(null) }
 
     // Drag-and-drop coordinate registry (root window space -> relative overlay offset)
@@ -571,48 +574,53 @@ internal fun DeductionWorkbenchPanel(
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            Button(
-                                onClick = {
-                                    clearedSnapshot = null
-                                    haptic.performHapticFeedback(HapticFeedbackType.Confirm)
-                                    onSubmitPanel(activePanel.id)
-                                },
-                                enabled = isFilled,
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .heightIn(min = 48.dp)
-                                    .then(
-                                        if (verifyPulseState != null) {
-                                            Modifier.drawWithContent {
-                                                drawContent()
-                                                val strokeWidth = 1.8.dp.toPx()
-                                                val halfStroke = strokeWidth / 2f
-                                                val cornerRadius = 3.dp.toPx()
-                                                drawRoundRect(
-                                                    color = FieldTerminalColors.AmberPhosphor.copy(alpha = verifyPulseState.value),
-                                                    topLeft = Offset(halfStroke, halfStroke),
-                                                    size = Size(size.width - strokeWidth, size.height - strokeWidth),
-                                                    cornerRadius = CornerRadius(cornerRadius, cornerRadius),
-                                                    style = Stroke(width = strokeWidth),
-                                                )
-                                            }
-                                        } else {
-                                            Modifier
-                                        },
-                                    ),
-                                shape = RoundedCornerShape(3.dp),
-                                colors = ButtonDefaults.buttonColors(
-                                    containerColor = FieldTerminalColors.DossierInk,
-                                    contentColor = FieldTerminalColors.AmberPhosphor,
-                                    disabledContainerColor = Color(0xFFC8BCA0),
-                                    disabledContentColor = FieldTerminalColors.DossierInkMuted,
-                                ),
+                            TerminalTooltip(
+                                text = "Verify panel (Ctrl+Enter)",
+                                modifier = Modifier.weight(1f),
                             ) {
-                                val remaining = activePanel.blanks.count { caseState.placedWords[it.id] == null }
-                                Text(
-                                    text = if (isFilled) "VERIFY PANEL ›" else "$remaining BLANK${if (remaining == 1) "" else "S"} LEFT TO FILL",
-                                    style = MaterialTheme.typography.labelLarge,
-                                )
+                                Button(
+                                    onClick = {
+                                        clearedSnapshot = null
+                                        haptic.performHapticFeedback(HapticFeedbackType.Confirm)
+                                        onSubmitPanel(activePanel.id)
+                                    },
+                                    enabled = isFilled,
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .heightIn(min = 48.dp)
+                                        .then(
+                                            if (verifyPulseState != null) {
+                                                Modifier.drawWithContent {
+                                                    drawContent()
+                                                    val strokeWidth = 1.8.dp.toPx()
+                                                    val halfStroke = strokeWidth / 2f
+                                                    val cornerRadius = 3.dp.toPx()
+                                                    drawRoundRect(
+                                                        color = FieldTerminalColors.AmberPhosphor.copy(alpha = verifyPulseState.value),
+                                                        topLeft = Offset(halfStroke, halfStroke),
+                                                        size = Size(size.width - strokeWidth, size.height - strokeWidth),
+                                                        cornerRadius = CornerRadius(cornerRadius, cornerRadius),
+                                                        style = Stroke(width = strokeWidth),
+                                                    )
+                                                }
+                                            } else {
+                                                Modifier
+                                            },
+                                        ),
+                                    shape = RoundedCornerShape(3.dp),
+                                    colors = ButtonDefaults.buttonColors(
+                                        containerColor = FieldTerminalColors.DossierInk,
+                                        contentColor = FieldTerminalColors.AmberPhosphor,
+                                        disabledContainerColor = Color(0xFFC8BCA0),
+                                        disabledContentColor = FieldTerminalColors.DossierInkMuted,
+                                    ),
+                                ) {
+                                    val remaining = activePanel.blanks.count { caseState.placedWords[it.id] == null }
+                                    Text(
+                                        text = if (isFilled) "VERIFY PANEL ›" else "$remaining BLANK${if (remaining == 1) "" else "S"} LEFT TO FILL",
+                                        style = MaterialTheme.typography.labelLarge,
+                                    )
+                                }
                             }
 
                             if (filledSlotsInPanel.isNotEmpty()) {
@@ -714,21 +722,30 @@ internal fun DeductionWorkbenchPanel(
                             filters.forEach { (cat, label) ->
                                 val selected = activeCategoryFilter == cat
                                 val accent = cat?.let(::wordCategoryColor) ?: FieldTerminalColors.AmberPhosphor
-                                TerminalChip(
-                                    text = label,
-                                    contentColor = if (selected) FieldTerminalColors.MatteCharcoal else accent,
-                                    containerColor = if (selected) accent else FieldTerminalColors.MatteCharcoal,
-                                    borderColor = if (selected) accent else FieldTerminalColors.TerminalBorder,
-                                    onClick = {
-                                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                        activeCategoryFilter = cat
-                                    },
-                                    role = Role.Tab,
-                                    minHeight = 32.dp,
-                                    horizontalPadding = 4.dp,
-                                    style = MaterialTheme.typography.labelSmall,
-                                    modifier = Modifier.weight(1f),
-                                )
+                                val filterTooltip = when (cat) {
+                                    null -> "Show all collected words"
+                                    WordCategory.PERSON -> "Show only people"
+                                    WordCategory.ACTION -> "Show only actions"
+                                    WordCategory.DETAIL -> "Show only details"
+                                }
+                                // The wrapper takes the weight; the chip fills it so all four pills stay equal width.
+                                TerminalTooltip(text = filterTooltip, modifier = Modifier.weight(1f)) {
+                                    TerminalChip(
+                                        text = label,
+                                        contentColor = if (selected) FieldTerminalColors.MatteCharcoal else accent,
+                                        containerColor = if (selected) accent else FieldTerminalColors.MatteCharcoal,
+                                        borderColor = if (selected) accent else FieldTerminalColors.TerminalBorder,
+                                        onClick = {
+                                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                            activeCategoryFilterName = cat?.name
+                                        },
+                                        role = Role.Tab,
+                                        minHeight = 32.dp,
+                                        horizontalPadding = 4.dp,
+                                        style = MaterialTheme.typography.labelSmall,
+                                        modifier = Modifier.fillMaxWidth(),
+                                    )
+                                }
                             }
                         }
 

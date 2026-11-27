@@ -6,6 +6,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
@@ -15,9 +16,12 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -37,9 +41,15 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ufo.dossier.core.designsystem.components.CrtScanlineOverlay
 import com.ufo.dossier.core.designsystem.components.TerminalChip
 import com.ufo.dossier.core.designsystem.components.TerminalStatusLed
+import com.ufo.dossier.core.designsystem.components.soundTooltip
 import com.ufo.dossier.core.designsystem.theme.FieldTerminalColors
 import com.ufo.dossier.core.designsystem.theme.FieldTerminalTheme
+import com.ufo.dossier.core.ui.FormFactorPreviews
 import com.ufo.dossier.core.ui.PlatformBackHandler
+import com.ufo.dossier.core.ui.TerminalShortcutGroup
+import com.ufo.dossier.core.ui.TerminalShortcuts
+import com.ufo.dossier.core.ui.keyboardShortcutHost
+import com.ufo.dossier.core.ui.matches
 import com.ufo.dossier.domain.model.CaseScenario
 import com.ufo.dossier.domain.model.CaseState
 import com.ufo.dossier.domain.scenario.CuratedScenarioCatalog
@@ -96,14 +106,22 @@ fun CaseArchiveScreen(
     }
     val primaryStatus = sections.firstOrNull()?.first?.takeIf { it != ArchiveCaseStatus.DECLASSIFIED }
     val isFirstRun = statuses.values.all { it == ArchiveCaseStatus.NEW }
-    val scrollState = rememberScrollState()
+    val gridState = rememberLazyGridState()
     val haptic = LocalHapticFeedback.current
 
     Scaffold(
         modifier = Modifier
             .fillMaxSize()
             .background(FieldTerminalColors.MatteCharcoal)
-            .windowInsetsPadding(WindowInsets.safeDrawing),
+            .windowInsetsPadding(WindowInsets.safeDrawing)
+            .keyboardShortcutHost(groups = ArchiveShortcutGroups) { event ->
+                if (event.matches(TerminalShortcuts.ToggleSound)) {
+                    onToggleMute()
+                    true
+                } else {
+                    false
+                }
+            },
         containerColor = FieldTerminalColors.MatteCharcoal,
         topBar = {
             val allDeclassified = scenarios.isNotEmpty() &&
@@ -181,6 +199,7 @@ fun CaseArchiveScreen(
                                 onToggleMute()
                             },
                             horizontalPadding = 8.dp,
+                            tooltip = soundTooltip(isSoundMuted),
                         )
                     }
                     ArchiveProgressStrip(
@@ -191,26 +210,36 @@ fun CaseArchiveScreen(
             }
         },
     ) { innerPadding ->
-        Column(
+        // Cards reflow into as many columns as fit: one on phones, two or more on tablets,
+        // unfolded foldables and desktop windows. Headers always span the full row.
+        LazyVerticalGrid(
+            columns = GridCells.Adaptive(minSize = ArchiveCardMinWidth),
+            state = gridState,
             modifier = Modifier
                 .fillMaxSize()
-                .padding(innerPadding)
-                .verticalScroll(scrollState)
-                .padding(horizontal = 14.dp, vertical = 14.dp),
+                .padding(innerPadding),
+            contentPadding = PaddingValues(start = 14.dp, top = 14.dp, end = 14.dp, bottom = 26.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             if (isFirstRun) {
-                Text(
-                    text = "Pick any case file to begin. Progress saves automatically.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = FieldTerminalColors.TerminalText,
-                )
+                item(key = "first-run-hint", span = { GridItemSpan(maxLineSpan) }) {
+                    Text(
+                        text = "Pick any case file to begin. Progress saves automatically.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = FieldTerminalColors.TerminalText,
+                    )
+                }
             }
 
             sections.forEachIndexed { index, (status, title, cases) ->
-                if (index > 0) Spacer(modifier = Modifier.height(6.dp))
-                ArchiveSectionHeader(title = title, count = cases.size, status = status)
-                cases.forEach { scenario ->
+                item(key = "header-${status.name}", span = { GridItemSpan(maxLineSpan) }) {
+                    Column {
+                        if (index > 0) Spacer(modifier = Modifier.height(6.dp))
+                        ArchiveSectionHeader(title = title, count = cases.size, status = status)
+                    }
+                }
+                items(items = cases, key = { it.id }) { scenario ->
                     CaseArchiveCard(
                         scenario = scenario,
                         savedState = savedStates[scenario.id],
@@ -219,11 +248,12 @@ fun CaseArchiveScreen(
                     )
                 }
             }
-
-            Spacer(modifier = Modifier.height(12.dp))
         }
     }
 }
+
+/** Narrowest a case card can be while its title, stats strip and action stay legible. */
+private val ArchiveCardMinWidth = 340.dp
 
 /** One segment per case, so overall standing is readable without scrolling the list. */
 @Composable
@@ -296,7 +326,7 @@ private fun ArchiveSectionHeader(
     }
 }
 
-@Preview(showBackground = true, widthDp = 412, heightDp = 892)
+@FormFactorPreviews
 @Composable
 fun CaseArchivePreview() {
     val catalog = remember { CuratedScenarioCatalog() }
@@ -308,3 +338,5 @@ fun CaseArchivePreview() {
         )
     }
 }
+
+private val ArchiveShortcutGroups = listOf(TerminalShortcutGroup("General", listOf(TerminalShortcuts.ToggleSound)))

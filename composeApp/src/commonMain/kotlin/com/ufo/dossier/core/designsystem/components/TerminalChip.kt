@@ -20,6 +20,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -43,6 +45,41 @@ fun TerminalChip(
     horizontalPadding: Dp = 10.dp,
     borderWidth: Dp = 1.dp,
     style: TextStyle = MaterialTheme.typography.labelMedium,
+    /** Hover/focus/long-press hint for labels that are terse or hide a keyboard shortcut. */
+    tooltip: String? = null,
+    /** Spoken label when the visible text alone is not descriptive (e.g. "?"). */
+    contentDescription: String? = null,
+) {
+    if (tooltip != null) {
+        // Layout modifiers (weight, widthIn) go on the tooltip wrapper so the parent still sees them.
+        TerminalTooltip(text = tooltip, modifier = modifier) {
+            TerminalChipContent(
+                text, contentColor, containerColor, borderColor, Modifier, onClick, role,
+                minHeight, horizontalPadding, borderWidth, style, contentDescription,
+            )
+        }
+    } else {
+        TerminalChipContent(
+            text, contentColor, containerColor, borderColor, modifier, onClick, role,
+            minHeight, horizontalPadding, borderWidth, style, contentDescription,
+        )
+    }
+}
+
+@Composable
+private fun TerminalChipContent(
+    text: String,
+    contentColor: Color,
+    containerColor: Color,
+    borderColor: Color,
+    modifier: Modifier,
+    onClick: (() -> Unit)?,
+    role: Role,
+    minHeight: Dp,
+    horizontalPadding: Dp,
+    borderWidth: Dp,
+    style: TextStyle,
+    contentDescription: String?,
 ) {
     val shape = RoundedCornerShape(3.dp)
     val interactionSource = remember { MutableInteractionSource() }
@@ -78,6 +115,13 @@ fun TerminalChip(
                         role = role,
                         onClick = onClick,
                     )
+                } else {
+                    Modifier
+                },
+            )
+            .then(
+                if (contentDescription != null) {
+                    Modifier.semantics { this.contentDescription = contentDescription }
                 } else {
                     Modifier
                 },

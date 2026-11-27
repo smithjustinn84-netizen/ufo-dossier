@@ -29,6 +29,8 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.saveable.rememberSaveable
+import com.ufo.dossier.core.ui.IntListSaver
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -100,7 +102,7 @@ internal fun SignalPatchbayPuzzle(
     val haptic = LocalHapticFeedback.current
     val spec = puzzle.patchbay ?: FALLBACK_PATCHBAY
 
-    var rotations by remember(id) {
+    var rotations by rememberSaveable(id, stateSaver = IntListSaver) {
         mutableStateOf(spec.cells.map { it.initialRotation })
     }
     var pulsePhase by remember(id) { mutableFloatStateOf(0f) }

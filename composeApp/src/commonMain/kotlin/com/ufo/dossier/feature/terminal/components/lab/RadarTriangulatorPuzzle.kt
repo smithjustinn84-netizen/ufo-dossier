@@ -27,6 +27,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.saveable.rememberSaveable
+import com.ufo.dossier.core.ui.FloatListSaver
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -83,8 +85,8 @@ internal fun RadarTriangulatorPuzzle(
     val totalStages = spec.stages.coerceAtLeast(1)
     val holdSec = puzzle.lockHoldSeconds.coerceAtLeast(1.1f)
 
-    var activeStage by remember(id) { mutableIntStateOf(0) }
-    var bearings by remember(id) {
+    var activeStage by rememberSaveable(id) { mutableIntStateOf(0) }
+    var bearings by rememberSaveable(id, stateSaver = FloatListSaver) {
         mutableStateOf(
             List(spec.stations.size) { idx ->
                 when (idx) {
@@ -97,7 +99,7 @@ internal fun RadarTriangulatorPuzzle(
     }
     var sweepDeg by remember(id) { mutableFloatStateOf(0f) }
     var lockCharge by remember(id) { mutableFloatStateOf(0f) }
-    var allStagesComplete by remember(id) { mutableStateOf(false) }
+    var allStagesComplete by rememberSaveable(id) { mutableStateOf(false) }
     val lastFalseDecoyRef = remember(id) { arrayOfNulls<String>(1) }
     val currentOnTokenTick by rememberUpdatedState(onTokenTick)
 

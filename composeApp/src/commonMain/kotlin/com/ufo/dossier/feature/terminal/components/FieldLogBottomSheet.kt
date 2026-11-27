@@ -27,6 +27,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -61,7 +62,8 @@ fun FieldLogBottomSheet(
     onBackToArchive: () -> Unit,
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    var tab by remember { mutableStateOf(NotesTab.CLUES) }
+    var tabName by rememberSaveable { mutableStateOf(NotesTab.CLUES.name) }
+    val tab = NotesTab.entries.firstOrNull { it.name == tabName } ?: NotesTab.CLUES
     val examined = scenario.allHotspots.count { it.id in caseState.inspectedHotspotIds }
 
     ModalBottomSheet(
@@ -106,7 +108,7 @@ fun FieldLogBottomSheet(
                         contentColor = if (selected) FieldTerminalColors.MatteCharcoal else FieldTerminalColors.AgedManila,
                         containerColor = if (selected) FieldTerminalColors.AmberPhosphor else FieldTerminalColors.TerminalPanel,
                         borderColor = if (selected) FieldTerminalColors.AmberPhosphor else FieldTerminalColors.TerminalBorder,
-                        onClick = { tab = candidate },
+                        onClick = { tabName = candidate.name },
                         role = Role.Tab,
                         modifier = Modifier.weight(1f),
                     )

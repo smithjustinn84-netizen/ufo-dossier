@@ -26,6 +26,8 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.saveable.rememberSaveable
+import com.ufo.dossier.core.ui.IntListSaver
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -72,8 +74,8 @@ internal fun SpectrometerPuzzle(
     val spec = puzzle.spectrometer ?: FALLBACK_SPECTROMETER
     val coilCount = spec.coilEffects.size
 
-    var coilSteps by remember(id) { mutableStateOf(List(coilCount) { 0 }) }
-    var activeCoilIdx by remember(id) { mutableIntStateOf(0) }
+    var coilSteps by rememberSaveable(id, stateSaver = IntListSaver) { mutableStateOf(List(coilCount) { 0 }) }
+    var activeCoilIdx by rememberSaveable(id) { mutableIntStateOf(0) }
 
     val eval = LabPuzzleLogic.evaluateSpectrometer(coilSteps, spec)
 

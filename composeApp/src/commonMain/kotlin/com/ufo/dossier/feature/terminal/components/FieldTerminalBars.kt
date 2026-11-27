@@ -42,6 +42,7 @@ import androidx.compose.ui.unit.dp
 import com.ufo.dossier.core.designsystem.components.CrtScanlineOverlay
 import com.ufo.dossier.core.designsystem.components.TerminalChip
 import com.ufo.dossier.core.designsystem.components.TerminalStatusLed
+import com.ufo.dossier.core.designsystem.components.soundTooltip
 import com.ufo.dossier.core.designsystem.theme.FieldTerminalColors
 import com.ufo.dossier.domain.model.CaseScenario
 import com.ufo.dossier.domain.model.CaseState
@@ -131,6 +132,7 @@ internal fun FieldTerminalTopBar(
                     borderColor = FieldTerminalColors.TerminalBorder,
                     onClick = onToggleMute,
                     horizontalPadding = 7.dp,
+                    tooltip = soundTooltip(isSoundMuted),
                 )
 
                 TerminalChip(
@@ -140,6 +142,7 @@ internal fun FieldTerminalTopBar(
                     borderColor = FieldTerminalColors.TerminalBorder,
                     onClick = onOpenFieldLog,
                     horizontalPadding = 7.dp,
+                    tooltip = "Case notes: examined clues and timeline",
                 )
 
                 TerminalChip(
@@ -149,9 +152,9 @@ internal fun FieldTerminalTopBar(
                     borderColor = FieldTerminalColors.TerminalBorder,
                     onClick = onOpenManual,
                     horizontalPadding = 8.dp,
-                    modifier = Modifier
-                        .widthIn(min = 34.dp)
-                        .semantics { contentDescription = "Open Field Manual" },
+                    modifier = Modifier.widthIn(min = 34.dp),
+                    tooltip = "Open field manual",
+                    contentDescription = "Open Field Manual",
                 )
             }
             HorizontalDivider(color = FieldTerminalColors.TerminalBorder, thickness = 1.dp)

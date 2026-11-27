@@ -31,6 +31,9 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.listSaver
+import com.ufo.dossier.core.ui.IntListSaver
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -63,9 +66,11 @@ internal fun CipherTumblerPuzzle(
     }
     val maxAttempts = puzzle.maxAttempts.coerceIn(4, 8)
 
-    var rotorIndices by remember(id) { mutableStateOf(listOf(0, 0, 0, 0)) }
-    var attempts by remember(id) { mutableStateOf<List<CipherAttemptResult>>(emptyList()) }
-    var decrypted by remember(id) { mutableStateOf(false) }
+    var rotorIndices by rememberSaveable(id, stateSaver = IntListSaver) { mutableStateOf(listOf(0, 0, 0, 0)) }
+    var attempts by rememberSaveable(id, stateSaver = CipherAttemptsSaver) {
+        mutableStateOf<List<CipherAttemptResult>>(emptyList())
+    }
+    var decrypted by rememberSaveable(id) { mutableStateOf(false) }
     var failShakeEpoch by remember(id) { mutableIntStateOf(0) }
     val shakeOffsetPx = rememberShakeOffsetPx(triggerKey = failShakeEpoch, amplitudePx = 12f)
 
@@ -338,3 +343,20 @@ internal fun CipherTumblerPuzzle(
         }
     }
 }
+
+/** Flattens each attempt to four saveable primitives so the guess history survives rotation. */
+private val CipherAttemptsSaver = listSaver<List<CipherAttemptResult>, Any>(
+    save = { attempts ->
+        attempts.flatMap { listOf(it.guess, it.exactMatches, it.shiftedMatches, it.isSolved) }
+    },
+    restore = { flat ->
+        flat.chunked(4).map { (guess, exact, shifted, solved) ->
+            CipherAttemptResult(
+                guess = guess as String,
+                exactMatches = exact as Int,
+                shiftedMatches = shifted as Int,
+                isSolved = solved as Boolean,
+            )
+        }
+    },
+)

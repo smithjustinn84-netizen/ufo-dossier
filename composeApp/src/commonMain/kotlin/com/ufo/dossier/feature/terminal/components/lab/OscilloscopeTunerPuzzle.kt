@@ -24,6 +24,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -65,13 +66,13 @@ internal fun OscilloscopeTunerPuzzle(
     val driftRate = puzzle.driftRate
     val holdSec = puzzle.lockHoldSeconds.coerceAtLeast(1.0f)
 
-    var freq by remember(id) { mutableFloatStateOf(0.20f) }
-    var gain by remember(id) { mutableFloatStateOf(0.22f) }
-    var phase by remember(id) { mutableFloatStateOf(0.15f) }
+    var freq by rememberSaveable(id) { mutableFloatStateOf(0.20f) }
+    var gain by rememberSaveable(id) { mutableFloatStateOf(0.22f) }
+    var phase by rememberSaveable(id) { mutableFloatStateOf(0.15f) }
     var phaseAnim by remember(id) { mutableFloatStateOf(0f) }
     var driftClock by remember(id) { mutableFloatStateOf(0f) }
     var lockCharge by remember(id) { mutableFloatStateOf(0f) }
-    var lockLatched by remember(id) { mutableStateOf(false) }
+    var lockLatched by rememberSaveable(id) { mutableStateOf(false) }
 
     val eval = LabPuzzleLogic.evaluateOscilloscope(
         freq = freq,

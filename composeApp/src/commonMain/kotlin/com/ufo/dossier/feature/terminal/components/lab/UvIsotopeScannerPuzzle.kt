@@ -30,6 +30,8 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.saveable.rememberSaveable
+import com.ufo.dossier.core.ui.IntSetSaver
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -90,11 +92,11 @@ internal fun UvIsotopeScannerPuzzle(
     val beamRadiusNorm = if (puzzle.difficulty >= 2) 0.165f else 0.205f
     val maxContaminations = 3
 
-    var activeBand by remember(id) { mutableIntStateOf(0) }
+    var activeBand by rememberSaveable(id) { mutableIntStateOf(0) }
     var lensNorm by remember(id) { mutableStateOf(Offset(0.5f, 0.5f)) }
-    var captured by remember(id) { mutableStateOf<Set<Int>>(emptySet()) }
-    var flaggedDecoys by remember(id) { mutableStateOf<Set<Int>>(emptySet()) }
-    var contaminations by remember(id) { mutableIntStateOf(0) }
+    var captured by rememberSaveable(id, stateSaver = IntSetSaver) { mutableStateOf<Set<Int>>(emptySet()) }
+    var flaggedDecoys by rememberSaveable(id, stateSaver = IntSetSaver) { mutableStateOf<Set<Int>>(emptySet()) }
+    var contaminations by rememberSaveable(id) { mutableIntStateOf(0) }
     var statusMessage by remember(id) {
         mutableStateOf("Sweep UV bands. Capture only high-SNR (>70%) isotope peaks.")
     }

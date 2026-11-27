@@ -28,6 +28,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -81,7 +82,7 @@ internal fun CaseClosedCeremonyDialog(
         CaseRank.B -> FieldTerminalColors.SkepticalTeal
     }
     val haptic = LocalHapticFeedback.current
-    var stage by remember { mutableIntStateOf(startStage) }
+    var stage by rememberSaveable { mutableIntStateOf(startStage) }
 
     LaunchedEffect(Unit) {
         if (stage >= STAGE_STATS) return@LaunchedEffect

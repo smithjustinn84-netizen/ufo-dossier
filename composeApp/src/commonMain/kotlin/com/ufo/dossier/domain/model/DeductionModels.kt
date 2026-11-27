@@ -221,9 +221,42 @@ data class SceneWordMark(
 )
 
 /**
- * Interactive reticle pin placed over a static Freeze-Frame [SceneTableauSpec].
- * Inspecting reads notes/pockets/speech bubbles/visual scene details; forensic hotspots
- * optionally unlock hidden text & words via a snappy Lab instrument scan.
+ * Normalized point in full scene-image coordinates (`0f..1f` left-to-right, top-to-bottom).
+ */
+data class NormalizedPoint(
+    val x: Float,
+    val y: Float,
+)
+
+/**
+ * Hand-traced silhouette contour hugging a physical clue object in a Freeze-Frame illustration.
+ * When [smooth] is true, vertices are interpolated with a smooth closed/open quadratic spline
+ * (ideal for organic shapes like saucers, craters, orbs, and people); when false, crisp polygonal
+ * segments are used (ideal for boards, memos, monitors, and briefcases).
+ */
+data class ClueOutline(
+    val points: List<NormalizedPoint>,
+    val closed: Boolean = true,
+    val smooth: Boolean = true,
+) {
+    companion object {
+        fun smooth(vararg xy: Float, closed: Boolean = true): ClueOutline =
+            ClueOutline(points = pairs(xy), closed = closed, smooth = true)
+
+        fun sharp(vararg xy: Float, closed: Boolean = true): ClueOutline =
+            ClueOutline(points = pairs(xy), closed = closed, smooth = false)
+
+        private fun pairs(xy: FloatArray): List<NormalizedPoint> {
+            require(xy.size % 2 == 0) { "ClueOutline coordinates must be x/y pairs" }
+            return List(xy.size / 2) { i -> NormalizedPoint(xy[i * 2], xy[i * 2 + 1]) }
+        }
+    }
+}
+
+/**
+ * Interactive clue placed over a static Freeze-Frame [SceneTableauSpec].
+ * Outlines hug the drawn clue subject directly; inspecting reads notes/pockets/speech bubbles/visual
+ * scene details; forensic hotspots optionally unlock hidden text & words via a snappy Lab scan.
  */
 data class SceneHotspotSpec(
     val id: String,
@@ -232,6 +265,7 @@ data class SceneHotspotSpec(
     val xFraction: Float,
     val yFraction: Float,
     val zoomScale: Float = 2.2f,
+    val outlines: List<ClueOutline> = emptyList(),
     val portraitAssetKey: String? = null,
     val artifactAssetKey: String? = null,
     val speakerName: String? = null,

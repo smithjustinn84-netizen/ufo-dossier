@@ -3,6 +3,7 @@ package com.ufo.dossier.feature.terminal.components
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
@@ -34,12 +35,9 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -50,7 +48,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
@@ -64,13 +61,17 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.geometry.isSpecified
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.PathMeasure
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.translate
@@ -80,7 +81,6 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChanged
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.layout
-import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.Role
@@ -93,13 +93,13 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
-import androidx.compose.ui.unit.IntOffset
-import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import com.ufo.dossier.core.assets.DossierAssetRegistry
 import com.ufo.dossier.core.designsystem.components.CrtScanlineOverlay
 import com.ufo.dossier.core.designsystem.components.TerminalChip
+import com.ufo.dossier.core.designsystem.components.rememberBreathingPhase
 import com.ufo.dossier.core.designsystem.components.rememberPopScale
 import com.ufo.dossier.core.designsystem.components.rememberRadarPulse
 import com.ufo.dossier.core.designsystem.components.tactilePressScale
@@ -107,6 +107,7 @@ import com.ufo.dossier.core.designsystem.shader.opticalLoupeEffect
 import com.ufo.dossier.core.designsystem.theme.FieldTerminalColors
 import com.ufo.dossier.domain.model.CaseScenario
 import com.ufo.dossier.domain.model.CaseState
+import com.ufo.dossier.domain.model.ClueOutline
 import com.ufo.dossier.domain.model.HotspotKind
 import com.ufo.dossier.domain.model.SceneHotspotSpec
 import com.ufo.dossier.domain.model.SceneTableauSpec
@@ -245,7 +246,7 @@ internal fun FreezeFrameExplorerPanel(
             }
         }
 
-        // 2. Interactive Freeze-Frame Tableau with Reticle Pins, Optical Loupe Zoom & Free Pinch/Pan
+        // 2. Interactive Freeze-Frame Tableau with Shaped Clue Outlines, Optical Loupe Zoom & Free Pinch/Pan
         var isLoupeZoomed by remember(activeScene.id) { mutableStateOf(false) }
         var isManualZoomActive by remember(activeScene.id) { mutableStateOf(false) }
         var manualScale by remember(activeScene.id) { mutableFloatStateOf(1f) }
@@ -259,18 +260,46 @@ internal fun FreezeFrameExplorerPanel(
         var sceneRevealed by remember(activeScene.id) { mutableStateOf(false) }
         LaunchedEffect(activeScene.id) {
             sceneRevealed = false
-            delay(260L)
+            delay(220L)
             sceneRevealed = true
         }
         val hintsAlphaState = animateFloatAsState(
             targetValue = if (showHints && sceneRevealed) 1f else 0f,
-            animationSpec = tween(durationMillis = if (showHints) 340 else 200),
+            animationSpec = tween(durationMillis = if (showHints) 320 else 180),
             label = "freezeFrameHintsAlpha",
         )
-        val hintsInteractive by remember(showHints) {
-            derivedStateOf { showHints && hintsAlphaState.value > 0.25f }
+        val breathingPhaseState = rememberBreathingPhase(
+            durationMillis = 2000,
+            minValue = 0.62f,
+            maxValue = 1f,
+        )
+        val shimmerPhaseState = rememberRadarPulse(durationMillis = 3200)
+
+        // Subtle contour trace-lock sweep whenever the selected clue changes.
+        val selectionLockAnim = remember(activeScene.id) { Animatable(1f) }
+        LaunchedEffect(activeScene.id, selectedHotspot?.id) {
+            if (selectedHotspot != null) {
+                selectionLockAnim.snapTo(0f)
+                selectionLockAnim.animateTo(
+                    targetValue = 1f,
+                    animationSpec = tween(durationMillis = 420, easing = FastOutSlowInEasing),
+                )
+            }
         }
-        val radarPulseState = rememberRadarPulse(durationMillis = 1900)
+
+        // Brief confirmation silhouette flash when tapping a clue directly while OUTLINES OFF.
+        var hiddenTapFlashSpotId by remember(activeScene.id) { mutableStateOf<String?>(null) }
+        var hiddenTapFlashEpoch by remember(activeScene.id) { mutableIntStateOf(0) }
+        val hiddenTapFlashAlpha = remember(activeScene.id) { Animatable(0f) }
+        LaunchedEffect(hiddenTapFlashEpoch) {
+            if (hiddenTapFlashEpoch > 0 && hiddenTapFlashSpotId != null) {
+                hiddenTapFlashAlpha.snapTo(0.92f)
+                hiddenTapFlashAlpha.animateTo(
+                    targetValue = 0f,
+                    animationSpec = tween(durationMillis = 680, easing = FastOutSlowInEasing),
+                )
+            }
+        }
 
         val targetScale = if (isLoupeZoomed && selectedHotspot != null) {
             selectedHotspot.zoomScale.coerceIn(1.6f, 3.0f)
@@ -325,6 +354,15 @@ internal fun FreezeFrameExplorerPanel(
             label = "freezeFrameLoupeShaderAmount",
         )
         val sceneResource = DossierAssetRegistry.resolveScene(activeScene.sceneAssetKey)
+        val scenePainter = painterResource(sceneResource)
+        val sceneImageAspect = run {
+            val intrinsic = scenePainter.intrinsicSize
+            if (intrinsic.isSpecified && intrinsic.width > 0f && intrinsic.height > 0f) {
+                intrinsic.width / intrinsic.height
+            } else {
+                16f / 9f
+            }
+        }
 
         Surface(
             modifier = Modifier.fillMaxWidth(),
@@ -333,20 +371,149 @@ internal fun FreezeFrameExplorerPanel(
             border = BorderStroke(1.4.dp, FieldTerminalColors.AmberPhosphorMuted),
         ) {
             Column {
+                // Unobstructed terminal chrome header strip above the 16:9 picture:
+                // carries scene title/subtitle (or zoom telemetry) + view controls so zero UI covers the art.
+                val displayScale = if (isManualZoomActive) manualScale else scaleAnim.value
+                val zoomLabel = ((displayScale * 10f).roundToInt() / 10f)
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(FieldTerminalColors.MatteCharcoal)
+                        .padding(horizontal = 10.dp, vertical = 7.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(1.dp),
+                    ) {
+                        Text(
+                            text = when {
+                                isLoupeZoomed && selectedHotspot != null ->
+                                    "LOUPE ${zoomLabel}× · ${selectedHotspot.label}"
+                                isManualZoomActive ->
+                                    "ZOOM ${zoomLabel}× · ${activeScene.shortTabLabel}"
+                                else ->
+                                    activeScene.title.uppercase()
+                            },
+                            style = MaterialTheme.typography.labelMedium,
+                            color = FieldTerminalColors.AmberPhosphor,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        Text(
+                            text = activeScene.subtitle,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = FieldTerminalColors.TerminalTextMuted,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(5.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        if (isManualZoomActive) {
+                            Box(
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(3.dp))
+                                    .background(FieldTerminalColors.AmberPhosphor)
+                                    .border(1.dp, FieldTerminalColors.AmberPhosphor, RoundedCornerShape(3.dp))
+                                    .clickable(role = Role.Button) {
+                                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                        manualScale = 1f
+                                        manualOffsetXFrac = 0f
+                                        manualOffsetYFrac = 0f
+                                        isManualZoomActive = false
+                                        isLoupeZoomed = false
+                                    }
+                                    .padding(horizontal = 7.dp, vertical = 4.dp),
+                            ) {
+                                Text(
+                                    text = "RESET",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = FieldTerminalColors.MatteCharcoal,
+                                )
+                            }
+                        }
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(3.dp))
+                                .background(
+                                    if (showHints) FieldTerminalColors.TerminalPanelRaised else FieldTerminalColors.MatteCharcoal,
+                                )
+                                .border(
+                                    1.dp,
+                                    if (showHints) {
+                                        FieldTerminalColors.AmberPhosphor.copy(alpha = 0.7f)
+                                    } else {
+                                        FieldTerminalColors.TerminalBorder
+                                    },
+                                    RoundedCornerShape(3.dp),
+                                )
+                                .clickable(role = Role.Button) {
+                                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                    showHints = !showHints
+                                    if (showHints) sceneRevealed = true
+                                }
+                                .padding(horizontal = 7.dp, vertical = 4.dp),
+                        ) {
+                            Text(
+                                text = if (showHints) "OUTLINES ON" else "OUTLINES OFF",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = if (showHints) FieldTerminalColors.AmberPhosphor else FieldTerminalColors.TerminalTextMuted,
+                            )
+                        }
+                        if (selectedHotspot != null && !(isLoupeZoomed && isManualZoomActive)) {
+                            Box(
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(3.dp))
+                                    .background(
+                                        if (isLoupeZoomed) FieldTerminalColors.AmberPhosphor else FieldTerminalColors.TerminalPanelRaised,
+                                    )
+                                    .border(
+                                        1.dp,
+                                        if (isLoupeZoomed) {
+                                            FieldTerminalColors.AmberPhosphor
+                                        } else {
+                                            FieldTerminalColors.AgedManila.copy(alpha = 0.55f)
+                                        },
+                                        RoundedCornerShape(3.dp),
+                                    )
+                                    .clickable(role = Role.Button) {
+                                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                        isManualZoomActive = false
+                                        isLoupeZoomed = !isLoupeZoomed
+                                    }
+                                    .padding(horizontal = 7.dp, vertical = 4.dp),
+                            ) {
+                                Text(
+                                    text = if (isLoupeZoomed) "FULL" else "ZOOM",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = if (isLoupeZoomed) FieldTerminalColors.MatteCharcoal else FieldTerminalColors.AgedManila,
+                                )
+                            }
+                        }
+                    }
+                }
+                HorizontalDivider(color = FieldTerminalColors.TerminalBorder, thickness = 1.dp)
+
                 BoxWithConstraints(
                     modifier = Modifier
                         .fillMaxWidth()
                         .aspectRatio(16f / 9f)
-                        .clip(RoundedCornerShape(topStart = 4.dp, topEnd = 4.dp))
                         .clipToBounds(),
                 ) {
                     val density = LocalDensity.current
                     val widthPx = constraints.maxWidth.toFloat()
                     val heightPx = constraints.maxHeight.toFloat()
-                    val edgePx = with(density) { 6.dp.toPx() }
-                    val captionHeightPx = remember(activeScene.id) {
-                        mutableIntStateOf(with(density) { 54.dp.roundToPx() })
-                    }
+                    val tapHitSlopPx = with(density) { 16.dp.toPx() }
+
+                    val currentHotspots by rememberUpdatedState(activeScene.hotspots)
+                    val currentSelectedHotspot by rememberUpdatedState(selectedHotspot)
+                    val currentShowHints by rememberUpdatedState(showHints)
+                    val currentIsLoupeZoomed by rememberUpdatedState(isLoupeZoomed)
+                    val currentOnSelectHotspot by rememberUpdatedState(onSelectHotspot)
 
                     fun activeScale(): Float = if (isManualZoomActive) manualScale else scaleAnim.value
 
@@ -364,22 +531,48 @@ internal fun FreezeFrameExplorerPanel(
                         return raw.coerceIn(-maxTy, maxTy)
                     }
 
+                    fun activeTransform(): ViewportTransform = ViewportTransform(
+                        viewportWidth = widthPx,
+                        viewportHeight = heightPx,
+                        imageAspect = sceneImageAspect,
+                        scale = activeScale(),
+                        translationX = activeTx(),
+                        translationY = activeTy(),
+                    )
+
                     Box(
                         modifier = Modifier
                             .fillMaxSize()
-                            .pointerInput(activeScene.id, widthPx, heightPx) {
+                            .pointerInput(activeScene.id, widthPx, heightPx, sceneImageAspect) {
                                 awaitEachGesture {
                                     var zoomAccum = 1f
                                     var panAccum = Offset.Zero
                                     var pastTouchSlop = false
+                                    var hadMultiTouch = false
+                                    var childConsumed = false
                                     val touchSlop = viewConfiguration.touchSlop
 
-                                    awaitFirstDown(requireUnconsumed = false)
+                                    val firstDown = awaitFirstDown(requireUnconsumed = false)
+                                    val downPos = firstDown.position
+                                    var lastPos = downPos
+                                    if (firstDown.isConsumed) childConsumed = true
+
                                     do {
                                         val event = awaitPointerEvent()
-                                        val canceled = event.changes.any { it.isConsumed }
-                                        if (!canceled) {
-                                            val pressedCount = event.changes.count { it.pressed }
+                                        if (event.changes.any { it.isConsumed }) {
+                                            childConsumed = true
+                                        }
+                                        val pressedCount = event.changes.count { it.pressed }
+                                        if (pressedCount > 1) hadMultiTouch = true
+
+                                        event.changes.firstOrNull { it.id == firstDown.id }?.let { tracked ->
+                                            lastPos = tracked.position
+                                            if ((lastPos - downPos).getDistance() > touchSlop) {
+                                                pastTouchSlop = true
+                                            }
+                                        }
+
+                                        if (!childConsumed) {
                                             val isZoomed = activeScale() > 1.005f
                                             if (pressedCount > 1 || isZoomed) {
                                                 val zoomChange = event.calculateZoom()
@@ -437,7 +630,31 @@ internal fun FreezeFrameExplorerPanel(
                                                 }
                                             }
                                         }
-                                    } while (!canceled && event.changes.any { it.pressed })
+                                    } while (event.changes.any { it.pressed })
+
+                                    // Clean single tap directly on a clue silhouette (works with outlines ON or OFF).
+                                    if (!childConsumed && !hadMultiTouch && !pastTouchSlop) {
+                                        val hit = hitTestHotspot(
+                                            tap = lastPos,
+                                            hotspots = currentHotspots,
+                                            transform = activeTransform(),
+                                            touchSlopPx = tapHitSlopPx,
+                                        )
+                                        if (hit != null) {
+                                            haptic.performHapticFeedback(HapticFeedbackType.VirtualKey)
+                                            if (!currentShowHints) {
+                                                hiddenTapFlashSpotId = hit.id
+                                                hiddenTapFlashEpoch++
+                                            }
+                                            if (hit.id == currentSelectedHotspot?.id && !currentIsLoupeZoomed) {
+                                                isManualZoomActive = false
+                                                isLoupeZoomed = true
+                                            } else {
+                                                if (currentIsLoupeZoomed) isManualZoomActive = false
+                                                currentOnSelectHotspot(hit.id)
+                                            }
+                                        }
+                                    }
                                 }
                             },
                     ) {
@@ -451,7 +668,7 @@ internal fun FreezeFrameExplorerPanel(
                                 .clipToBounds(),
                         ) {
                             Image(
-                                painter = painterResource(sceneResource),
+                                painter = scenePainter,
                                 contentDescription = activeScene.title,
                                 contentScale = ContentScale.Crop,
                                 modifier = Modifier
@@ -466,112 +683,197 @@ internal fun FreezeFrameExplorerPanel(
                                     },
                             )
                         }
-                        // Light vignette only when hints/caption are visible so the raw illustration stays crisp.
-                        Box(
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .graphicsLayer { alpha = hintsAlphaState.value }
-                                .background(
-                                    Brush.verticalGradient(
-                                        0f to Color(0x800D100E),
-                                        0.14f to Color.Transparent,
-                                        0.65f to Color.Transparent,
-                                        1f to Color(0xE60D100E),
-                                    ),
-                                ),
-                        )
 
                         if (isLoupeZoomed && selectedHotspot != null) {
-                            // Subtle optical CRT scanlines in Loupe mode
+                            // Subtle optical CRT scanlines in Loupe mode (kept whisper-light so art stays crisp)
                             CrtScanlineOverlay(
                                 modifier = Modifier
                                     .fillMaxSize()
                                     .graphicsLayer { alpha = hintsAlphaState.value },
-                                lineAlpha = 0.08f,
+                                lineAlpha = 0.05f,
+                            )
+                        }
+
+                        // Shape-accurate phosphor contour outlines tracing the actual illustrated clues.
+                        // Zero opaque fills or floating pills so the picture stays completely unobstructed.
+                        val scratchPath = remember { Path() }
+                        val shimmerSegmentPath = remember { Path() }
+                        val pathMeasure = remember { PathMeasure() }
+                        Canvas(modifier = Modifier.fillMaxSize()) {
+                            val hintsAlpha = hintsAlphaState.value
+                            val flashAlpha = hiddenTapFlashAlpha.value
+                            if (hintsAlpha <= 0.01f && flashAlpha <= 0.01f) return@Canvas
+
+                            val transform = activeTransform()
+                            val breathing = breathingPhaseState.value
+                            val shimmerPhase = shimmerPhaseState.value
+                            val lockProgress = selectionLockAnim.value
+                            val dashedEffect = PathEffect.dashPathEffect(
+                                intervals = floatArrayOf(7.dp.toPx(), 4.dp.toPx()),
+                                phase = 0f,
                             )
 
-                            // Optical targeting reticle with lock-in bracket animation
-                            val bracketSpread = remember(selectedHotspot.id, isLoupeZoomed) { Animatable(1.65f) }
-                            LaunchedEffect(selectedHotspot.id, isLoupeZoomed) {
-                                bracketSpread.snapTo(1.65f)
-                                bracketSpread.animateTo(
-                                    targetValue = 1f,
-                                    animationSpec = spring(
-                                        dampingRatio = Spring.DampingRatioMediumBouncy,
-                                        stiffness = Spring.StiffnessMedium,
-                                    ),
-                                )
+                            if (isLoupeZoomed && selectedHotspot != null) {
+                                // In Loupe zoom, trace only the active clue's own contour gently around the subject.
+                                val loupeAlpha = hintsAlpha * 0.72f
+                                if (loupeAlpha > 0.01f) {
+                                    val pinState = hotspotPinState(scenario, selectedHotspot, caseState)
+                                    val accent = outlineAccentColor(pinState)
+                                    drawHotspotOutlines(
+                                        spot = selectedHotspot,
+                                        transform = transform,
+                                        accent = accent,
+                                        coreAlpha = 0.80f * loupeAlpha,
+                                        bloomAlpha = 0.16f * loupeAlpha,
+                                        cushionAlpha = 0.28f * loupeAlpha,
+                                        coreWidthPx = 1.25.dp.toPx(),
+                                        dashEffect = if (pinState == HotspotPinState.PENDING) dashedEffect else null,
+                                        shimmerPhase = null,
+                                        lockSweepProgress = lockProgress,
+                                        scratchPath = scratchPath,
+                                        shimmerSegmentPath = shimmerSegmentPath,
+                                        pathMeasure = pathMeasure,
+                                    )
+                                }
+                            } else if (hintsAlpha > 0.01f) {
+                                // Painter's order: complete -> pending -> uninspected -> selected on top.
+                                val selectedId = selectedHotspot?.id
+                                val orderedSpots = activeScene.hotspots.sortedBy { spot ->
+                                    when {
+                                        spot.id == selectedId -> 3
+                                        hotspotPinState(scenario, spot, caseState) == HotspotPinState.COMPLETE -> 0
+                                        hotspotPinState(scenario, spot, caseState) == HotspotPinState.PENDING -> 1
+                                        else -> 2
+                                    }
+                                }
+                                orderedSpots.forEach { spot ->
+                                    val isSelected = spot.id == selectedId
+                                    val pinState = hotspotPinState(scenario, spot, caseState)
+                                    val accent = outlineAccentColor(pinState)
+                                    when {
+                                        isSelected -> drawHotspotOutlines(
+                                            spot = spot,
+                                            transform = transform,
+                                            accent = accent,
+                                            coreAlpha = 0.96f * hintsAlpha,
+                                            bloomAlpha = 0.22f * hintsAlpha,
+                                            cushionAlpha = 0.38f * hintsAlpha,
+                                            coreWidthPx = 1.7.dp.toPx(),
+                                            dashEffect = null,
+                                            shimmerPhase = if (pinState == HotspotPinState.UNINSPECTED) shimmerPhase else null,
+                                            lockSweepProgress = lockProgress,
+                                            scratchPath = scratchPath,
+                                            shimmerSegmentPath = shimmerSegmentPath,
+                                            pathMeasure = pathMeasure,
+                                        )
+
+                                        pinState == HotspotPinState.UNINSPECTED -> drawHotspotOutlines(
+                                            spot = spot,
+                                            transform = transform,
+                                            accent = accent,
+                                            coreAlpha = (0.58f + 0.30f * breathing) * hintsAlpha,
+                                            bloomAlpha = (0.11f + 0.08f * breathing) * hintsAlpha,
+                                            cushionAlpha = 0.30f * hintsAlpha,
+                                            coreWidthPx = 1.3.dp.toPx(),
+                                            dashEffect = null,
+                                            shimmerPhase = shimmerPhase,
+                                            lockSweepProgress = 1f,
+                                            scratchPath = scratchPath,
+                                            shimmerSegmentPath = shimmerSegmentPath,
+                                            pathMeasure = pathMeasure,
+                                        )
+
+                                        pinState == HotspotPinState.PENDING -> drawHotspotOutlines(
+                                            spot = spot,
+                                            transform = transform,
+                                            accent = accent,
+                                            coreAlpha = 0.78f * hintsAlpha,
+                                            bloomAlpha = 0.14f * hintsAlpha,
+                                            cushionAlpha = 0.28f * hintsAlpha,
+                                            coreWidthPx = 1.25.dp.toPx(),
+                                            dashEffect = dashedEffect,
+                                            shimmerPhase = null,
+                                            lockSweepProgress = 1f,
+                                            scratchPath = scratchPath,
+                                            shimmerSegmentPath = shimmerSegmentPath,
+                                            pathMeasure = pathMeasure,
+                                        )
+
+                                        else -> drawHotspotOutlines(
+                                            spot = spot,
+                                            transform = transform,
+                                            accent = accent,
+                                            coreAlpha = 0.36f * hintsAlpha,
+                                            bloomAlpha = 0.08f * hintsAlpha,
+                                            cushionAlpha = 0.18f * hintsAlpha,
+                                            coreWidthPx = 1.0.dp.toPx(),
+                                            dashEffect = null,
+                                            shimmerPhase = null,
+                                            lockSweepProgress = 1f,
+                                            scratchPath = scratchPath,
+                                            shimmerSegmentPath = shimmerSegmentPath,
+                                            pathMeasure = pathMeasure,
+                                        )
+                                    }
+                                }
+                            } else if (flashAlpha > 0.01f && hiddenTapFlashSpotId != null) {
+                                // Purist OUTLINES OFF tap feedback: subtle transient edge flash on the tapped object.
+                                val flashedSpot = activeScene.hotspots.firstOrNull { it.id == hiddenTapFlashSpotId }
+                                if (flashedSpot != null) {
+                                    val pinState = hotspotPinState(scenario, flashedSpot, caseState)
+                                    drawHotspotOutlines(
+                                        spot = flashedSpot,
+                                        transform = transform,
+                                        accent = outlineAccentColor(pinState),
+                                        coreAlpha = 0.90f * flashAlpha,
+                                        bloomAlpha = 0.20f * flashAlpha,
+                                        cushionAlpha = 0.32f * flashAlpha,
+                                        coreWidthPx = 1.6.dp.toPx(),
+                                        dashEffect = null,
+                                        shimmerPhase = null,
+                                        lockSweepProgress = 1f,
+                                        scratchPath = scratchPath,
+                                        shimmerSegmentPath = shimmerSegmentPath,
+                                        pathMeasure = pathMeasure,
+                                    )
+                                }
                             }
-                            Canvas(
-                                modifier = Modifier
-                                    .fillMaxSize()
-                                    .graphicsLayer { alpha = hintsAlphaState.value },
-                            ) {
-                                val scale = activeScale()
-                                val tx = activeTx()
-                                val ty = activeTy()
-                                val reticleX = 0.5f * widthPx + (selectedHotspot.xFraction - 0.5f) * widthPx * scale + tx
-                                val reticleY = 0.5f * heightPx + (selectedHotspot.yFraction - 0.5f) * heightPx * scale + ty
-                                val halfBox = 34.dp.toPx() * bracketSpread.value
-                                val bracket = 11.dp.toPx()
-                                val strokeW = 2.dp.toPx()
-                                val amber = FieldTerminalColors.AmberPhosphor
-                                val left = reticleX - halfBox
-                                val right = reticleX + halfBox
-                                val top = reticleY - halfBox
-                                val bottom = reticleY + halfBox
+                        }
 
-                                // Corner L-brackets
-                                drawLine(amber, Offset(left, top), Offset(left + bracket, top), strokeW)
-                                drawLine(amber, Offset(left, top), Offset(left, top + bracket), strokeW)
-                                drawLine(amber, Offset(right, top), Offset(right - bracket, top), strokeW)
-                                drawLine(amber, Offset(right, top), Offset(right, top + bracket), strokeW)
-                                drawLine(amber, Offset(left, bottom), Offset(left + bracket, bottom), strokeW)
-                                drawLine(amber, Offset(left, bottom), Offset(left, bottom - bracket), strokeW)
-                                drawLine(amber, Offset(right, bottom), Offset(right - bracket, bottom), strokeW)
-                                drawLine(amber, Offset(right, bottom), Offset(right, bottom - bracket), strokeW)
-
-                                // Subtle center dot & outer ring
-                                drawCircle(
-                                    color = amber.copy(alpha = 0.35f),
-                                    radius = 6.dp.toPx(),
-                                    center = Offset(reticleX, reticleY),
-                                    style = Stroke(width = 1.2.dp.toPx()),
-                                )
-                                drawCircle(
-                                    color = amber,
-                                    radius = 2.dp.toPx(),
-                                    center = Offset(reticleX, reticleY),
-                                )
-                            }
-
-                            // Words lettered in the art itself: collect them by tapping the picture.
+                        // Words lettered in the art itself: tap cleanly framed text directly in Loupe mode.
+                        if (isLoupeZoomed && selectedHotspot != null) {
                             val marksLive = selectedHotspot.isWordsUnlocked(caseState) && !caseState.caseClosed
                             selectedHotspot.wordMarks.forEach { mark ->
                                 val isCollected = mark.wordId in caseState.collectedWordIds
                                 val tint = if (isCollected) FieldTerminalColors.NominalPhosphor else FieldTerminalColors.AmberPhosphor
-                                val padPx = with(density) { 5.dp.toPx() }
+                                val padPx = with(density) { 4.dp.toPx() }
                                 Box(
                                     modifier = Modifier
                                         .layout { measurable, _ ->
-                                            val scale = activeScale()
-                                            val tx = activeTx()
-                                            val ty = activeTy()
-                                            val left = 0.5f * widthPx + (mark.x - 0.5f) * widthPx * scale + tx - padPx
-                                            val top = 0.5f * heightPx + (mark.y - 0.5f) * heightPx * scale + ty - padPx
-                                            val markW = (mark.width * widthPx * scale + padPx * 2).roundToInt().coerceAtLeast(0)
-                                            val markH = (mark.height * heightPx * scale + padPx * 2).roundToInt().coerceAtLeast(0)
+                                            val transform = activeTransform()
+                                            val topLeft = transform.imageToViewport(mark.x, mark.y)
+                                            val bottomRight = transform.imageToViewport(
+                                                mark.x + mark.width,
+                                                mark.y + mark.height,
+                                            )
+                                            val left = topLeft.x - padPx
+                                            val top = topLeft.y - padPx
+                                            val markW = (bottomRight.x - topLeft.x + padPx * 2).roundToInt().coerceAtLeast(0)
+                                            val markH = (bottomRight.y - topLeft.y + padPx * 2).roundToInt().coerceAtLeast(0)
                                             val placeable = measurable.measure(Constraints.fixed(markW, markH))
                                             layout(markW, markH) {
                                                 placeable.place(left.roundToInt(), top.roundToInt())
                                             }
                                         }
-                                        .graphicsLayer { alpha = hintsAlphaState.value }
                                         .clip(RoundedCornerShape(3.dp))
-                                        .background(tint.copy(alpha = if (isCollected) 0.12f else 0.22f))
-                                        .border(1.6.dp, tint, RoundedCornerShape(3.dp))
+                                        .background(tint.copy(alpha = if (isCollected) 0.05f else 0.09f))
+                                        .border(
+                                            width = if (isCollected) 1.dp else 1.4.dp,
+                                            color = tint.copy(alpha = if (isCollected) 0.65f else 0.92f),
+                                            shape = RoundedCornerShape(3.dp),
+                                        )
                                         .clickable(
-                                            enabled = hintsInteractive && marksLive && !isCollected,
+                                            enabled = marksLive && !isCollected,
                                             role = Role.Button,
                                             onClickLabel = scenario.wordById(mark.wordId)?.text,
                                         ) {
@@ -580,283 +882,6 @@ internal fun FreezeFrameExplorerPanel(
                                         },
                                 )
                             }
-
-                            // Top-left Loupe telemetry badge
-                            ZoomTelemetryBadge(
-                                prefix = "LOUPE",
-                                suffix = " · ${selectedHotspot.label}",
-                                scaleProvider = { activeScale() },
-                                alphaProvider = { hintsAlphaState.value },
-                                modifier = Modifier
-                                    .align(Alignment.TopStart)
-                                    .padding(8.dp),
-                            )
-                        } else {
-                            // High-priority amber radar pulse rings exclusively behind uninspected pins.
-                            Canvas(
-                                modifier = Modifier
-                                    .fillMaxSize()
-                                    .graphicsLayer { alpha = hintsAlphaState.value },
-                            ) {
-                                val radarPulse = radarPulseState.value
-                                val captionReservePx = captionHeightPx.intValue.toFloat()
-                                val scale = activeScale()
-                                val tx = activeTx()
-                                val ty = activeTy()
-                                val isZoomed = scale > 1.01f
-                                activeScene.hotspots.forEach { spot ->
-                                    val pinState = hotspotPinState(scenario, spot, caseState)
-                                    if (pinState == HotspotPinState.UNINSPECTED) {
-                                        val rawX = 0.5f * widthPx + (spot.xFraction - 0.5f) * widthPx * scale + tx
-                                        val rawY = 0.5f * heightPx + (spot.yFraction - 0.5f) * heightPx * scale + ty
-                                        val cx = if (isZoomed) {
-                                            rawX
-                                        } else {
-                                            rawX.coerceIn(edgePx + 20f, (widthPx - edgePx - 20f).coerceAtLeast(edgePx + 20f))
-                                        }
-                                        val cy = if (isZoomed) {
-                                            rawY
-                                        } else {
-                                            rawY.coerceIn(edgePx + 16f, (heightPx - captionReservePx - 16f).coerceAtLeast(edgePx + 16f))
-                                        }
-                                        val outerRadius = 14.dp.toPx() + radarPulse * 24.dp.toPx()
-                                        val outerAlpha = ((1f - radarPulse) * 0.65f).coerceIn(0f, 1f)
-                                        drawCircle(
-                                            color = FieldTerminalColors.AmberPhosphor.copy(alpha = outerAlpha),
-                                            radius = outerRadius,
-                                            center = Offset(cx, cy),
-                                            style = Stroke(width = 2.dp.toPx()),
-                                        )
-                                        val innerPhase = (radarPulse + 0.5f) % 1f
-                                        val innerRadius = 12.dp.toPx() + innerPhase * 18.dp.toPx()
-                                        val innerAlpha = ((1f - innerPhase) * 0.35f).coerceIn(0f, 1f)
-                                        drawCircle(
-                                            color = FieldTerminalColors.AmberPhosphor.copy(alpha = innerAlpha),
-                                            radius = innerRadius,
-                                            center = Offset(cx, cy),
-                                            style = Stroke(width = 1.2.dp.toPx()),
-                                        )
-                                    }
-                                }
-                            }
-
-                            // Full-frame reticle pins centred on their hotspot coordinates (density-correct, clamped
-                            // at 1x so they never collide with the frame edge or caption, and tracking artwork when zoomed).
-                            activeScene.hotspots.forEachIndexed { idx, spot ->
-                                val isSelected = selectedHotspot?.id == spot.id
-                                val pinState = hotspotPinState(scenario, spot, caseState)
-                                val isComplete = pinState == HotspotPinState.COMPLETE
-                                val visual = pinVisual(
-                                    isSelected = isSelected,
-                                    pinState = pinState,
-                                )
-                                var pinSize by remember(spot.id) { mutableStateOf(IntSize.Zero) }
-                                val pinInteraction = remember(spot.id) { MutableInteractionSource() }
-                                val selectedScaleState = animateFloatAsState(
-                                    targetValue = if (isSelected) 1.07f else 1f,
-                                    animationSpec = spring(
-                                        dampingRatio = Spring.DampingRatioMediumBouncy,
-                                        stiffness = Spring.StiffnessMedium,
-                                    ),
-                                    label = "pinSelectedScale",
-                                )
-
-                                Row(
-                                    modifier = Modifier
-                                        .offset {
-                                            val scale = activeScale()
-                                            val tx = activeTx()
-                                            val ty = activeTy()
-                                            val rawX = 0.5f * widthPx + (spot.xFraction - 0.5f) * widthPx * scale + tx - pinSize.width / 2f
-                                            val rawY = 0.5f * heightPx + (spot.yFraction - 0.5f) * heightPx * scale + ty - pinSize.height / 2f
-                                            if (scale > 1.01f) {
-                                                IntOffset(rawX.roundToInt(), rawY.roundToInt())
-                                            } else {
-                                                val maxX = (widthPx - pinSize.width - edgePx).coerceAtLeast(edgePx)
-                                                val maxY = (heightPx - pinSize.height - captionHeightPx.intValue.toFloat()).coerceAtLeast(edgePx)
-                                                IntOffset(
-                                                    rawX.coerceIn(edgePx, maxX).roundToInt(),
-                                                    rawY.coerceIn(edgePx, maxY).roundToInt(),
-                                                )
-                                            }
-                                        }
-                                        .onSizeChanged { pinSize = it }
-                                        .graphicsLayer {
-                                            alpha = hintsAlphaState.value * if (isComplete && !isSelected) 0.82f else 1f
-                                            val s = selectedScaleState.value
-                                            scaleX = s
-                                            scaleY = s
-                                        }
-                                        .tactilePressScale(pinInteraction, pressedScale = 0.92f)
-                                        .shadow(if (isSelected) 6.dp else 2.dp, RoundedCornerShape(14.dp))
-                                        .clip(RoundedCornerShape(14.dp))
-                                        .background(visual.container)
-                                        .border(
-                                            when {
-                                                isSelected -> 2.dp
-                                                isComplete -> 1.dp
-                                                else -> 1.5.dp
-                                            },
-                                            when {
-                                                isSelected -> FieldTerminalColors.AgedManila
-                                                isComplete -> visual.accent.copy(alpha = 0.55f)
-                                                else -> visual.accent
-                                            },
-                                            RoundedCornerShape(14.dp),
-                                        )
-                                        .clickable(
-                                            interactionSource = pinInteraction,
-                                            indication = null,
-                                            enabled = hintsInteractive,
-                                            role = Role.Button,
-                                        ) {
-                                            haptic.performHapticFeedback(HapticFeedbackType.VirtualKey)
-                                            if (isSelected) {
-                                                isManualZoomActive = false
-                                                isLoupeZoomed = true
-                                            } else {
-                                                onSelectHotspot(spot.id)
-                                            }
-                                        }
-                                        .heightIn(min = 32.dp)
-                                        .padding(start = 4.dp, end = 10.dp, top = 4.dp, bottom = 4.dp),
-                                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                ) {
-                                    Box(
-                                        modifier = Modifier
-                                            .size(22.dp)
-                                            .background(visual.badgeContainer, CircleShape),
-                                        contentAlignment = Alignment.Center,
-                                    ) {
-                                        Text(
-                                            text = if (isComplete) "✓" else "${idx + 1}",
-                                            style = MaterialTheme.typography.labelMedium,
-                                            color = visual.badgeInk,
-                                        )
-                                    }
-                                    Text(
-                                        text = spot.kind.shortCode,
-                                        style = MaterialTheme.typography.labelMedium,
-                                        color = visual.label,
-                                    )
-                                }
-                            }
-
-                            if (isManualZoomActive) {
-                                ZoomTelemetryBadge(
-                                    prefix = "ZOOM",
-                                    suffix = "",
-                                    scaleProvider = { activeScale() },
-                                    alphaProvider = { hintsAlphaState.value },
-                                    modifier = Modifier
-                                        .align(Alignment.TopStart)
-                                        .padding(8.dp),
-                                )
-                            }
-                        }
-
-                        // Top-right HUD controls: RESET VIEW when manually zoomed/panned, hints toggle, plus Loupe zoom.
-                        Row(
-                            modifier = Modifier
-                                .align(Alignment.TopEnd)
-                                .padding(8.dp),
-                            horizontalArrangement = Arrangement.spacedBy(6.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            if (isManualZoomActive) {
-                                Box(
-                                    modifier = Modifier
-                                        .clip(RoundedCornerShape(3.dp))
-                                        .background(FieldTerminalColors.AmberPhosphor)
-                                        .border(1.dp, FieldTerminalColors.AmberPhosphor, RoundedCornerShape(3.dp))
-                                        .clickable(role = Role.Button) {
-                                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                            manualScale = 1f
-                                            manualOffsetXFrac = 0f
-                                            manualOffsetYFrac = 0f
-                                            isManualZoomActive = false
-                                            isLoupeZoomed = false
-                                        }
-                                        .padding(horizontal = 8.dp, vertical = 4.dp),
-                                ) {
-                                    Text(
-                                        text = "RESET VIEW",
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = FieldTerminalColors.MatteCharcoal,
-                                    )
-                                }
-                            }
-                            Box(
-                                modifier = Modifier
-                                    .clip(RoundedCornerShape(3.dp))
-                                    .background(if (showHints) Color(0xCC0D100E) else Color(0x990D100E))
-                                    .border(
-                                        1.dp,
-                                        if (showHints) FieldTerminalColors.AgedManila.copy(alpha = 0.7f) else FieldTerminalColors.AmberPhosphor.copy(alpha = 0.75f),
-                                        RoundedCornerShape(3.dp),
-                                    )
-                                    .clickable(role = Role.Button) {
-                                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                        showHints = !showHints
-                                        if (showHints) sceneRevealed = true
-                                    }
-                                    .padding(horizontal = 8.dp, vertical = 4.dp),
-                            ) {
-                                Text(
-                                    text = if (showHints) "HINTS ON" else "HINTS OFF",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = if (showHints) FieldTerminalColors.AgedManila else FieldTerminalColors.AmberPhosphor,
-                                )
-                            }
-                            if (selectedHotspot != null && !(isLoupeZoomed && isManualZoomActive)) {
-                                Box(
-                                    modifier = Modifier
-                                        .clip(RoundedCornerShape(3.dp))
-                                        .background(if (isLoupeZoomed) FieldTerminalColors.AmberPhosphor else Color(0xCC0D100E))
-                                        .border(
-                                            1.dp,
-                                            if (isLoupeZoomed) FieldTerminalColors.AmberPhosphor else FieldTerminalColors.AgedManila.copy(alpha = 0.7f),
-                                            RoundedCornerShape(3.dp),
-                                        )
-                                        .clickable(role = Role.Button) {
-                                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                            isManualZoomActive = false
-                                            isLoupeZoomed = !isLoupeZoomed
-                                        }
-                                        .padding(horizontal = 8.dp, vertical = 4.dp),
-                                ) {
-                                    Text(
-                                        text = if (isLoupeZoomed) "FULL FRAME" else "ZOOM CLUE",
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = if (isLoupeZoomed) FieldTerminalColors.MatteCharcoal else FieldTerminalColors.AgedManila,
-                                    )
-                                }
-                            }
-                        }
-
-                        // Scene caption: one place for title + subtitle (the tab already names the scene).
-                        // Its measured height keeps pins from sitting on top of the wrapped caption.
-                        // Hidden under loupe or free zoom and faded with hints so the artwork stays unobstructed.
-                        if (!isLoupeZoomed && !isManualZoomActive) Column(
-                            modifier = Modifier
-                                .align(Alignment.BottomStart)
-                                .fillMaxWidth()
-                                .onSizeChanged { captionHeightPx.intValue = it.height }
-                                .graphicsLayer { alpha = hintsAlphaState.value }
-                                .padding(horizontal = 10.dp, vertical = 7.dp),
-                            verticalArrangement = Arrangement.spacedBy(1.dp),
-                        ) {
-                            Text(
-                                text = activeScene.title.uppercase(),
-                                style = MaterialTheme.typography.labelMedium,
-                                color = FieldTerminalColors.AmberPhosphor,
-                            )
-                            Text(
-                                text = activeScene.subtitle,
-                                style = MaterialTheme.typography.labelSmall,
-                                color = FieldTerminalColors.AgedManila,
-                            )
                         }
                     }
                 }
@@ -1415,30 +1440,182 @@ private fun SceneLoupeThumbnail(
     }
 }
 
-@Composable
-private fun ZoomTelemetryBadge(
-    prefix: String,
-    suffix: String,
-    scaleProvider: () -> Float,
-    alphaProvider: () -> Float,
-    modifier: Modifier = Modifier,
+private fun outlineAccentColor(pinState: HotspotPinState): Color = when (pinState) {
+    HotspotPinState.UNINSPECTED -> FieldTerminalColors.AmberPhosphor
+    HotspotPinState.PENDING -> FieldTerminalColors.SkepticalTeal
+    HotspotPinState.COMPLETE -> MutedCompleteGreen
+}
+
+/**
+ * Draws a clue's hand-traced phosphor contour(s) with zero opaque interior fill:
+ * 1) Dark contrast cushion so bright strokes stay crisp over both light parchment and dark shadows
+ * 2) Soft double phosphor bloom for a backlit forensic light-table edge
+ * 3) Crisp hairline core stroke (dashed for pending forensic/word clues)
+ * 4) Optional traveling specular shimmer (uninspected) and brief selection trace-lock highlight
+ */
+private fun DrawScope.drawHotspotOutlines(
+    spot: SceneHotspotSpec,
+    transform: ViewportTransform,
+    accent: Color,
+    coreAlpha: Float,
+    bloomAlpha: Float,
+    cushionAlpha: Float,
+    coreWidthPx: Float,
+    dashEffect: PathEffect?,
+    shimmerPhase: Float?,
+    lockSweepProgress: Float,
+    scratchPath: Path,
+    shimmerSegmentPath: Path,
+    pathMeasure: PathMeasure,
 ) {
-    val zoomLabel = ((scaleProvider() * 10f).roundToInt() / 10f)
-    Text(
-        text = "$prefix ${zoomLabel}×$suffix",
-        style = MaterialTheme.typography.labelSmall,
-        color = FieldTerminalColors.AmberPhosphor,
-        modifier = modifier
-            .graphicsLayer { alpha = alphaProvider() }
-            .clip(RoundedCornerShape(3.dp))
-            .background(Color(0xCC0D100E))
-            .border(1.dp, FieldTerminalColors.AmberPhosphor.copy(alpha = 0.7f), RoundedCornerShape(3.dp))
-            .padding(horizontal = 7.dp, vertical = 4.dp),
+    if (spot.outlines.isEmpty()) {
+        val center = transform.imageToViewport(spot.xFraction, spot.yFraction)
+        val radius = 16.dp.toPx()
+        drawCircle(
+            color = FieldTerminalColors.MatteCharcoal.copy(alpha = cushionAlpha),
+            radius = radius,
+            center = center,
+            style = Stroke(width = coreWidthPx * 2.2f),
+        )
+        drawCircle(
+            color = accent.copy(alpha = bloomAlpha),
+            radius = radius,
+            center = center,
+            style = Stroke(width = coreWidthPx * 3.2f),
+        )
+        drawCircle(
+            color = accent.copy(alpha = coreAlpha),
+            radius = radius,
+            center = center,
+            style = Stroke(width = coreWidthPx, pathEffect = dashEffect),
+        )
+        return
+    }
+
+    val cap = StrokeCap.Round
+    val join = StrokeJoin.Round
+
+    spot.outlines.forEach { outline ->
+        drawSingleClueOutline(
+            outline = outline,
+            transform = transform,
+            accent = accent,
+            coreAlpha = coreAlpha,
+            bloomAlpha = bloomAlpha,
+            cushionAlpha = cushionAlpha,
+            coreWidthPx = coreWidthPx,
+            dashEffect = dashEffect,
+            shimmerPhase = shimmerPhase,
+            lockSweepProgress = lockSweepProgress,
+            cap = cap,
+            join = join,
+            scratchPath = scratchPath,
+            shimmerSegmentPath = shimmerSegmentPath,
+            pathMeasure = pathMeasure,
+        )
+    }
+}
+
+private fun DrawScope.drawSingleClueOutline(
+    outline: ClueOutline,
+    transform: ViewportTransform,
+    accent: Color,
+    coreAlpha: Float,
+    bloomAlpha: Float,
+    cushionAlpha: Float,
+    coreWidthPx: Float,
+    dashEffect: PathEffect?,
+    shimmerPhase: Float?,
+    lockSweepProgress: Float,
+    cap: StrokeCap,
+    join: StrokeJoin,
+    scratchPath: Path,
+    shimmerSegmentPath: Path,
+    pathMeasure: PathMeasure,
+) {
+    buildOutlinePath(outline = outline, transform = transform, outPath = scratchPath)
+
+    // 1. Subtle dark ink contrast cushion
+    if (cushionAlpha > 0.01f) {
+        drawPath(
+            path = scratchPath,
+            color = FieldTerminalColors.MatteCharcoal.copy(alpha = cushionAlpha.coerceIn(0f, 1f)),
+            style = Stroke(width = coreWidthPx * 2.2f, cap = cap, join = join),
+        )
+    }
+
+    // 2. Two-tier soft phosphor outer bloom
+    if (bloomAlpha > 0.01f) {
+        drawPath(
+            path = scratchPath,
+            color = accent.copy(alpha = (bloomAlpha * 0.72f).coerceIn(0f, 1f)),
+            style = Stroke(width = coreWidthPx * 3.6f, cap = cap, join = join),
+        )
+        drawPath(
+            path = scratchPath,
+            color = accent.copy(alpha = (bloomAlpha * 1.45f).coerceIn(0f, 1f)),
+            style = Stroke(width = coreWidthPx * 1.9f, cap = cap, join = join),
+        )
+    }
+
+    // 3. Crisp hairline core contour
+    drawPath(
+        path = scratchPath,
+        color = accent.copy(alpha = coreAlpha.coerceIn(0f, 1f)),
+        style = Stroke(
+            width = coreWidthPx,
+            cap = cap,
+            join = join,
+            pathEffect = dashEffect,
+        ),
     )
+
+    // 4. Delicate traveling specular glint along uninspected silhouettes
+    if (shimmerPhase != null && coreAlpha > 0.1f) {
+        pathMeasure.setPath(scratchPath, forceClosed = false)
+        val totalLen = pathMeasure.length
+        if (totalLen > 12f) {
+            val segLen = totalLen * 0.14f
+            val startDist = (shimmerPhase % 1f) * totalLen
+            val endDist = startDist + segLen
+            shimmerSegmentPath.reset()
+            if (endDist <= totalLen) {
+                pathMeasure.getSegment(startDist, endDist, shimmerSegmentPath, startWithMoveTo = true)
+            } else {
+                pathMeasure.getSegment(startDist, totalLen, shimmerSegmentPath, startWithMoveTo = true)
+                if (outline.closed) {
+                    pathMeasure.getSegment(0f, endDist - totalLen, shimmerSegmentPath, startWithMoveTo = true)
+                }
+            }
+            drawPath(
+                path = shimmerSegmentPath,
+                color = FieldTerminalColors.AgedManila.copy(alpha = (0.58f * coreAlpha).coerceIn(0f, 1f)),
+                style = Stroke(width = coreWidthPx * 1.15f, cap = cap, join = join),
+            )
+        }
+    }
+
+    // 5. Brief warm rim highlight sweeping around the contour on selection lock-in
+    if (lockSweepProgress < 0.99f && coreAlpha > 0.1f) {
+        pathMeasure.setPath(scratchPath, forceClosed = false)
+        val totalLen = pathMeasure.length
+        if (totalLen > 12f) {
+            val fadeOut = (1f - lockSweepProgress).coerceIn(0f, 1f)
+            val sweepEnd = (lockSweepProgress * totalLen).coerceAtLeast(1f)
+            val sweepStart = (sweepEnd - totalLen * 0.35f).coerceAtLeast(0f)
+            shimmerSegmentPath.reset()
+            pathMeasure.getSegment(sweepStart, sweepEnd, shimmerSegmentPath, startWithMoveTo = true)
+            drawPath(
+                path = shimmerSegmentPath,
+                color = FieldTerminalColors.AgedManila.copy(alpha = (0.85f * fadeOut * coreAlpha).coerceIn(0f, 1f)),
+                style = Stroke(width = coreWidthPx * 1.35f, cap = cap, join = join),
+            )
+        }
+    }
 }
 
 private enum class HotspotPinState {
-    /** Never opened yet — highest-priority attention cue (amber radar pulse). */
+    /** Never opened yet — highest-priority attention cue (amber breathing contour). */
     UNINSPECTED,
 
     /** Opened / scanned, but still has unextracted words or a pending lab scan (teal). */

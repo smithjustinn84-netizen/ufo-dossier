@@ -56,6 +56,18 @@ class CuratedScenarioEngineTest {
                         assertTrue(mark.x >= 0f && mark.x + mark.width <= 1f, "Mark ${mark.wordId} leaves the image horizontally")
                         assertTrue(mark.y >= 0f && mark.y + mark.height <= 1f, "Mark ${mark.wordId} leaves the image vertically")
                     }
+                    assertTrue(hs.outlines.isNotEmpty(), "Hotspot ${hs.id} has no shaped clue outlines")
+                    hs.outlines.forEachIndexed { outlineIdx, outline ->
+                        val minPts = if (outline.closed) 3 else 2
+                        assertTrue(
+                            outline.points.size >= minPts,
+                            "Outline $outlineIdx on ${hs.id} has too few points (${outline.points.size})",
+                        )
+                        outline.points.forEach { pt ->
+                            assertTrue(pt.x in 0f..1f, "Outline $outlineIdx x=${pt.x} out of bounds on ${hs.id}")
+                            assertTrue(pt.y in 0f..1f, "Outline $outlineIdx y=${pt.y} out of bounds on ${hs.id}")
+                        }
+                    }
                     hs.benchPuzzle?.let { puzzle ->
                         if (puzzle.type == MiniPuzzleType.CIPHER_TUMBLER) {
                             val wheel = (puzzle.rotorCharset.uppercase() + puzzle.cipherCode.uppercase()).toSet()

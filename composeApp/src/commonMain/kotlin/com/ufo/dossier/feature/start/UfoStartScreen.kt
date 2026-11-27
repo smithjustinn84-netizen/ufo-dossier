@@ -711,7 +711,7 @@ private fun FieldProtocolDialog(
                     stepCode = "01",
                     title = "EXPLORE FREEZE-FRAMES",
                     tint = FieldTerminalColors.AmberPhosphor,
-                    body = "Tap reticle pins across 3 incident scenes to zoom in and extract WHO, ACT, and DATA terms into your Word Bank.",
+                    body = "Tap outlined clues across 3 incident scenes to zoom in and extract WHO, ACT, and DATA terms into your Word Bank.",
                 )
                 ProtocolStepRow(
                     stepCode = "02",

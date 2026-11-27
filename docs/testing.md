@@ -1,0 +1,132 @@
+# Testing strategy
+
+UFO Dossier is a Kotlin Multiplatform + Compose app whose game logic is a pure reducer over a
+serializable `CaseState`, persisted as JSON in Room. Most of the risk is in that logic and in
+the save format, so most of the tests sit at the bottom of the pyramid.
+
+```
+          journeys/*.xml        Android CLI agent journeys (manual / agent-run)
+        androidApp androidTest  E2E Compose smoke tests against the real app
+     composeApp androidDeviceTest  Real SQLite: Room DAO + schema migrations
+    androidApp screenshotTest     Layoutlib renders of each screen at several sizes
+   composeApp commonTest (host)    Reducer, repository, ViewModels, puzzles, formatters
+```
+
+## 1. Host tests: `composeApp/src/commonTest`
+
+These are fast and need no device. Run them on every change.
+
+```bash
+./gradlew :composeApp:testAndroidHostTest
+```
+
+| Area | Tests |
+|---|---|
+| Game engine (`CaseReducer`) | `CuratedScenarioEngineTest` (scenario integrity, clean S-rank solves, Wrong/Close/Solved feedback, scan gating) and `CaseReducerTest` (unknown ids, re-inspect/re-scan, extraction filtering, placement and clearing, locked panels, partial submits, S/A/B rank boundaries, closed-case guard) |
+| Lab puzzles | `LabPuzzleLogicTest` |
+| Persistence boundary | `RoomCaseRepositoryTest` (JSON round-trip, unknown keys, corrupt/legacy/old-schema fallback, recency ordering, reset scoping) |
+| DAO fake | `InMemoryCaseDaoContractTest` holds `InMemoryCaseDao` to the same contract as the device `CaseDaoTest` |
+| ViewModels / DI | `ViewModelsTest` (Turbine flows over the real repository + fake DAO), `KoinModulesTest` |
+| Core | preferences, audio router/ambient engine, shaders, clue outline geometry, `RedactedTextFormatterTest` |
+
+### Coverage
+
+Host tests collect JaCoCo coverage through AGP's built-in support (`withHostTest { enableCoverage = true }` in `composeApp/build.gradle.kts`). It covers `commonMain` and `androidMain` classes.
+
+```bash
+./gradlew :composeApp:testAndroidHostTest :composeApp:createAndroidHostTestCoverageReport
+```
+
+The report is at `composeApp/build/reports/coverage/test/index.html`, with XML for tooling at `composeApp/build/reports/coverage/test/report.xml`. No minimum is enforced. Compose UI code shows up as uncovered: it is checked by the screenshot and E2E tests, which aren't counted here.
+
+Conventions:
+- Use fakes, not mocks: `InMemoryCaseDao`, `InMemoryTerminalPreferences`, `FakeSoundEngine`, and a fake `ClockProvider`.
+- Real Room/SQLite does **not** run on the host, because `sqlite-bundled` ships Android `.so` files only. SQL belongs in device tests.
+- When `CaseDao` changes, update `InMemoryCaseDao`, `CaseDaoTest` and `InMemoryCaseDaoContractTest` together.
+
+## 2. Device tests: `composeApp/src/androidDeviceTest`
+
+These run against real SQLite through the bundled driver on an emulator or device.
+
+- `CaseDaoTest`: REPLACE upsert, first-write-wins `case_truth`, newest-first turn history, per-case deletes, Flow emissions.
+- `DossierDatabaseMigrationTest`: `MigrationTestHelper` validates `MIGRATION_1_2` against the exported schemas in `composeApp/schemas/`, and checks that a v1 database opens through the production builder.
+
+**Every schema change** must bump `DATABASE_VERSION`, add a migration, commit the new `schemas/.../N.json`, and add a `migrateXToY` test.
+
+## 3. Screenshot tests: `androidApp/src/screenshotTest`
+
+These use Compose Preview Screenshot Testing as an AGP test suite (`testOptions { screenshotTests.create("screenshotTest") }` in `androidApp/build.gradle.kts`, enabled by the two `android.experimental.*` flags in `gradle.properties`). They render on the host through layoutlib and need no device.
+
+The suite lives in `:androidApp` because the `:composeApp` KMP library DSL has no `screenshotTests`. `ScreenScreenshots.kt` wraps the existing `:composeApp` previews (`UfoStartScreenResumePreview`, `CaseArchivePreview`, `SettingsScreenPreview`, `Incident1994Turn0Preview`) and renders each one with:
+- `@FormFactorPreviews`: Phone 412dp (compact), Foldable 673dp (medium), Phone landscape 892dp, Tablet 1280dp and Desktop 1920dp (expanded).
+- `@FontScalePreview`: 400×500dp at font scale 1.5.
+
+That gives 4 screens × 6 configurations = 24 images. The first run on a machine downloads the layoutlib engine and can take 15–20 minutes. Later runs take about 30 seconds.
+
+Check the screens against the reference images:
+
+```bash
+./gradlew :androidApp:testDebugScreenshotTestDefaultTestSuite
+```
+
+Record or update the reference images after an intended UI change, then review the PNG diff before committing:
+
+```bash
+./gradlew :androidApp:updateDebugScreenshotTestDefaultTestSuite
+```
+
+- **Reference images** are in `androidApp/src/screenshotTestDefaultDebug/reference/` and are committed.
+- **Report**: `androidApp/build/reports/tests/testDebugScreenshotTestDefaultTestSuite/index.html`.
+- **Rendered and diff images** from the last run: `androidApp/build/intermediates/debug/testDebugScreenshotTestDefaultTestSuite/results/` (`rendered/`, `diffs/`).
+
+Rules for screenshot previews:
+- Make previews deterministic. Layoutlib captures a single frame, so anything driven by a `delay` or a one-shot tween may be caught mid-way and fail at random. Use `previewSettled` (start screen) or `LocalInspectionMode` (e.g. the freeze-frame clue-outline reveal) to start in the settled state.
+- Don't put a `.` in a `@Preview` name. The engine treats it as an extension, and the reference files of different tests collide.
+- The suite adds `androidx.compose.animation:animation-core` at the `androidx-compose` version. `ui-tooling` 1.13 needs its tooling classes, and the version that Compose Multiplatform resolves is older. Without it, screens with `animate*AsState` fail to render.
+
+## 4. End-to-end: `androidApp/src/androidTest`
+
+`AppNavigationE2ETest` drives the real app (Koin graph, Room, DataStore): title → archive, title → settings → back, and archive → case → terminal → back. Its assertions hold whatever progress the device already has.
+
+The app runs endless animations, so Compose never goes idle on its own. These tests turn off `mainClock.autoAdvance` and step the clock by hand in `waitUntil`. Follow the same pattern in any new UI test.
+
+## Running device and E2E tests
+
+> **Warning:** `connected*` Gradle tasks **uninstall the app afterwards, which wipes saved progress** on that device. On a device whose data you care about, install the APKs and use `am instrument` instead.
+
+These two commands run everything on the device and wipe the app's data afterwards:
+
+```bash
+ANDROID_SERIAL=emulator-5554 ./gradlew :composeApp:connectedAndroidDeviceTest
+```
+
+```bash
+ANDROID_SERIAL=emulator-5554 ./gradlew :androidApp:connectedDebugAndroidTest
+```
+
+To keep the app's data, install the APKs and run the instrumentation directly:
+
+```bash
+ANDROID_SERIAL=emulator-5554 ./gradlew :composeApp:installAndroidDeviceTest :androidApp:installDebug :androidApp:installDebugAndroidTest
+```
+
+```bash
+adb -s emulator-5554 shell am instrument -w com.ufo.dossier.shared.test/androidx.test.runner.AndroidJUnitRunner
+```
+
+```bash
+adb -s emulator-5554 shell am instrument -w com.ufo.dossier.app.test/androidx.test.runner.AndroidJUnitRunner
+```
+
+## 5. Agent journeys: `journeys/`
+
+Journeys are plain-language XML user journeys, run by an agent with the Android CLI (`android layout`, `android screen capture`, `adb shell input`) as described by the `android-cli` skill. Reports go to `journeys/reports/`.
+
+- `collect_word_to_bank.xml`: the core loop (archive → case → collect a word → word bank). Placing words into blanks is not covered yet.
+- `settings_round_trip.xml`: open settings, toggle CRT shaders off and back on, then return.
+
+## Known gaps / next steps
+
+- Screenshot tests cover four screens in one state each. Not yet covered: dialogs (case intro, case closed, field manual, lab puzzles), the splash screen, the terminal's deduce mode, and the nine-size height grid (400/500/1000dp) from the testing-setup skill.
+- No Compose UI behaviour tests for individual screens or lab puzzle dialogs. No state-restoration or window-size (`DeviceConfigurationOverride`) tests.
+- Coverage covers host tests only, with no threshold. Device and E2E tests aren't measured.

@@ -79,7 +79,8 @@ class CaseReducer {
                 "INSPECTING [${hotspot.label}]: Tap highlighted terms below to collect them into your Word Bank."
         }
         val next = current.copy(
-            turnNumber = if (alreadyInspected) current.turnNumber else current.turnNumber + 1,
+            // Browsing a declassified case is free: only open investigations spend turns.
+            turnNumber = if (alreadyInspected || current.caseClosed) current.turnNumber else current.turnNumber + 1,
             activeSceneId = scene.id,
             inspectedHotspotIds = nextInspected,
             lastDispatchNote = note,

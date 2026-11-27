@@ -77,16 +77,9 @@ class RoomCaseRepository(
     override suspend fun getOrInitializeCase(scenario: CaseScenario): CaseState = runOffMain {
         val existing = caseDao.getCaseState(scenario.id)
         if (existing != null) {
-            val decoded = existing.decodeOrFallback(scenario)
-            if (decoded.schemaVersion >= CaseState.CURRENT_SCHEMA_VERSION &&
-                decoded.activeSceneId.isNotBlank()
-            ) {
-                return@runOffMain decoded
-            }
-            TerminalLogger.w(
-                "Reinitializing case '${scenario.id}' after fallback decode " +
-                    "(schemaVersion=${decoded.schemaVersion}, activeSceneId='${decoded.activeSceneId}')",
-            )
+            existing.decodeUsableOrNull(scenario)?.let { return@runOffMain it }
+            // Overwrite the corrupt/legacy row now so later reads don't keep re-hitting the fallback.
+            TerminalLogger.w("Reinitializing case '${scenario.id}' over an unusable save")
         }
         val initial = scenario.initialState()
         saveCaseStateInternal(initial)
@@ -162,6 +155,10 @@ class RoomCaseRepository(
         if (workDispatcher != null) flowOn(workDispatcher) else this
 
     private fun CaseStateEntity.decodeOrFallback(scenario: CaseScenario): CaseState =
+        decodeUsableOrNull(scenario) ?: scenario.initialState()
+
+    /** The saved state, or null when it is corrupt or from an incompatible schema. */
+    private fun CaseStateEntity.decodeUsableOrNull(scenario: CaseScenario): CaseState? =
         runCatching {
             val decoded = json.decodeFromString(CaseState.serializer(), stateJson)
             if (decoded.schemaVersion < CaseState.CURRENT_SCHEMA_VERSION ||
@@ -172,7 +169,7 @@ class RoomCaseRepository(
                         "(schemaVersion=${decoded.schemaVersion}, activeSceneId='${decoded.activeSceneId}'); " +
                         "falling back to initial state",
                 )
-                scenario.initialState()
+                null
             } else {
                 decoded
             }
@@ -181,6 +178,6 @@ class RoomCaseRepository(
                 "Failed to decode persisted case '${scenario.id}'; falling back to initial state",
                 error,
             )
-            scenario.initialState()
+            null
         }
 }

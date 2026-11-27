@@ -40,6 +40,23 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
 
+    testOptions {
+        // Compose Preview Screenshot Testing (src/screenshotTest). The screens live in the
+        // :composeApp KMP library, whose DSL has no screenshotTests, so the suite renders them here.
+        screenshotTests.create("screenshotTest") {
+            engineVersion = libs.versions.screenshot.get()
+            targetVariants.add("debug")
+
+            dependencies {
+                implementation(libs.androidx.compose.ui.tooling)
+                implementation(libs.screenshot.validation.api)
+                // ui-tooling 1.13 looks up animation-core 1.13 tooling classes; the CMP-resolved
+                // animation-core is older, which crashes preview rendering of animated screens.
+                implementation(libs.androidx.compose.animation.core)
+            }
+        }
+    }
+
     packaging {
         resources {
             excludes += "/META-INF/{AL2.0,LGPL2.1}"

@@ -253,12 +253,9 @@ class CaseReducerTest {
         assertTrue(moved.newState.caseClosed)
     }
 
-    /**
-     * Characterization: browsing a closed case is allowed, but inspecting a hotspot the player
-     * never opened before still advances the turn counter. Recorded here so a change is deliberate.
-     */
+    /** Browsing a declassified case, even clues never opened before, must not spend turns. */
     @Test
-    fun inspectingANewHotspotOnAClosedCaseStillAdvancesTheTurn() {
+    fun inspectingANewHotspotOnAClosedCaseDoesNotAdvanceTheTurn() {
         // Close the case without ever inspecting hs_h18_convoy_visual (it has no words).
         var state = scenario.initialState()
         scenario.allHotspots.filter { it.extractableWordIds.isNotEmpty() }.forEach { hs ->
@@ -272,8 +269,9 @@ class CaseReducerTest {
         assertFalse("hs_h18_convoy_visual" in state.inspectedHotspotIds)
 
         val result = reduce(state, CaseEvent.HotspotInspected("hs_h18_convoy_visual"))
-        assertEquals(state.turnNumber + 1, result.newState.turnNumber)
+        assertEquals(state.turnNumber, result.newState.turnNumber)
         assertTrue(result.newState.caseClosed)
+        assertTrue("hs_h18_convoy_visual" in result.newState.inspectedHotspotIds, "Still marked as read")
     }
 
     // ---- Helpers ----

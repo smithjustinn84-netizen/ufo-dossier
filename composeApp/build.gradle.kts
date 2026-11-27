@@ -26,6 +26,8 @@ kotlin {
 
         withHostTest {
             isIncludeAndroidResources = false
+            // JaCoCo coverage for host tests (see docs/testing.md for the report task and path).
+            enableCoverage = true
         }
 
         // Instrumented tests (real SQLite + Room migrations) run on an emulator/device.

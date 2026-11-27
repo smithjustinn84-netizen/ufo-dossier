@@ -1,0 +1,20 @@
+<journey name="Collect a clue word into the word bank">
+<description>
+Core detective loop on a fresh Hangar 18 case: open the case, read the briefing, collect a
+highlighted word from a freeze-frame clue, and confirm it reaches the Deduce word bank.
+Start from a fresh install (or after "RESET ALL CASE PROGRESS" in settings).
+</description>
+<actions>
+<action>Launch the app and wait for the title screen showing "UFO DOSSIER"</action>
+<action>Tap "CASE ARCHIVE"</action>
+<action>Verify that the archive lists "INCIDENT 1994: HANGAR 18", "INCIDENT 1980: RENDLESHAM CORRIDOR" and "INCIDENT 1991: HIGH PLAINS MESA"</action>
+<action>Tap the "INCIDENT 1994: HANGAR 18" case card</action>
+<action>If a briefing with "BEGIN INVESTIGATION" is shown, tap "BEGIN INVESTIGATION"</action>
+<action>Verify that the field terminal is shown with "EXPLORE", "DEDUCE" and "NOTES" tabs at the bottom</action>
+<action>Tap the "HOVERING CRAFT" clue chip</action>
+<action>Tap the "+ OBLATE CRAFT" word button</action>
+<action>Verify that the "DEDUCE" tab shows a word count of at least 1 (for example "W 1/20")</action>
+<action>Tap the "DEDUCE" tab</action>
+<action>Verify that "OBLATE CRAFT" is available as a word bank token</action>
+</actions>
+</journey>

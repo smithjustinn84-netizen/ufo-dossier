@@ -8,6 +8,7 @@ import androidx.sqlite.execSQL
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import kotlinx.coroutines.test.runTest
+import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -31,6 +32,12 @@ class DossierDatabaseMigrationTest {
         driver = BundledSQLiteDriver(),
         databaseClass = DossierDatabase::class,
     )
+
+    /** Each test builds its own v1 file; never reuse one another test already upgraded. */
+    @Before
+    fun deleteLeftoverDatabase() {
+        instrumentation.targetContext.deleteDatabase(TEST_DB)
+    }
 
     @Test
     fun migrate1To2KeepsProgressAndAddsCaseTruth() = runTest {

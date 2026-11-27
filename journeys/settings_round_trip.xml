@@ -1,0 +1,17 @@
+<journey name="Settings open, toggle and return">
+<description>
+The terminal settings screen opens from the title screen, a preference toggles, and back
+returns to the title. Leaves the toggle as it found it.
+</description>
+<actions>
+<action>Launch the app and wait for the title screen showing "UFO DOSSIER"</action>
+<action>Tap the "Open Terminal Settings" button</action>
+<action>Verify that "SYSTEM CONFIG" and "MASTER AUDIO &amp; SFX" are shown</action>
+<action>Tap the toggle next to "CRT SCANLINES &amp; SHADERS"</action>
+<action>Verify that the "CRT SCANLINES &amp; SHADERS" toggle now reads "OFF"</action>
+<action>Tap the toggle next to "CRT SCANLINES &amp; SHADERS"</action>
+<action>Verify that the "CRT SCANLINES &amp; SHADERS" toggle now reads "ON"</action>
+<action>Tap the "Back" button</action>
+<action>Verify that the title screen showing "UFO DOSSIER" and "CASE ARCHIVE" is displayed</action>
+</actions>
+</journey>

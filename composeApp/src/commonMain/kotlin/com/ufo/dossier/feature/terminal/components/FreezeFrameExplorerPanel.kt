@@ -92,6 +92,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -247,8 +248,11 @@ internal fun FreezeFrameExplorerPanel(
 
         val defaultHints = LocalClueOutlinesDefault.current
         var showHints by rememberSaveable(defaultHints) { mutableStateOf(defaultHints) }
-        var sceneRevealed by remember(activeScene.id) { mutableStateOf(false) }
+        // Previews and screenshot tests start fully revealed, so the rendered frame is deterministic.
+        val isInspectionMode = LocalInspectionMode.current
+        var sceneRevealed by remember(activeScene.id) { mutableStateOf(isInspectionMode) }
         LaunchedEffect(activeScene.id) {
+            if (isInspectionMode) return@LaunchedEffect
             sceneRevealed = false
             delay(220L)
             sceneRevealed = true

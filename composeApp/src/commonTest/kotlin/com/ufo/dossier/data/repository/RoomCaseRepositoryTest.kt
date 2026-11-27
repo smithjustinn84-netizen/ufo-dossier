@@ -86,7 +86,7 @@ class RoomCaseRepositoryTest {
     }
 
     @Test
-    fun unusableSavesFallBackToAFreshCase() = runTest {
+    fun unusableSavesFallBackToAFreshCaseAndAreRewritten() = runTest {
         val unusable = mapOf(
             "corrupt json" to "{not json",
             "legacy save without schemaVersion" to """{"caseId":"${hangar.id}","turnNumber":12,"activeSceneId":"scene_h18_tarmac"}""",
@@ -96,16 +96,18 @@ class RoomCaseRepositoryTest {
         unusable.forEach { (label, json) ->
             putRaw(hangar.id, json)
 
+            // Observing is read-only: the bad row is untouched until the case is initialized.
             assertEquals(hangar.initialState(), repository.observeCaseState(hangar).first(), label)
-            assertEquals(hangar.initialState(), repository.getOrInitializeCase(hangar), label)
-
-            // Characterization: decodeOrFallback already substitutes initialState(), so the
-            // re-save branch in getOrInitializeCase never fires and the bad row stays on disk
-            // until the player's next action saves over it.
             assertEquals(json, dao.getCaseState(hangar.id)!!.stateJson, label)
 
-            repository.saveCaseState(hangar.initialState().copy(turnNumber = 1))
-            assertEquals(1, repository.getOrInitializeCase(hangar).turnNumber, label)
+            assertEquals(hangar.initialState(), repository.getOrInitializeCase(hangar), label)
+
+            val rewritten = dao.getCaseState(hangar.id)!!
+            assertEquals(
+                hangar.initialState(),
+                Json { ignoreUnknownKeys = true }.decodeFromString(CaseState.serializer(), rewritten.stateJson),
+                "$label: unusable save must be overwritten with the fresh state",
+            )
         }
     }
 

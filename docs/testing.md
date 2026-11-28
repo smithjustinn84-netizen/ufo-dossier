@@ -27,6 +27,7 @@ These are fast and need no device. Run them on every change.
 | Persistence boundary | `RoomCaseRepositoryTest` (JSON round-trip, unknown keys, corrupt/legacy/old-schema fallback, recency ordering, reset scoping) |
 | DAO fake | `InMemoryCaseDaoContractTest` (`:core:testing`) holds `InMemoryCaseDao` to the same contract as the device `CaseDaoTest` |
 | ViewModels / DI | one `*ViewModelTest` per feature module (Turbine flows over the real repository + fake DAO), `CrossFeatureViewModelsTest` and `KoinModulesTest` in `:composeApp` |
+| Terminal gestures | `DeductionSlotCursorTest`, `WordDragControllerTest`, `SceneZoomStateTest` (cursor/UNDO, drop targeting, pinch maths and loupe framing); UI-level versions in `jvmTest` (below) |
 | Core | preferences + audio router/ambient engine (`:core:audio`), shaders, `RedactedTextFormatterTest`, `ScenarioAssetIntegrityTest` (`:core:ui`: every scenario asset key is bundled and every bundled asset is used), clue outline geometry |
 
 ### Coverage
@@ -43,6 +44,27 @@ Conventions:
 - Use fakes, not mocks: `InMemoryCaseDao` and `FakeSoundEngine` (shared from `:core:testing`, added as a `commonTest` dependency), `InMemoryTerminalPreferences`, and a fake `ClockProvider`.
 - Real Room/SQLite does **not** run on the host, because `sqlite-bundled` ships Android `.so` files only. SQL belongs in device tests.
 - When `CaseDao` changes, update `InMemoryCaseDao`, `CaseDaoTest` and `InMemoryCaseDaoContractTest` together.
+
+### Compose interaction tests: `feature/terminal/src/jvmTest`
+
+Gesture behaviour that screenshots can't see runs headless on the desktop JVM with Compose
+Multiplatform's `runDesktopComposeUiTest` (`org.jetbrains.compose.ui:ui-test` + `compose.desktop.currentOs`,
+added to `:feature:terminal`'s `jvmTest` only).
+
+```bash
+./gradlew :feature:terminal:jvmTest
+```
+
+- `DeductionWorkbenchInteractionTest`: tap-to-slot with auto-advance, tap-again-to-clear, long-press
+  drag onto a blank (and a miss), CLEAR/UNDO, category filter, collapsed bank re-opening.
+- `FreezeFrameExplorerInteractionTest`: tap to select a clue, tap again for the loupe, collect a lettered
+  word in the loupe, pinch out / `1×` reset, pinch back to full size, pan without selecting, HUD isolation.
+- The panels' callbacks go through the real `CaseReducer` (`GameHarness` in `InteractionTestSupport.kt`),
+  so assertions read game state. Gesture targets without unique text carry tags from `TerminalTestTags`.
+- Same clock rule as the E2E tests: `mainClock.autoAdvance = false`, then step with `settle()`. A long press
+  needs the clock advanced between `down` and the first move (`longPressDrag` does this).
+- The holders behind these panels (`DeductionSlotCursor`, `WordDragController`, `SceneZoomState`) also have
+  plain unit tests in `commonTest`.
 
 ## 2. Device tests: `data/src/androidDeviceTest`
 
@@ -130,5 +152,5 @@ Journeys are plain-language XML user journeys, run by an agent with the Android 
 ## Known gaps / next steps
 
 - Screen-level screenshot tests cover four screens at every form factor; component and state tests (`ComponentScreenshots.kt`) run at one size each. Not yet covered: the Hangar 18 intro, case-closed ceremony and field manual dialogs (their previews are private), the splash screen, and the nine-size height grid (400/500/1000dp) from the testing-setup skill.
-- No Compose UI behaviour tests for individual screens or lab puzzle dialogs. No state-restoration or window-size (`DeviceConfigurationOverride`) tests.
+- Compose UI behaviour tests cover only the DEDUCE and EXPLORE panels; none yet for other screens or the lab puzzle dialogs. No state-restoration or window-size (`DeviceConfigurationOverride`) tests.
 - Coverage covers host tests only, with no threshold. Device and E2E tests aren't measured.

@@ -6,8 +6,8 @@ description: Check a finished change in the UFO Dossier repo before calling it d
 # Verify a change
 
 1. See what changed: `jj diff --stat` (the repo is jj-colocated, so `git status` can look clean).
-2. Run host tests and lint together:
-   `./gradlew testAndroidHostTest lintAll`
+2. Run host tests, the desktop-JVM Compose interaction tests and lint together:
+   `./gradlew testAndroidHostTest jvmTest lintAll`
    If detekt fails only on formatting, run `./gradlew detekt -PdetektAutoCorrect=true` and rerun.
 3. If any UI file changed (`feature/**`, `core/ui/**`, `core/designsystem/**`), render the previews
    in the changed files as `docs/previews.md` describes, then open the PNGs and look at them.

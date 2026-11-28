@@ -1,5 +1,6 @@
 package com.ufo.dossier.feature.terminal.components
 
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
@@ -39,6 +40,7 @@ class DeductionWorkbenchInteractionTest {
     ) = runDesktopComposeUiTest(width = WIDTH, height = HEIGHT) {
         mainClock.autoAdvance = false
         val game = GameHarness(scenario, initial)
+        val activePanelId = mutableStateOf(panel.id)
         setContent {
             FieldTerminalTheme {
                 DeductionWorkbenchPanel(
@@ -52,8 +54,8 @@ class DeductionWorkbenchInteractionTest {
                     onOpenNotes = {},
                     onResetCase = {},
                     onBackToArchive = {},
-                    activePanelId = panel.id,
-                    onSelectPanel = {},
+                    activePanelId = activePanelId.value,
+                    onSelectPanel = { activePanelId.value = it },
                 )
             }
         }
@@ -162,6 +164,22 @@ class DeductionWorkbenchInteractionTest {
 
         assertTrue(game.state.placedWords.isEmpty())
         onNodeWithTag(TerminalTestTags.DRAG_GHOST).assertDoesNotExist()
+    }
+
+    @Test
+    fun dragStillDropsAfterSwitchingPanels() = workbench { game ->
+        val second = scenario.panels[1]
+        val word = words(game)[0]
+        onNodeWithText(second.kind.tabLabel, substring = true).performClick()
+        settle()
+        assertCursorOn(second.blanks[0].id)
+
+        longPressDrag(
+            onNodeWithTag(TerminalTestTags.wordChip(word.id)),
+            rootCenterOf(TerminalTestTags.slot(second.blanks[1].id)),
+        )
+
+        assertEquals(word.id, game.state.placedWords[second.blanks[1].id])
     }
 
     @Test

@@ -18,6 +18,7 @@ These are fast and need no device. Run them on every change.
 
 ```bash
 ./gradlew testAndroidHostTest            # every module; or e.g. :domain:testAndroidHostTest
+./gradlew jvmTest                        # the same commonTest on the JVM, plus the Compose interaction suites
 ```
 
 | Area | Tests |

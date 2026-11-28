@@ -113,14 +113,14 @@ To keep state readable at a glance, status colors and Word Bank category colors 
 
 ## 5. Curated 4-Case Anthology
 
-All 34 registered visual assets in `DossierAssetRegistry` are actively used across the 4 curated cases (enforced by automated tests).
+All 41 registered visual assets in `DossierAssetRegistry` are actively used across the 4 curated cases (enforced by automated tests).
 
 | Case | Code | Date & Location | Scenes (3) | Hotspots | Lab Scans | Word Pool | Blanks |
 | :--- | :--- | :--- | :--- | :---: | :---: | :---: | :---: |
 | **01. Incident 1994: Hangar 18** | `94-H18` | 1994-07-19 · Nevada Test Range | Arroyo Seco Crash Ring · Hangar 18 Tarmac · Sub-Level 3 Command Bunker | 13 | 5 | 20 | 17 |
 | **02. Incident 1980: Rendlesham Corridor** | `80-RC2` | 1980-12-27 · Suffolk Pine Corridor, UK | RAF Woodbridge Forest Clearing · East Gate Whitehall Checkpoint · Bentwaters Nuclear Radar Bunker | 8 | 4 | 16 | 15 |
 | **03. Incident 1991: High Plains Mesa** | `91-DM4` | 1991-10-14 · Archuleta Mesa, NM | Boone Ranch North Pasture · Chama Motel Press War Room · Sandia Annex Hangar 9 | 10 | 5 | 16 | 15 |
-| **04. Incident 1967: Point Pleasant** | `67-PP4` | 1967-12-15 · Mason County TNT Area, WV | TNT Area North Clearing · Ohio Valley Telemetry Bunker · Point Pleasant Investigator's War Room | 11 | 5 | 19 | 17 |
+| **04. Incident 1967: Point Pleasant** | `67-PP4` | 1967-12-15 · Mason County TNT Area, WV | TNT Area Munitions Igloo 4 · Silver Bridge North Tower · Point Pleasant Register Newsroom | 10 | 5 | 19 | 17 |
 
 ### Case Briefs
 1. **Case 01 — *Incident 1994: Hangar 18* (`94-H18`):** At 02:11Z an unidentified craft dropped beside Groom Lake and the perimeter was sealed by dawn. Inspect the Arroyo Seco crash ring, Hangar 18 tarmac, and Sub-Level 3 bunker to test the official cover story against soil, radar, and encrypted disk evidence.

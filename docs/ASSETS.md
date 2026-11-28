@@ -7,9 +7,9 @@ This document tracks all bundled visual, audio, launcher, and UI assets in *UFO 
 ## 1. Currently Bundled Assets
 
 ### 1.1 Visual Assets (`core/ui/src/commonMain/composeResources/drawable/`)
-34 WebP illustrations are registered in [`DossierAssetRegistry.kt`](../core/ui/src/commonMain/kotlin/com/ufo/dossier/core/assets/DossierAssetRegistry.kt) and validated by [`ScenarioAssetIntegrityTest.kt`](../core/ui/src/commonTest/kotlin/com/ufo/dossier/core/assets/ScenarioAssetIntegrityTest.kt) (which asserts that every registered asset is used across the curated 4-case anthology):
+41 WebP illustrations are registered in [`DossierAssetRegistry.kt`](../core/ui/src/commonMain/kotlin/com/ufo/dossier/core/assets/DossierAssetRegistry.kt) and validated by [`ScenarioAssetIntegrityTest.kt`](../core/ui/src/commonTest/kotlin/com/ufo/dossier/core/assets/ScenarioAssetIntegrityTest.kt) (which asserts that every registered asset is used across the curated 4-case anthology):
 
-* **Staged Freeze-Frame Tableaux (9 WebP — Cases 01–03):**
+* **Staged Freeze-Frame Tableaux (12 WebP — all 12 scenes across Cases 01–04):**
   * `scene_arroyo_freeze_frame.webp` *(Case 01 Scene 1 — Arroyo Seco Crash Ring)*
   * `scene_h18_tarmac_freeze.webp` *(Case 01 Scene 2 — Hangar 18 Tarmac; includes `SceneWordMark`s)*
   * `scene_h18_bunker_freeze.webp` *(Case 01 Scene 3 — Sub-Level 3 Command Bunker; includes `SceneWordMark`s)*
@@ -19,14 +19,19 @@ This document tracks all bundled visual, audio, launcher, and UI assets in *UFO 
   * `scene_dm_pasture_freeze.webp` *(Case 03 Scene 1 — Boone Ranch North Pasture; includes `SceneWordMark`s)*
   * `scene_dm_motel_freeze.webp` *(Case 03 Scene 2 — Chama Motel Press War Room; includes `SceneWordMark`s)*
   * `scene_dm_hangar9_freeze.webp` *(Case 03 Scene 3 — Sandia Annex Hangar 9; includes `SceneWordMark`s)*
-* **Archive Covers & Case 04 Establishing Tableaux (5 registered WebP):**
+  * `scene_pp_tnt_freeze.webp` *(Case 04 Scene 1 — TNT Area Munitions Igloo 4; includes `SceneWordMark`s)*
+  * `scene_pp_bridge_freeze.webp` *(Case 04 Scene 2 — Silver Bridge North Tower; includes `SceneWordMark`s)*
+  * `scene_pp_newsroom_freeze.webp` *(Case 04 Scene 3 — Point Pleasant Register Newsroom; includes `SceneWordMark`s)*
+* **Archive Cover Scenes (4 registered WebP + 2 unreferenced legacy plates):**
   * `scene_crash_perimeter.webp` *(Case 03 archive cover)*
   * `scene_desert_hangar.webp` *(Case 01 archive cover)*
-  * `scene_forest_clearing.webp` *(Case 02 archive cover & Case 04 Scene 1 — TNT Area North Clearing)*
-  * `scene_motel_war_room.webp` *(Case 04 archive cover & Case 04 Scene 3 — Point Pleasant Investigator's War Room)*
-  * `scene_radar_bunker.webp` *(Case 04 Scene 2 — Ohio Valley Telemetry Bunker)*
-* **Witness & Operative Portraits (10 WebP):**
+  * `scene_forest_clearing.webp` *(Case 02 archive cover)*
+  * `scene_point_pleasant_cover.webp` *(Case 04 archive cover)*
+  * `scene_motel_war_room.webp` *(present in `drawable/`, superseded by staged freeze-frames)*
+  * `scene_radar_bunker.webp` *(present in `drawable/`, superseded by staged freeze-frames)*
+* **Witness & Operative Portraits (11 WebP):**
   * `portrait_aerospace_engineer.webp`
+  * `portrait_bridge_inspector.webp`
   * `portrait_fighter_pilot.webp`
   * `portrait_local_journalist.webp`
   * `portrait_man_in_black.webp`
@@ -36,7 +41,8 @@ This document tracks all bundled visual, audio, launcher, and UI assets in *UFO 
   * `portrait_rancher.webp`
   * `portrait_sheriff.webp`
   * `portrait_whistleblower.webp`
-* **Forensic Evidence Artifacts (10 WebP):**
+* **Forensic Evidence Artifacts (14 WebP):**
+  * `artifact_bridge_seismograph.webp`
   * `artifact_burn_ring_soil.webp`
   * `artifact_cattle_tag.webp`
   * `artifact_encrypted_floppy.webp`
@@ -45,8 +51,11 @@ This document tracks all bundled visual, audio, launcher, and UI assets in *UFO 
   * `artifact_gun_camera_still.webp`
   * `artifact_implant_xray.webp`
   * `artifact_metamaterial_shard.webp`
+  * `artifact_phosphor_scales.webp`
   * `artifact_radar_tape.webp`
   * `artifact_redacted_memo.webp`
+  * `artifact_river_radar.webp`
+  * `artifact_silverwing_cipher.webp`
 
 ### 1.2 Audio Assets (`core/audio/src/androidMain/res/raw/`)
 12 procedurally synthesized 16-bit PCM, 44.1 kHz stereo `.wav` files normalized to -3 dBFS via [`scripts/synthesize_sfx.py`](../scripts/synthesize_sfx.py) and wired through [`TerminalAudioRouter.kt`](../core/audio/src/commonMain/kotlin/com/ufo/dossier/core/audio/TerminalAudioRouter.kt) and [`AndroidSoundPoolEngine.kt`](../core/audio/src/androidMain/kotlin/com/ufo/dossier/core/audio/AndroidSoundPoolEngine.kt):
@@ -83,16 +92,12 @@ This document tracks all bundled visual, audio, launcher, and UI assets in *UFO 
 | **Staged Freeze-Frames for Case 03 Scenes 2 & 3** | Case 03 Scene 2 (`scene_motel_war_room`) and Scene 3 (`scene_desert_hangar`) currently use establishing art without in-scene `SceneWordMark` lettering. | Illustrate staged 16:9 freeze-frames with legible in-scene props, convert to `.webp`, register in `DossierAssetRegistry.kt`, and add `SceneWordMark` coordinates in `HighPlainsMesaScenario.kt`. | `core/ui/src/commonMain/composeResources/drawable/` |
 | **Custom Monospace / Typewriter Font** | [`FieldTerminalTypography.kt`](../core/designsystem/src/commonMain/kotlin/com/ufo/dossier/core/designsystem/theme/FieldTerminalTypography.kt) uses system `FontFamily.Monospace`. | Add a permissively licensed `.ttf` (e.g., *IBM Plex Mono* or *JetBrains Mono* for CRT telemetry, *Special Elite* for dossier stamps) and load via `Font(Res.font.*)`. | `core/ui/src/commonMain/composeResources/font/` |
 | **Per-Case Score Variations** | All 3 cases share `mus_investigation.ogg`. | Add a `compose_*` function to [`scripts/synthesize_music.py`](../scripts/synthesize_music.py), a `TerminalAmbientScene` entry, and its `rawRes` mapping in `Media3AmbientAudioEngine.kt`. | `core/audio/src/androidMain/res/raw/` |
-| **Custom Art Upgrade for Case 04 (Point Pleasant)** | Case 04 (*Incident 1967: Point Pleasant*) is currently powered by bundled scenes (`scene_forest_clearing`, `scene_radar_bunker`, `scene_motel_war_room`), portraits, and artifacts. | Generate matching vintage ink-and-manila `.webp` art using the prompts below (`1376x768` freeze-frames with diegetic lettering, `1024x576` cover, `512x512` portraits/artifacts), register in `DossierAssetRegistry.kt`, re-measure `ClueOutline` / `SceneWordMark` bounds in `PointPleasantScenario.kt`, and run `CuratedScenarioEngineTest` and `ScenarioAssetIntegrityTest`. | `core/ui/src/commonMain/composeResources/drawable/` |
+| **Optional Remaining Case 04 Portraits & Artifacts** | Case 04's 3 freeze-frame scenes, archive cover, Maeve Thornton portrait, and 4 forensic artifacts are custom-generated; Calloway (`portrait_sheriff`), Cole (`portrait_man_in_black`), Eyebar X-ray (`artifact_implant_xray`), and seizure folder (`artifact_redacted_memo`) reuse existing matching plates. | Generate the 4 optional `512x512` plates below (`portrait_deputy_calloway`, `portrait_federal_agent`, `artifact_eyebar_fracture`, `artifact_suppression_order`), register in `DossierAssetRegistry.kt`, wire in `PointPleasantScenario.kt`, and run `ScenarioAssetIntegrityTest`. | `core/ui/src/commonMain/composeResources/drawable/` |
 
-### 2.1 Case 04 (*Incident 1967: Point Pleasant*) Custom Art Prompts
+### 2.1 Optional Remaining Case 04 Art Prompts
 
-**Shared Style Anchor (apply to all prompts):**
-> Vintage noir ink-and-wash graphic novel illustration printed on aged warm manila/parchment paper, framed by a clean thin black ink rectangular border with a narrow aged cream paper margin around all four sides. Bold black ink contours, fine crosshatching, stippling, muted charcoal, warm dark olive, and sepia wash palette with only tiny restrained muted crimson accents. No speech bubbles, no UI chrome, no watermarks.
+**Shared Style Anchor:**
+> Vintage noir ink-and-wash graphic novel illustration printed on aged warm manila/parchment paper, framed by a clean thin black ink square border with a narrow aged cream paper margin around all four sides. Bold black ink contours, fine crosshatching, stippling, muted charcoal, warm dark olive, and sepia wash palette. No text, no watermarks.
 
-* **Archive Cover (`scene_point_pleasant_cover.webp`, 1024×576):** Nocturnal wide shot of the 1967 Silver Bridge steel eyebar suspension bridge spanning the fog-shrouded Ohio River in West Virginia; dark pines and a domed concrete WWII munitions igloo on the far bank; a towering 7-foot winged humanoid silhouette (Mothman) with two tiny faintly glowing crimson eyes perched high atop the central bridge tower.
-* **Scene 1 Freeze-Frame (`scene_pp_tnt_freeze.webp`, 1376×768):** Left foreground: Deputy Ray Calloway by his cruiser door with crisp uniform badge `CALLOWAY` and dash clock `22:40Z`. Upper center-right: concrete WWII munitions dome stenciled `TNT IGLOO 4` with the 7-foot winged crimson-eyed figure perched above. Lower center: open rusted bunker blast vent dusted with iridescent scales beside an evidence swab. Lower right: vintage 1960s portable valley radar unit on a concrete post.
-* **Scene 2 Freeze-Frame (`scene_pp_bridge_freeze.webp`, 1376×768):** Left foreground: bridge engineer Maeve Thornton in a safety hard hat stenciled `THORNTON` on a riveted steel suspension catwalk. Center: steel bridge truss disappearing into fog with a brass drum seismograph clamped to the railing showing a violent frequency spike. Right side: riveted gusset plate stenciled `EYEBAR 330` beside an open inspection case holding a backlit steel eyebar X-ray radiograph.
-* **Scene 3 Freeze-Frame (`scene_pp_newsroom_freeze.webp`, 1376×768):** Left side: Agent Arthur Cole in a dark trench coat and fedora with lapel ID `AGENT COLE` standing before a corkboard pinning a bold wildlife bulletin reading `SANDHILL CRANE`. Center foreground: open black briefcase stuffed with sketches and a crimson-stamped slip reading `CONFISCATED`. Right side: heavy olive-steel federal cipher courier case with four brass rotor wheels beside a teletype machine.
-* **Portraits (`512x512`):** `portrait_deputy_calloway.webp` (weathered 1960s WV deputy in campaign hat), `portrait_bridge_inspector.webp` (1960s female structural engineer in hard hat & wool coat), `portrait_federal_agent.webp` (gaunt impassive 1960s Man in Black in fedora and narrow glasses).
-* **Forensic Artifacts (`512x512`):** `artifact_phosphor_scales.webp` (steel lab tray, glass slide dusted with iridescent chitin scales & tweezers), `artifact_river_radar.webp` (polar radar plotting acetate over Ohio River chart), `artifact_bridge_seismograph.webp` (gridded seismograph drum strip showing 19 Hz spike), `artifact_eyebar_fracture.webp` (backlit industrial X-ray of hairline fracture inside steel eyebar pin joint), `artifact_silverwing_cipher.webp` (olive-steel federal courier box with four brass rotor dials).
+* **Portraits (`512x512`):** `portrait_deputy_calloway.webp` (weathered 1960s WV deputy in campaign hat), `portrait_federal_agent.webp` (gaunt impassive 1960s Man in Black in fedora and narrow glasses).
+* **Forensic Artifacts (`512x512`):** `artifact_eyebar_fracture.webp` (backlit industrial X-ray of hairline fracture inside steel eyebar pin joint), `artifact_suppression_order.webp` (open leather folder with crumpled winged-entity witness sketch clipped beneath a heavily redacted seizure order).

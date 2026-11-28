@@ -229,9 +229,14 @@ class CuratedScenarioEngineTest {
     fun pointPleasantCryptidScenarioHasDistinctSceneAssetsAndScanGating() {
         val scenario = catalog.byId(CaseIds.POINT_PLEASANT)
         assertEquals("67-PP4", scenario.caseCode)
+        assertEquals("scene_point_pleasant_cover", scenario.initialSceneAssetKey)
         assertEquals(
-            listOf("scene_forest_clearing", "scene_radar_bunker", "scene_motel_war_room"),
+            listOf("scene_pp_tnt_freeze", "scene_pp_bridge_freeze", "scene_pp_newsroom_freeze"),
             scenario.scenes.map { it.sceneAssetKey },
+        )
+        assertTrue(
+            scenario.allHotspots.flatMap { it.wordMarks }.size >= 8,
+            "Expected diegetic SceneWordMarks across Point Pleasant freeze-frame scenes",
         )
 
         var state = scenario.initialState()

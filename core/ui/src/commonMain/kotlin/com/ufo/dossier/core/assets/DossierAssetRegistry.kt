@@ -1,6 +1,7 @@
 package com.ufo.dossier.core.assets
 
 import com.ufo.dossier.resources.Res
+import com.ufo.dossier.resources.artifact_bridge_seismograph
 import com.ufo.dossier.resources.artifact_burn_ring_soil
 import com.ufo.dossier.resources.artifact_cattle_tag
 import com.ufo.dossier.resources.artifact_encrypted_floppy
@@ -9,9 +10,13 @@ import com.ufo.dossier.resources.artifact_geiger_spike
 import com.ufo.dossier.resources.artifact_gun_camera_still
 import com.ufo.dossier.resources.artifact_implant_xray
 import com.ufo.dossier.resources.artifact_metamaterial_shard
+import com.ufo.dossier.resources.artifact_phosphor_scales
 import com.ufo.dossier.resources.artifact_radar_tape
 import com.ufo.dossier.resources.artifact_redacted_memo
+import com.ufo.dossier.resources.artifact_river_radar
+import com.ufo.dossier.resources.artifact_silverwing_cipher
 import com.ufo.dossier.resources.portrait_aerospace_engineer
+import com.ufo.dossier.resources.portrait_bridge_inspector
 import com.ufo.dossier.resources.portrait_fighter_pilot
 import com.ufo.dossier.resources.portrait_local_journalist
 import com.ufo.dossier.resources.portrait_man_in_black
@@ -30,8 +35,10 @@ import com.ufo.dossier.resources.scene_dm_pasture_freeze
 import com.ufo.dossier.resources.scene_forest_clearing
 import com.ufo.dossier.resources.scene_h18_bunker_freeze
 import com.ufo.dossier.resources.scene_h18_tarmac_freeze
-import com.ufo.dossier.resources.scene_motel_war_room
-import com.ufo.dossier.resources.scene_radar_bunker
+import com.ufo.dossier.resources.scene_point_pleasant_cover
+import com.ufo.dossier.resources.scene_pp_bridge_freeze
+import com.ufo.dossier.resources.scene_pp_newsroom_freeze
+import com.ufo.dossier.resources.scene_pp_tnt_freeze
 import com.ufo.dossier.resources.scene_rc_bunker_freeze
 import com.ufo.dossier.resources.scene_rc_east_gate_freeze
 import com.ufo.dossier.resources.scene_rc_forest_freeze
@@ -44,7 +51,7 @@ enum class AssetKind {
 }
 
 /**
- * Exhaustive registry mapping all 34 bundled WebP assets to their Compose Multiplatform
+ * Exhaustive registry mapping all 41 bundled WebP assets to their Compose Multiplatform
  * [DrawableResource] with deterministic fallback resolution.
  */
 enum class DossierAsset(
@@ -53,12 +60,18 @@ enum class DossierAsset(
     val kind: AssetKind,
     val resource: DrawableResource,
 ) {
-    // Portraits (10)
+    // Portraits (11)
     PORTRAIT_AEROSPACE_ENGINEER(
         key = "portrait_aerospace_engineer",
         displayName = "Aerospace Engineer",
         kind = AssetKind.PORTRAIT,
         resource = Res.drawable.portrait_aerospace_engineer,
+    ),
+    PORTRAIT_BRIDGE_INSPECTOR(
+        key = "portrait_bridge_inspector",
+        displayName = "Bridge Inspector",
+        kind = AssetKind.PORTRAIT,
+        resource = Res.drawable.portrait_bridge_inspector,
     ),
     PORTRAIT_FIGHTER_PILOT(
         key = "portrait_fighter_pilot",
@@ -115,7 +128,13 @@ enum class DossierAsset(
         resource = Res.drawable.portrait_whistleblower,
     ),
 
-    // Artifacts (10)
+    // Artifacts (14)
+    ARTIFACT_BRIDGE_SEISMOGRAPH(
+        key = "artifact_bridge_seismograph",
+        displayName = "Silver Bridge Strain Seismograph",
+        kind = AssetKind.ARTIFACT,
+        resource = Res.drawable.artifact_bridge_seismograph,
+    ),
     ARTIFACT_BURN_RING_SOIL(
         key = "artifact_burn_ring_soil",
         displayName = "Vitrified Soil Sample",
@@ -164,6 +183,12 @@ enum class DossierAsset(
         kind = AssetKind.ARTIFACT,
         resource = Res.drawable.artifact_metamaterial_shard,
     ),
+    ARTIFACT_PHOSPHOR_SCALES(
+        key = "artifact_phosphor_scales",
+        displayName = "Bioluminescent Phosphor Scales",
+        kind = AssetKind.ARTIFACT,
+        resource = Res.drawable.artifact_phosphor_scales,
+    ),
     ARTIFACT_RADAR_TAPE(
         key = "artifact_radar_tape",
         displayName = "NORAD 9-Track Radar Reel",
@@ -176,8 +201,20 @@ enum class DossierAsset(
         kind = AssetKind.ARTIFACT,
         resource = Res.drawable.artifact_redacted_memo,
     ),
+    ARTIFACT_RIVER_RADAR(
+        key = "artifact_river_radar",
+        displayName = "Ohio Valley Radar Plot",
+        kind = AssetKind.ARTIFACT,
+        resource = Res.drawable.artifact_river_radar,
+    ),
+    ARTIFACT_SILVERWING_CIPHER(
+        key = "artifact_silverwing_cipher",
+        displayName = "Project Silverwing Cipher Case",
+        kind = AssetKind.ARTIFACT,
+        resource = Res.drawable.artifact_silverwing_cipher,
+    ),
 
-    // Scenes (14)
+    // Scenes (16)
     SCENE_ARROYO_FREEZE_FRAME(
         key = "scene_arroyo_freeze_frame",
         displayName = "Arroyo Seco Freeze-Frame",
@@ -232,17 +269,29 @@ enum class DossierAsset(
         kind = AssetKind.SCENE,
         resource = Res.drawable.scene_h18_tarmac_freeze,
     ),
-    SCENE_MOTEL_WAR_ROOM(
-        key = "scene_motel_war_room",
-        displayName = "Point Pleasant Investigator War Room",
+    SCENE_POINT_PLEASANT_COVER(
+        key = "scene_point_pleasant_cover",
+        displayName = "Silver Bridge & TNT Area",
         kind = AssetKind.SCENE,
-        resource = Res.drawable.scene_motel_war_room,
+        resource = Res.drawable.scene_point_pleasant_cover,
     ),
-    SCENE_RADAR_BUNKER(
-        key = "scene_radar_bunker",
-        displayName = "Ohio Valley Telemetry Bunker",
+    SCENE_PP_BRIDGE_FREEZE(
+        key = "scene_pp_bridge_freeze",
+        displayName = "Silver Bridge North Tower Freeze-Frame",
         kind = AssetKind.SCENE,
-        resource = Res.drawable.scene_radar_bunker,
+        resource = Res.drawable.scene_pp_bridge_freeze,
+    ),
+    SCENE_PP_NEWSROOM_FREEZE(
+        key = "scene_pp_newsroom_freeze",
+        displayName = "Point Pleasant Newsroom Freeze-Frame",
+        kind = AssetKind.SCENE,
+        resource = Res.drawable.scene_pp_newsroom_freeze,
+    ),
+    SCENE_PP_TNT_FREEZE(
+        key = "scene_pp_tnt_freeze",
+        displayName = "TNT Igloo 4 Freeze-Frame",
+        kind = AssetKind.SCENE,
+        resource = Res.drawable.scene_pp_tnt_freeze,
     ),
     SCENE_RC_BUNKER_FREEZE(
         key = "scene_rc_bunker_freeze",

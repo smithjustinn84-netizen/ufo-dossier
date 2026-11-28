@@ -20,6 +20,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
@@ -28,6 +29,7 @@ import com.ufo.dossier.core.designsystem.components.RubberStampBadge
 import com.ufo.dossier.core.designsystem.components.TerminalChip
 import com.ufo.dossier.core.designsystem.components.TerminalStatusLed
 import com.ufo.dossier.core.designsystem.theme.FieldTerminalColors
+import com.ufo.dossier.core.designsystem.theme.FieldTerminalTheme
 
 @Composable
 internal fun PurgeArchiveConfirmDialog(
@@ -129,5 +131,13 @@ internal fun PurgeArchiveConfirmDialog(
                 }
             }
         }
+    }
+}
+
+@Preview(showBackground = true, widthDp = 412, heightDp = 760)
+@Composable
+private fun PurgeArchiveConfirmDialogPreview() {
+    FieldTerminalTheme {
+        PurgeArchiveConfirmDialog(activeCount = 1, declassifiedCount = 1, onDismiss = {}, onConfirmPurge = {})
     }
 }

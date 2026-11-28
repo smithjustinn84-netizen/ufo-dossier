@@ -49,6 +49,24 @@ object PreviewFixtures {
         )
     }
 
+    /**
+     * The first clue matching [predicate], with EXPLORE advanced just far enough that it is inspected
+     * (see [midInvestigation] for [scanLocked]) and its scene on screen. Pass the hotspot's id as the
+     * selection to preview its inspection card.
+     */
+    fun inspectedHotspot(
+        scenario: CaseScenario = hangar18,
+        scanLocked: Boolean = true,
+        predicate: (SceneHotspotSpec) -> Boolean = { true },
+    ): Pair<SceneHotspotSpec, CaseState> {
+        val index = scenario.allHotspots.indexOfFirst(predicate)
+        require(index >= 0) { "No hotspot in ${scenario.id} matches the predicate" }
+        val hotspot = scenario.allHotspots[index]
+        val scene = scenario.scenes.first { hotspot in it.hotspots }
+        return hotspot to midInvestigation(scenario, inspectedCount = index + 1, scanLocked = scanLocked)
+            .copy(activeSceneId = scene.id)
+    }
+
     /** Every clue examined, every scan run, every word collected: ready for DEDUCE. */
     fun readyToDeduce(scenario: CaseScenario = hangar18): CaseState = fresh(scenario).copy(
         turnNumber = scenario.allHotspots.size,

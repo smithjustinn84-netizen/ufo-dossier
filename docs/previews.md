@@ -11,7 +11,7 @@ states, so a developer in Android Studio and an agent on the command line see th
 | `core/designsystem/DesignSystemPreviews.kt` | Colour tokens, type scale, `TerminalChip` variants + status LEDs, every `Terminal*Icon`, `RubberStampBadge` |
 | `feature/archive/components/CaseArchiveCardPreviews.kt` | Archive card: new / in progress / declassified |
 | `feature/archive/CaseArchiveStatePreviews.kt` | Archive screen with one case of each status (phone + tablet) |
-| `feature/terminal/components/TerminalComponentPreviews.kt` | Top + bottom bars, EXPLORE panel (each case), DEDUCE panel (empty → part filled → close → wrong → solved → closed), one lab bench per instrument, notes sheet, intro dialog per case |
+| `feature/terminal/components/TerminalComponentPreviews.kt` | Top + bottom bars, EXPLORE panel (each case, plus a finished clue), DEDUCE panel (empty → part filled → close → wrong → solved → closed), one lab bench per instrument, notes sheet, intro dialog per case |
 | `feature/terminal/FieldTerminalStatePreviews.kt` | Whole terminal screen across progression, tablet layout, all four cases |
 | Screen files (`UfoStartScreen.kt`, `UfoSplashScreen.kt`, `SettingsScreen.kt`, `CaseArchiveScreen.kt`, `FieldTerminalScreen.kt`, dialog files) | The original previews. Four of them back the screenshot tests: don't change their output without updating the references (see `docs/testing.md`). |
 
@@ -28,6 +28,7 @@ word bank only holds words from inspected clues, solved panels hold their expect
 |---|---|
 | `fresh(scenario)` | Case just opened, intro read |
 | `midInvestigation(scenario, inspectedCount, scanLocked)` | First N clues examined and their words collected |
+| `inspectedHotspot(scenario, scanLocked) { predicate }` | The first matching clue inspected and its scene on screen; select its id to show its inspection card |
 | `readyToDeduce(scenario)` | Every clue examined and scanned, every word collected |
 | `firstPanelPartFilled(scenario)` | Half the first panel's blanks filled correctly, not checked |
 | `firstPanelChecked(scenario, mistakes)` | First panel checked: 0 = solved, 1–2 = close, 3+ = wrong |

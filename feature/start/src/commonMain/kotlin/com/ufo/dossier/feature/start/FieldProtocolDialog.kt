@@ -19,10 +19,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import com.ufo.dossier.core.designsystem.components.TerminalChip
 import com.ufo.dossier.core.designsystem.theme.FieldTerminalColors
+import com.ufo.dossier.core.designsystem.theme.FieldTerminalTheme
 
 @Composable
 internal fun FieldProtocolDialog(onDismiss: () -> Unit, onProceed: () -> Unit) {
@@ -129,5 +131,13 @@ internal fun ProtocolStepRow(stepCode: String, title: String, tint: Color, body:
                 color = FieldTerminalColors.TerminalText,
             )
         }
+    }
+}
+
+@Preview(showBackground = true, widthDp = 412, heightDp = 892)
+@Composable
+private fun FieldProtocolDialogPreview() {
+    FieldTerminalTheme {
+        FieldProtocolDialog(onDismiss = {}, onProceed = {})
     }
 }

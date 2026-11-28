@@ -43,6 +43,7 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -576,6 +577,34 @@ fun SettingsScreenPreview() {
                     isHapticsEnabled = true,
                     isCrtEffectsEnabled = true,
                     showClueOutlinesByDefault = true,
+                ),
+                totalCases = 3,
+                declassifiedCount = 1,
+                activeCount = 1,
+                caseStatuses = listOf(
+                    ArchiveCaseStatus.DECLASSIFIED,
+                    ArchiveCaseStatus.IN_PROGRESS,
+                    ArchiveCaseStatus.NEW,
+                ),
+            ),
+            onBack = {},
+        )
+    }
+}
+
+// Not a screenshot reference: a player who has changed settings, so RESTORE DEFAULTS is live.
+@Preview(name = "Settings Non-default", widthDp = 412, heightDp = 892)
+@Composable
+fun SettingsNonDefaultPreview() {
+    FieldTerminalTheme {
+        SettingsScreen(
+            uiState = SettingsUiState(
+                settings = TerminalSettings(
+                    isSoundMuted = true,
+                    isMusicMuted = true,
+                    isHapticsEnabled = false,
+                    isCrtEffectsEnabled = false,
+                    showClueOutlinesByDefault = false,
                 ),
                 totalCases = 3,
                 declassifiedCount = 1,

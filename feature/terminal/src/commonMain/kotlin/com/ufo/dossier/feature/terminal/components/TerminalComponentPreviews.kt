@@ -75,6 +75,14 @@ fun ExploreFreshPreview() = ExplorePreview(PreviewFixtures.fresh())
 @Composable
 fun ExploreMidPreview() = ExplorePreview(PreviewFixtures.midInvestigation())
 
+// A finished clue: words saved, SAVED badge, next-clue button. (Mid investigation already shows a scan-locked card.)
+@Preview(name = "Explore Clue complete", widthDp = 412, heightDp = 892)
+@Composable
+fun ExploreClueCompletePreview() {
+    val (hotspot, state) = PreviewFixtures.inspectedHotspot { !it.requiresScan && it.extractableWordIds.isNotEmpty() }
+    ExplorePreview(state, selectedHotspotId = hotspot.id)
+}
+
 @Preview(name = "Explore Rendlesham", widthDp = 412, heightDp = 892)
 @Composable
 fun ExploreRendleshamPreview() =
@@ -91,7 +99,11 @@ fun ExplorePointPleasantPreview() =
     ExplorePreview(PreviewFixtures.fresh(PreviewFixtures.pointPleasant), PreviewFixtures.pointPleasant)
 
 @Composable
-private fun ExplorePreview(state: CaseState, scenario: CaseScenario = PreviewFixtures.hangar18) {
+private fun ExplorePreview(
+    state: CaseState,
+    scenario: CaseScenario = PreviewFixtures.hangar18,
+    selectedHotspotId: String? = null,
+) {
     PreviewFrame {
         FreezeFrameExplorerPanel(
             scenario = scenario,
@@ -100,7 +112,7 @@ private fun ExplorePreview(state: CaseState, scenario: CaseScenario = PreviewFix
             onInspectHotspot = {},
             onLaunchLabScan = {},
             onExtractWords = { _, _ -> },
-            selectedHotspotId = null,
+            selectedHotspotId = selectedHotspotId,
             onSelectHotspot = {},
             onJumpToDeduce = {},
         )

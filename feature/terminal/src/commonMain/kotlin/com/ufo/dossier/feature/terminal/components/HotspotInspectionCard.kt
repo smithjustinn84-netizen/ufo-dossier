@@ -1,25 +1,19 @@
 package com.ufo.dossier.feature.terminal.components
 
-import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -28,12 +22,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -41,11 +32,10 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.LinkAnnotation
 import androidx.compose.ui.text.SpanStyle
@@ -56,15 +46,11 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import com.ufo.dossier.core.assets.DossierAssetRegistry
-import com.ufo.dossier.core.designsystem.components.TerminalChip
-import com.ufo.dossier.core.designsystem.components.rememberPopScale
-import com.ufo.dossier.core.designsystem.components.tactilePressScale
 import com.ufo.dossier.core.designsystem.theme.FieldTerminalColors
 import com.ufo.dossier.domain.model.CaseScenario
 import com.ufo.dossier.domain.model.CaseState
 import com.ufo.dossier.domain.model.HotspotKind
 import com.ufo.dossier.domain.model.SceneHotspotSpec
-import com.ufo.dossier.domain.model.SceneTableauSpec
 import com.ufo.dossier.domain.model.WordTokenSpec
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.painterResource
@@ -80,8 +66,7 @@ internal fun HotspotInspectionCard(
     onToggleLoupe: () -> Unit,
     onLaunchLabScan: () -> Unit,
     onExtractWords: (wordIds: List<String>) -> Unit,
-    nextStop: Pair<SceneTableauSpec, SceneHotspotSpec>?,
-    onGoToNextStop: (SceneTableauSpec, SceneHotspotSpec) -> Unit,
+    allCluesFound: Boolean,
     onJumpToDeduce: () -> Unit,
 ) {
     val haptic = LocalHapticFeedback.current
@@ -298,176 +283,44 @@ internal fun HotspotInspectionCard(
                     color = subtleBorder.copy(alpha = 0.7f),
                     thickness = 1.dp,
                 )
-
-                val hasUncollectedSceneMark = hotspot.wordMarks.any { it.wordId in uncollectedIds }
-                if (uncollectedIds.size > 1 || hasUncollectedSceneMark) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Text(
-                            text = if (hasUncollectedSceneMark) {
-                                "COLLECT BELOW OR ZOOM & TAP IN SCENE"
-                            } else {
-                                "WORD BANK PICKUPS"
-                            },
-                            style = MaterialTheme.typography.labelSmall,
-                            color = mutedInk,
-                            modifier = Modifier.weight(1f),
-                        )
-                        if (uncollectedIds.size > 1) {
-                            TerminalChip(
-                                text = "COLLECT ALL +${uncollectedIds.size}",
-                                contentColor = FieldTerminalColors.MatteCharcoal,
-                                containerColor = FieldTerminalColors.AmberPhosphor,
-                                borderColor = FieldTerminalColors.AmberPhosphor,
-                                onClick = {
-                                    haptic.performHapticFeedback(HapticFeedbackType.Confirm)
-                                    onExtractWords(uncollectedIds)
-                                },
-                                minHeight = 32.dp,
-                                style = MaterialTheme.typography.labelSmall,
-                            )
+                // Words are found, not handed over: the tally says how many terms this clue holds
+                // and whether any are lettered in the scene art, without listing them.
+                val found = extractableTokens.size - uncollectedIds.size
+                val hiddenInScene = hotspot.wordMarks.count { it.wordId in uncollectedIds }
+                Text(
+                    text = buildString {
+                        append("TERMS FOUND $found/${extractableTokens.size}")
+                        when {
+                            uncollectedIds.isEmpty() -> append(" ✓")
+                            hiddenInScene > 0 -> append(" · $hiddenInScene LETTERED IN SCENE — ZOOM & TAP")
+                            else -> append(" · TAP UNDERLINED TERMS")
                         }
-                    }
-                }
-
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(7.dp),
-                    verticalArrangement = Arrangement.spacedBy(7.dp),
-                ) {
-                    extractableTokens.forEach { token ->
-                        val isCollected = token.id in caseState.collectedWordIds
-                        val catAccent = wordCategoryColor(token.category)
-                        val collectedInk = if (isPaperCard) {
-                            FieldTerminalColors.SolvedInk
-                        } else {
-                            FieldTerminalColors.NominalPhosphor
-                        }
-                        val chipInteraction = remember(token.id) { MutableInteractionSource() }
-                        val wasCollected = remember(token.id) { BooleanArray(1) { isCollected } }
-                        var collectPopEpoch by remember(token.id) { mutableIntStateOf(0) }
-                        SideEffect {
-                            if (isCollected && !wasCollected[0]) {
-                                collectPopEpoch++
-                            }
-                            wasCollected[0] = isCollected
-                        }
-                        val popScaleState = rememberPopScale(triggerKey = collectPopEpoch, peakScale = 1.13f)
-                        val chipBg by animateColorAsState(
-                            targetValue = when {
-                                isCollected && isPaperCard -> FieldTerminalColors.SolvedPaper
-                                isCollected -> Color(0xFF132A1C)
-                                isPaperCard -> FieldTerminalColors.DossierInk
-                                else -> FieldTerminalColors.MatteCharcoal
-                            },
-                            animationSpec = tween(180),
-                            label = "wordChipBg",
-                        )
-                        val chipBorder by animateColorAsState(
-                            targetValue = if (isCollected) {
-                                collectedInk.copy(alpha = 0.65f)
-                            } else {
-                                catAccent.copy(alpha = 0.85f)
-                            },
-                            animationSpec = tween(180),
-                            label = "wordChipBorder",
-                        )
-                        Row(
-                            modifier = Modifier
-                                .graphicsLayer {
-                                    val s = popScaleState.value
-                                    scaleX = s
-                                    scaleY = s
-                                }
-                                .tactilePressScale(chipInteraction, pressedScale = 0.93f)
-                                .heightIn(min = 36.dp)
-                                .clip(RoundedCornerShape(3.dp))
-                                .background(chipBg)
-                                .border(1.dp, chipBorder, RoundedCornerShape(3.dp))
-                                .clickable(
-                                    interactionSource = chipInteraction,
-                                    indication = null,
-                                    enabled = !isCollected,
-                                    role = Role.Button,
-                                ) {
-                                    haptic.performHapticFeedback(HapticFeedbackType.Confirm)
-                                    onExtractWords(listOf(token.id))
-                                }
-                                .padding(horizontal = 10.dp, vertical = 6.dp),
-                            horizontalArrangement = Arrangement.spacedBy(6.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Box(
-                                modifier = Modifier
-                                    .size(6.dp)
-                                    .clip(CircleShape)
-                                    .background(if (isCollected) collectedInk else catAccent),
-                            )
-                            Text(
-                                text = token.category.shortTag,
-                                style = MaterialTheme.typography.labelSmall,
-                                color = if (isCollected) collectedInk else catAccent,
-                            )
-                            Text(
-                                text = if (isCollected) "${token.text} ✓" else "+ ${token.text}",
-                                style = MaterialTheme.typography.labelMedium,
-                                color = if (isCollected) collectedInk else FieldTerminalColors.AgedManila,
-                            )
-                        }
-                    }
-                }
+                    },
+                    style = MaterialTheme.typography.labelSmall,
+                    color = if (uncollectedIds.isEmpty()) solvedInk else mutedInk,
+                    modifier = Modifier.testTag(TerminalTestTags.TERMS_FOUND),
+                )
             }
 
-            // Once this clue has nothing left to give, hand the player their next move instead
-            // of sending them back up to hunt for an unvisited pin.
-            if (isWordsUnlocked && uncollectedIds.isEmpty()) {
-                val goesToDeduce = nextStop == null
-                val (nextScene, nextSpot) = nextStop ?: (null to null)
-                val label = when {
-                    nextSpot == null -> "ALL CLUES FOUND — START DEDUCING ›"
-
-                    nextScene?.id != caseState.activeSceneId ->
-                        "NEXT SCENE: ${nextScene?.shortTabLabel} ›"
-
-                    else -> "NEXT CLUE: ${nextSpot.label} ›"
-                }
+            // Only a finished investigation points onward; finding the next clue is the player's job
+            // (the NOTES checklist lists what is left).
+            if (allCluesFound) {
                 Button(
                     onClick = {
                         haptic.performHapticFeedback(HapticFeedbackType.VirtualKey)
-                        if (nextScene != null && nextSpot != null) {
-                            onGoToNextStop(
-                                nextScene,
-                                nextSpot,
-                            )
-                        } else {
-                            onJumpToDeduce()
-                        }
+                        onJumpToDeduce()
                     },
                     modifier = Modifier
                         .fillMaxWidth()
                         .heightIn(min = 44.dp),
                     shape = RoundedCornerShape(3.dp),
-                    colors = if (goesToDeduce) {
-                        ButtonDefaults.buttonColors(
-                            containerColor = FieldTerminalColors.AmberPhosphor,
-                            contentColor = FieldTerminalColors.MatteCharcoal,
-                        )
-                    } else if (isPaperCard) {
-                        ButtonDefaults.buttonColors(
-                            containerColor = FieldTerminalColors.DossierInk,
-                            contentColor = FieldTerminalColors.AmberPhosphor,
-                        )
-                    } else {
-                        ButtonDefaults.buttonColors(
-                            containerColor = FieldTerminalColors.TerminalPanelRaised,
-                            contentColor = FieldTerminalColors.AmberPhosphor,
-                        )
-                    },
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = FieldTerminalColors.AmberPhosphor,
+                        contentColor = FieldTerminalColors.MatteCharcoal,
+                    ),
                 ) {
                     Text(
-                        text = label,
+                        text = "ALL CLUES FOUND — START DEDUCING ›",
                         style = MaterialTheme.typography.labelLarge,
                         textAlign = TextAlign.Center,
                     )

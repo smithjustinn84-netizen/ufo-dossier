@@ -41,8 +41,8 @@ Each case spans **3 static event tableaux** representing distinct moments or loc
 | `VISUAL` | `VISUAL CLUE` | `LOOK` | Environmental details observed directly in the staged freeze-frame artwork |
 
 * **Optical Loupe Zoom:** Selecting any pin smoothly zooms the scene viewport (`1.9×`–`2.6×` per hotspot) onto the subject so small details in the artwork are legible on mobile screens.
-* **In-Scene `SceneWordMark` Collection:** Staged freeze-frame illustrations contain physically lettered details (name tapes, tail numbers, timestamps, dosimeter readouts, chalkboards). Players can tap these regions directly on the zoomed image to pull terms straight into the Word Bank, in addition to tapping inline highlighted terms in the clue card or using `COLLECT ALL`.
-* **Guided Next-Stop Flow:** The explorer tracks clue completion per scene and surfaces the next unfinished hotspot (in the current scene first, then across remaining scenes) so players never lose track of an uncollected clue.
+* **In-Scene `SceneWordMark` Collection:** Staged freeze-frame illustrations contain physically lettered details (name tapes, tail numbers, timestamps, dosimeter readouts, chalkboards). Players can tap these regions directly on the zoomed image to pull terms straight into the Word Bank, in addition to tapping the underlined terms inside the clue card text. There is no collect-all and no chip list: the card only shows a `TERMS FOUND n/m` tally (and how many are lettered in the scene), so players have to read each clue to find its words.
+* **Self-Directed Search:** Clue cards do not route players to the next unfinished hotspot. Once every clue is complete, the card offers `ALL CLUES FOUND — START DEDUCING ›`; until then the `NOTES` clue checklist is the opt-in way to see what is left.
 
 ### 3.2 Integrated Lab Bench Forensic Instruments
 Forensic (`SCAN`) hotspots launch tactile **Compose `Canvas` + AGSL shader** mini-games directly inside the investigation flow (`LabBenchPuzzleDialog`), spanning **7 distinct instruments** across Tier I (Field Lab) and Tier II (Classified) difficulty with zero duplicate instrument types inside any single case. Completing a scan unlocks the hotspot's `scannedText` readout and its gated vocabulary:
@@ -74,6 +74,7 @@ Each case has **3 Redacted Dossier Panels**:
 * **Dual Input Ergonomics (Docked Word Bank):** The Word Bank stays docked on screen in `DEDUCE` mode with category filters (`ALL`, `WHO`, `ACT`, `DATA`). Players can fill `[ _____ ]` blanks via:
   * **Tap-to-Slot with Auto-Advance:** Tap a word chip to fill the active blank and automatically advance the cursor to the next empty slot.
   * **Long-Press Drag-and-Drop:** Drag a word chip directly onto any visible blank in the scrollable dossier viewport.
+* **Partial Locks (Obra Dinn-style):** When a `CLOSE` or `REJECTED` verification has at least two groups (identity cards or prose lines) entirely right, those groups lock green with a ✓ and can no longer be edited. One correct group alone is never confirmed, so a single line cannot be brute-forced.
 * **"Two or Fewer" Verification Feedback:** Submitting a completely filled panel evaluates `countPanelMistakes` deterministically:
   * **`DECLASSIFIED ✓` (`SOLVED`)** — `0` mistakes. Permanently locks the panel with a rubber-stamp badge and reveals its `solvedSummary`.
   * **`CLOSE — 2 OR FEWER MISTAKES` (`CLOSE_TWO_OR_FEWER`)** — `1–2` mistakes. Confirms the player is nearly right without pinpointing which blanks are wrong.

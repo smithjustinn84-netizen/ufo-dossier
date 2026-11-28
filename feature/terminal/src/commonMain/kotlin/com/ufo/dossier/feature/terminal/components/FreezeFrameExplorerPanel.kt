@@ -36,7 +36,6 @@ import com.ufo.dossier.core.designsystem.theme.FieldTerminalColors
 import com.ufo.dossier.domain.model.CaseScenario
 import com.ufo.dossier.domain.model.CaseState
 import com.ufo.dossier.domain.model.SceneHotspotSpec
-import com.ufo.dossier.domain.model.SceneTableauSpec
 import org.jetbrains.compose.resources.painterResource
 import kotlin.math.roundToInt
 
@@ -91,16 +90,7 @@ internal fun FreezeFrameExplorerPanel(
         }
     }
 
-    // Where the investigation should go next: the rest of this scene first, then later scenes,
-    // wrapping round to earlier ones.
-    val nextStop: Pair<SceneTableauSpec, SceneHotspotSpec>? = run {
-        val sceneIdx = scenario.scenes.indexOf(activeScene).coerceAtLeast(0)
-        val spotIdx = activeScene.hotspots.indexOf(selectedHotspot).coerceAtLeast(0)
-        val here = activeScene.hotspots.drop(spotIdx + 1) + activeScene.hotspots.take(spotIdx)
-        val elsewhere = scenario.scenes.drop(sceneIdx + 1) + scenario.scenes.take(sceneIdx)
-        (here.map { activeScene to it } + elsewhere.flatMap { scene -> scene.hotspots.map { scene to it } })
-            .firstOrNull { (_, spot) -> !scenario.isHotspotComplete(spot, caseState) }
-    }
+    val allCluesFound = scenario.allHotspots.all { scenario.isHotspotComplete(it, caseState) }
 
     val deckScrollState = rememberScrollState()
     val fallbackScrollState = rememberScrollState()
@@ -258,13 +248,7 @@ internal fun FreezeFrameExplorerPanel(
                                 onToggleLoupe = { zoom.toggleLoupe() },
                                 onLaunchLabScan = { onLaunchLabScan(it) },
                                 onExtractWords = { wordIds -> onExtractWords(it.id, wordIds) },
-                                nextStop = nextStop,
-                                onGoToNextStop = { scene, spot ->
-                                    zoom.releaseManualZoom()
-                                    // Scene first: changing scene clears the selection, then we set the new one.
-                                    if (scene.id != activeScene.id) onSelectScene(scene.id)
-                                    onSelectHotspot(spot.id)
-                                },
+                                allCluesFound = allCluesFound,
                                 onJumpToDeduce = onJumpToDeduce,
                             )
                         }

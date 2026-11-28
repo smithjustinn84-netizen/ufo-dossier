@@ -105,10 +105,14 @@ class ClueOutlineGeometryTest {
             y = 0.50f,
             outlines = listOf(
                 ClueOutline.sharp(
-                    0.10f, 0.20f,
-                    0.40f, 0.20f,
-                    0.40f, 0.85f,
-                    0.10f, 0.85f,
+                    0.10f,
+                    0.20f,
+                    0.40f,
+                    0.20f,
+                    0.40f,
+                    0.85f,
+                    0.10f,
+                    0.85f,
                 ),
             ),
         )
@@ -118,10 +122,14 @@ class ClueOutlineGeometryTest {
             y = 0.60f,
             outlines = listOf(
                 ClueOutline.sharp(
-                    0.26f, 0.54f,
-                    0.34f, 0.54f,
-                    0.34f, 0.66f,
-                    0.26f, 0.66f,
+                    0.26f,
+                    0.54f,
+                    0.34f,
+                    0.54f,
+                    0.34f,
+                    0.66f,
+                    0.26f,
+                    0.66f,
                 ),
             ),
         )
@@ -131,9 +139,12 @@ class ClueOutlineGeometryTest {
             y = 0.75f,
             outlines = listOf(
                 ClueOutline.sharp(
-                    0.59f, 0.74f,
-                    0.61f, 0.74f,
-                    0.60f, 0.76f,
+                    0.59f,
+                    0.74f,
+                    0.61f,
+                    0.74f,
+                    0.60f,
+                    0.76f,
                 ),
             ),
         )
@@ -180,18 +191,14 @@ class ClueOutlineGeometryTest {
         assertNull(miss)
     }
 
-    private fun testHotspot(
-        id: String,
-        x: Float,
-        y: Float,
-        outlines: List<ClueOutline>,
-    ): SceneHotspotSpec = SceneHotspotSpec(
-        id = id,
-        label = id.uppercase(),
-        kind = HotspotKind.VISUAL,
-        xFraction = x,
-        yFraction = y,
-        outlines = outlines,
-        summaryText = "Test clue $id",
-    )
+    private fun testHotspot(id: String, x: Float, y: Float, outlines: List<ClueOutline>): SceneHotspotSpec =
+        SceneHotspotSpec(
+            id = id,
+            label = id.uppercase(),
+            kind = HotspotKind.VISUAL,
+            xFraction = x,
+            yFraction = y,
+            outlines = outlines,
+            summaryText = "Test clue $id",
+        )
 }

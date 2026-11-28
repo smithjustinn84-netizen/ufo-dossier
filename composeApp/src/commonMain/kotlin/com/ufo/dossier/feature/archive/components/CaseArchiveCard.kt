@@ -1,3 +1,5 @@
+@file:Suppress("MatchingDeclarationName")
+
 package com.ufo.dossier.feature.archive.components
 
 import androidx.compose.animation.core.Spring
@@ -56,10 +58,13 @@ enum class ArchiveCaseStatus {
 
 fun archiveStatusOf(savedState: CaseState?): ArchiveCaseStatus = when {
     savedState == null -> ArchiveCaseStatus.NEW
+
     savedState.caseClosed -> ArchiveCaseStatus.DECLASSIFIED
+
     savedState.collectedWordIds.isNotEmpty() ||
         savedState.inspectedHotspotIds.isNotEmpty() ||
         savedState.solvedPanelIds.isNotEmpty() -> ArchiveCaseStatus.IN_PROGRESS
+
     else -> ArchiveCaseStatus.NEW
 }
 
@@ -185,11 +190,13 @@ fun CaseArchiveCard(
                 // the result once it is closed.
                 when (status) {
                     ArchiveCaseStatus.IN_PROGRESS -> CaseProgressRow(scenario, savedState ?: scenario.initialState())
+
                     ArchiveCaseStatus.NEW -> Text(
                         text = scenario.briefingSummary,
                         style = MaterialTheme.typography.bodySmall,
                         color = FieldTerminalColors.TerminalText,
                     )
+
                     ArchiveCaseStatus.DECLASSIFIED -> Text(
                         text = buildString {
                             append("DECLASSIFIED • ${rank?.grade ?: "B"}-RANK")
@@ -243,12 +250,7 @@ private fun CaseProgressRow(scenario: CaseScenario, state: CaseState) {
 }
 
 @Composable
-private fun ProgressStat(
-    label: String,
-    done: Int,
-    total: Int,
-    modifier: Modifier = Modifier,
-) {
+private fun ProgressStat(label: String, done: Int, total: Int, modifier: Modifier = Modifier) {
     val isComplete = total > 0 && done >= total
     val tint = if (isComplete) FieldTerminalColors.NominalPhosphor else FieldTerminalColors.AmberPhosphor
     val targetFraction = if (total > 0) (done.toFloat() / total).coerceIn(0f, 1f) else 0f
@@ -294,11 +296,7 @@ private fun ProgressStat(
  * this adds no second click target.
  */
 @Composable
-private fun CaseActionBar(
-    label: String,
-    isFilled: Boolean,
-    tint: Color,
-) {
+private fun CaseActionBar(label: String, isFilled: Boolean, tint: Color) {
     val shape = RoundedCornerShape(3.dp)
     Box(
         modifier = Modifier

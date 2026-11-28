@@ -40,7 +40,7 @@ import com.ufo.dossier.feature.terminal.components.lab.UvIsotopeScannerPuzzle
 @Composable
 internal fun LabBenchPuzzleDialog(
     hotspot: SceneHotspotSpec,
-    onCompleted: () -> Unit,
+    onComplete: () -> Unit,
     onDismiss: () -> Unit,
     onTokenTick: () -> Unit,
     onDirectiveTap: () -> Unit,
@@ -127,54 +127,60 @@ internal fun LabBenchPuzzleDialog(
                     MiniPuzzleType.OSCILLOSCOPE -> OscilloscopeTunerPuzzle(
                         id = hotspot.id,
                         puzzle = puzzle,
-                        onSolved = onCompleted,
+                        onSolve = onComplete,
                         onTokenTick = onTokenTick,
                         onGeigerCue = onLockCue,
                     )
+
                     MiniPuzzleType.UV_SCANNER -> UvIsotopeScannerPuzzle(
                         id = hotspot.id,
                         title = hotspot.label,
                         assetKey = assetKey,
                         puzzle = puzzle,
-                        onSolved = onCompleted,
+                        onSolve = onComplete,
                         onTokenTick = onTokenTick,
                         onGeigerCue = onGeigerCue,
                         onErrorCue = onErrorCue,
                     )
+
                     MiniPuzzleType.CIPHER_TUMBLER -> CipherTumblerPuzzle(
                         id = hotspot.id,
                         puzzle = puzzle,
-                        onSolved = onCompleted,
+                        onSolve = onComplete,
                         onDirectiveTap = onDirectiveTap,
                         onErrorCue = onErrorCue,
                     )
+
                     MiniPuzzleType.FRAME_SCRUBBER -> FrameScrubberPuzzle(
                         id = hotspot.id,
                         title = hotspot.label,
                         assetKey = assetKey,
                         puzzle = puzzle,
-                        onSolved = onCompleted,
+                        onSolve = onComplete,
                         onTokenTick = onTokenTick,
                     )
+
                     MiniPuzzleType.SPECTROMETER -> SpectrometerPuzzle(
                         id = hotspot.id,
                         puzzle = puzzle,
-                        onSolved = onCompleted,
+                        onSolve = onComplete,
                         onTokenTick = onTokenTick,
                         onGeigerCue = onLockCue,
                     )
+
                     MiniPuzzleType.RADAR_TRIANGULATOR -> RadarTriangulatorPuzzle(
                         id = hotspot.id,
                         puzzle = puzzle,
-                        onSolved = onCompleted,
+                        onSolve = onComplete,
                         onTokenTick = onTokenTick,
                         onGeigerCue = onLockCue,
                         onErrorCue = onErrorCue,
                     )
+
                     MiniPuzzleType.SIGNAL_PATCHBAY -> SignalPatchbayPuzzle(
                         id = hotspot.id,
                         puzzle = puzzle,
-                        onSolved = onCompleted,
+                        onSolve = onComplete,
                         onDirectiveTap = onDirectiveTap,
                         onGeigerCue = onLockCue,
                         onErrorCue = onErrorCue,

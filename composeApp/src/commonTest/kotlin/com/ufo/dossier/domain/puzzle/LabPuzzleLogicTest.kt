@@ -99,8 +99,15 @@ class LabPuzzleLogicTest {
             assertFalse(initialEval.isSolved, "Patchbay ${hs.id} should not start solved")
 
             val solvedEval = LabPuzzleLogic.evaluateSignalPatchbay(spec.cells.map { it.solvedRotation }, spec)
-            assertTrue(solvedEval.shortCircuitCells.isEmpty(), "Solved patchbay ${hs.id} has short circuits: ${solvedEval.shortCircuitCells}")
-            assertEquals(solvedEval.totalCheckpoints, solvedEval.energizedCheckpoints.size, "Missed checkpoints on ${hs.id}")
+            assertTrue(
+                solvedEval.shortCircuitCells.isEmpty(),
+                "Solved patchbay ${hs.id} has short circuits: ${solvedEval.shortCircuitCells}",
+            )
+            assertEquals(
+                solvedEval.totalCheckpoints,
+                solvedEval.energizedCheckpoints.size,
+                "Missed checkpoints on ${hs.id}",
+            )
             assertEquals(spec.outputs.size, solvedEval.satisfiedOutputs.size, "Unsatisfied outputs on ${hs.id}")
             assertTrue(solvedEval.isSolved, "Solved patchbay ${hs.id} failed evaluation")
         }

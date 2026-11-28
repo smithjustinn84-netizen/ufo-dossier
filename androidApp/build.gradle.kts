@@ -57,6 +57,14 @@ android {
         }
     }
 
+    // Android Lint for the app module; :composeApp has its own (lintAndroidMain). See docs/linting.md.
+    lint {
+        abortOnError = true
+        lintConfig = rootProject.file("config/lint/lint.xml")
+        htmlReport = true
+        sarifReport = true
+    }
+
     packaging {
         resources {
             excludes += "/META-INF/{AL2.0,LGPL2.1}"

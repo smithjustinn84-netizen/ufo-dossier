@@ -30,9 +30,7 @@ class CuratedScenarioCatalog : ScenarioCatalog {
 
     private val byIdMap: Map<String, CaseScenario> = all.associateBy { it.id }
 
-    override fun byId(caseId: String): CaseScenario =
-        byIdMap[caseId] ?: all.first()
+    override fun byId(caseId: String): CaseScenario = byIdMap[caseId] ?: all.first()
 
-    override fun findById(caseId: String): CaseScenario? =
-        byIdMap[caseId]
+    override fun findById(caseId: String): CaseScenario? = byIdMap[caseId]
 }

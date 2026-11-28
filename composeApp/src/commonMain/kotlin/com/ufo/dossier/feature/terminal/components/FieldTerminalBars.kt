@@ -431,9 +431,11 @@ private fun BottomDockTab(
                 .then(
                     when {
                         isSelected -> Modifier.background(activeAccent)
+
                         isPulsing -> Modifier.drawBehind {
                             drawRect(FieldTerminalColors.AmberPhosphor.copy(alpha = pulseAlphaProvider()))
                         }
+
                         else -> Modifier
                     },
                 ),
@@ -472,7 +474,11 @@ private fun BottomDockTab(
                     maxLines = 1,
                 )
                 if (badgeText != null) {
-                    val badgeAccent = if (isComplete) FieldTerminalColors.NominalPhosphor else FieldTerminalColors.AmberPhosphor
+                    val badgeAccent = if (isComplete) {
+                        FieldTerminalColors.NominalPhosphor
+                    } else {
+                        FieldTerminalColors.AmberPhosphor
+                    }
                     Text(
                         text = badgeText,
                         style = MaterialTheme.typography.labelSmall,
@@ -684,6 +690,7 @@ internal fun FieldDispatchToast(
                 note.startsWith("CLOSE") ||
                 note.startsWith("DECLASSIFIED") ||
                 note.startsWith("CASE DECLASSIFIED") -> 3_600L
+
             else -> 2_500L
         }
         delay(holdMillis)
@@ -692,10 +699,14 @@ internal fun FieldDispatchToast(
 
     val accent = when {
         activeNote.startsWith("REJECTED") -> FieldTerminalColors.RedactedCrimson
+
         activeNote.startsWith("CLOSE") -> FieldTerminalColors.AmberPhosphor
+
         activeNote.startsWith("SCAN") -> FieldTerminalColors.SkepticalTeal
+
         activeNote.startsWith("DECLASSIFIED") || activeNote.startsWith("CASE DECLASSIFIED") ->
             FieldTerminalColors.NominalPhosphor
+
         else -> FieldTerminalColors.AmberPhosphor
     }
 
@@ -733,7 +744,7 @@ internal fun FieldDispatchToast(
                 )
                 Text(
                     text = dispatchAnnotated(
-                        note = if (isStreaming) "${streamedNote}▌" else streamedNote,
+                        note = if (isStreaming) "$streamedNote▌" else streamedNote,
                         accent = accent,
                     ),
                     style = MaterialTheme.typography.bodySmall,

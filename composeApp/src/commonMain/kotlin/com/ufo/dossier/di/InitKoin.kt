@@ -14,8 +14,7 @@ val sharedModules: List<Module> = listOf(
 
 val appModules: List<Module> = listOf(platformModule, ambientAudioModule) + sharedModules
 
-fun initKoin(config: KoinAppDeclaration? = null): KoinApplication =
-    startKoin {
-        config?.invoke(this)
-        modules(appModules)
-    }
+fun initKoin(config: KoinAppDeclaration? = null): KoinApplication = startKoin {
+    config?.invoke(this)
+    modules(appModules)
+}

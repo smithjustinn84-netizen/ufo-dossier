@@ -67,9 +67,7 @@ interface TerminalPreferences {
 /**
  * In-memory [TerminalPreferences] implementation used for defaults and unit tests.
  */
-class InMemoryTerminalPreferences(
-    initialSettings: TerminalSettings = TerminalSettings(),
-) : TerminalPreferences {
+class InMemoryTerminalPreferences(initialSettings: TerminalSettings = TerminalSettings()) : TerminalPreferences {
     private val _settings = MutableStateFlow(initialSettings)
     override val settings: StateFlow<TerminalSettings> = _settings.asStateFlow()
 
@@ -178,9 +176,8 @@ class DataStoreTerminalPreferences(
 /**
  * Creates a KMP-compatible Jetpack DataStore Preferences instance at the path returned by [producePath].
  */
-fun createTerminalPreferencesDataStore(
-    producePath: () -> String,
-): DataStore<Preferences> = PreferenceDataStoreFactory.createWithPath(
-    corruptionHandler = ReplaceFileCorruptionHandler { emptyPreferences() },
-    produceFile = { producePath().toPath() },
-)
+fun createTerminalPreferencesDataStore(producePath: () -> String): DataStore<Preferences> =
+    PreferenceDataStoreFactory.createWithPath(
+        corruptionHandler = ReplaceFileCorruptionHandler { emptyPreferences() },
+        produceFile = { producePath().toPath() },
+    )

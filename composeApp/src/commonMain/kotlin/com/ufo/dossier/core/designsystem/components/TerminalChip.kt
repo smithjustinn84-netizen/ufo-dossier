@@ -54,14 +54,15 @@ fun TerminalChip(
         // Layout modifiers (weight, widthIn) go on the tooltip wrapper so the parent still sees them.
         TerminalTooltip(text = tooltip, modifier = modifier) {
             TerminalChipContent(
-                text, contentColor, containerColor, borderColor, Modifier, onClick, role,
+                text, contentColor, containerColor, borderColor, onClick, role,
                 minHeight, horizontalPadding, borderWidth, style, contentDescription,
             )
         }
     } else {
         TerminalChipContent(
-            text, contentColor, containerColor, borderColor, modifier, onClick, role,
+            text, contentColor, containerColor, borderColor, onClick, role,
             minHeight, horizontalPadding, borderWidth, style, contentDescription,
+            modifier = modifier,
         )
     }
 }
@@ -72,7 +73,6 @@ private fun TerminalChipContent(
     contentColor: Color,
     containerColor: Color,
     borderColor: Color,
-    modifier: Modifier,
     onClick: (() -> Unit)?,
     role: Role,
     minHeight: Dp,
@@ -80,6 +80,7 @@ private fun TerminalChipContent(
     borderWidth: Dp,
     style: TextStyle,
     contentDescription: String?,
+    modifier: Modifier = Modifier,
 ) {
     val shape = RoundedCornerShape(3.dp)
     val interactionSource = remember { MutableInteractionSource() }

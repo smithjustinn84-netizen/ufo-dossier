@@ -56,6 +56,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
@@ -238,182 +239,182 @@ internal fun FreezeFrameExplorerPanel(
 
             // 2. Interactive Freeze-Frame Tableau with Shaped Clue Outlines, Optical Loupe Zoom & Free Pinch/Pan
             var isLoupeZoomed by remember(activeScene.id) { mutableStateOf(false) }
-        var isManualZoomActive by remember(activeScene.id) { mutableStateOf(false) }
-        var manualScale by remember(activeScene.id) { mutableFloatStateOf(1f) }
-        var manualOffsetXFrac by remember(activeScene.id) { mutableFloatStateOf(0f) }
-        var manualOffsetYFrac by remember(activeScene.id) { mutableFloatStateOf(0f) }
-        val scaleAnim = remember(activeScene.id) { Animatable(1f) }
-        val offsetXAnim = remember(activeScene.id) { Animatable(0f) }
-        val offsetYAnim = remember(activeScene.id) { Animatable(0f) }
+            var isManualZoomActive by remember(activeScene.id) { mutableStateOf(false) }
+            var manualScale by remember(activeScene.id) { mutableFloatStateOf(1f) }
+            var manualOffsetXFrac by remember(activeScene.id) { mutableFloatStateOf(0f) }
+            var manualOffsetYFrac by remember(activeScene.id) { mutableFloatStateOf(0f) }
+            val scaleAnim = remember(activeScene.id) { Animatable(1f) }
+            val offsetXAnim = remember(activeScene.id) { Animatable(0f) }
+            val offsetYAnim = remember(activeScene.id) { Animatable(0f) }
 
-        val defaultHints = LocalClueOutlinesDefault.current
-        var showHints by rememberSaveable(defaultHints) { mutableStateOf(defaultHints) }
-        // Previews and screenshot tests start fully revealed, so the rendered frame is deterministic.
-        val isInspectionMode = LocalInspectionMode.current
-        var sceneRevealed by remember(activeScene.id) { mutableStateOf(isInspectionMode) }
-        LaunchedEffect(activeScene.id) {
-            if (isInspectionMode) return@LaunchedEffect
-            sceneRevealed = false
-            delay(220L)
-            sceneRevealed = true
-        }
-        val hintsAlphaState = animateFloatAsState(
-            targetValue = if (showHints && sceneRevealed) 1f else 0f,
-            animationSpec = tween(durationMillis = if (showHints) 320 else 180),
-            label = "freezeFrameHintsAlpha",
-        )
-        val breathingPhaseState = rememberBreathingPhase(
-            durationMillis = 2000,
-            minValue = 0.62f,
-            maxValue = 1f,
-        )
-        val shimmerPhaseState = rememberRadarPulse(durationMillis = 3200)
-
-        // Subtle contour trace-lock sweep whenever the selected clue changes.
-        val selectionLockAnim = remember(activeScene.id) { Animatable(1f) }
-        LaunchedEffect(activeScene.id, selectedHotspot?.id) {
-            if (selectedHotspot != null) {
-                selectionLockAnim.snapTo(0f)
-                selectionLockAnim.animateTo(
-                    targetValue = 1f,
-                    animationSpec = tween(durationMillis = 420, easing = FastOutSlowInEasing),
-                )
+            val defaultHints = LocalClueOutlinesDefault.current
+            var showHints by rememberSaveable(defaultHints) { mutableStateOf(defaultHints) }
+            // Previews and screenshot tests start fully revealed, so the rendered frame is deterministic.
+            val isInspectionMode = LocalInspectionMode.current
+            var sceneRevealed by remember(activeScene.id) { mutableStateOf(isInspectionMode) }
+            LaunchedEffect(activeScene.id) {
+                if (isInspectionMode) return@LaunchedEffect
+                sceneRevealed = false
+                delay(220L)
+                sceneRevealed = true
             }
-        }
+            val hintsAlphaState = animateFloatAsState(
+                targetValue = if (showHints && sceneRevealed) 1f else 0f,
+                animationSpec = tween(durationMillis = if (showHints) 320 else 180),
+                label = "freezeFrameHintsAlpha",
+            )
+            val breathingPhaseState = rememberBreathingPhase(
+                durationMillis = 2000,
+                minValue = 0.62f,
+                maxValue = 1f,
+            )
+            val shimmerPhaseState = rememberRadarPulse(durationMillis = 3200)
 
-        // Brief confirmation silhouette flash when tapping a clue directly while OUTLINES OFF.
-        var hiddenTapFlashSpotId by remember(activeScene.id) { mutableStateOf<String?>(null) }
-        var hiddenTapFlashEpoch by remember(activeScene.id) { mutableIntStateOf(0) }
-        val hiddenTapFlashAlpha = remember(activeScene.id) { Animatable(0f) }
-        LaunchedEffect(hiddenTapFlashEpoch) {
-            if (hiddenTapFlashEpoch > 0 && hiddenTapFlashSpotId != null) {
-                hiddenTapFlashAlpha.snapTo(0.92f)
-                hiddenTapFlashAlpha.animateTo(
-                    targetValue = 0f,
-                    animationSpec = tween(durationMillis = 680, easing = FastOutSlowInEasing),
-                )
+            // Subtle contour trace-lock sweep whenever the selected clue changes.
+            val selectionLockAnim = remember(activeScene.id) { Animatable(1f) }
+            LaunchedEffect(activeScene.id, selectedHotspot?.id) {
+                if (selectedHotspot != null) {
+                    selectionLockAnim.snapTo(0f)
+                    selectionLockAnim.animateTo(
+                        targetValue = 1f,
+                        animationSpec = tween(durationMillis = 420, easing = FastOutSlowInEasing),
+                    )
+                }
             }
-        }
 
-        val targetScale = if (isLoupeZoomed && selectedHotspot != null) {
-            selectedHotspot.zoomScale.coerceIn(1.6f, 3.0f)
-        } else {
-            1f
-        }
-        val targetFocusX = selectedHotspot?.let { spot ->
-            if (spot.wordMarks.isEmpty()) spot.xFraction
-            else (spot.xFraction + spot.wordMarks.map { it.x + it.width / 2f }.average().toFloat()) / 2f
-        } ?: 0.5f
-        val targetFocusY = selectedHotspot?.let { spot ->
-            if (spot.wordMarks.isEmpty()) spot.yFraction
-            else (spot.yFraction + spot.wordMarks.map { it.y + it.height / 2f }.average().toFloat()) / 2f
-        } ?: 0.5f
-        val targetMaxOffsetFrac = (targetScale - 1f) / 2f
-        val targetOffsetXFrac = if (targetScale > 1f) {
-            ((0.5f - targetFocusX) * targetScale).coerceIn(-targetMaxOffsetFrac, targetMaxOffsetFrac)
-        } else {
-            0f
-        }
-        val targetOffsetYFrac = if (targetScale > 1f) {
-            ((0.5f - targetFocusY) * targetScale).coerceIn(-targetMaxOffsetFrac, targetMaxOffsetFrac)
-        } else {
-            0f
-        }
+            // Brief confirmation silhouette flash when tapping a clue directly while OUTLINES OFF.
+            var hiddenTapFlashSpotId by remember(activeScene.id) { mutableStateOf<String?>(null) }
+            var hiddenTapFlashEpoch by remember(activeScene.id) { mutableIntStateOf(0) }
+            val hiddenTapFlashAlpha = remember(activeScene.id) { Animatable(0f) }
+            LaunchedEffect(hiddenTapFlashEpoch) {
+                if (hiddenTapFlashEpoch > 0 && hiddenTapFlashSpotId != null) {
+                    hiddenTapFlashAlpha.snapTo(0.92f)
+                    hiddenTapFlashAlpha.animateTo(
+                        targetValue = 0f,
+                        animationSpec = tween(durationMillis = 680, easing = FastOutSlowInEasing),
+                    )
+                }
+            }
 
-        LaunchedEffect(
-            activeScene.id,
-            isManualZoomActive,
-            targetScale,
-            targetOffsetXFrac,
-            targetOffsetYFrac,
-        ) {
-            if (isManualZoomActive) {
-                snapshotFlow { Triple(manualScale, manualOffsetXFrac, manualOffsetYFrac) }
-                    .collect { (s, ox, oy) ->
-                        scaleAnim.snapTo(s)
-                        offsetXAnim.snapTo(ox)
-                        offsetYAnim.snapTo(oy)
-                    }
+            val targetScale = if (isLoupeZoomed && selectedHotspot != null) {
+                selectedHotspot.zoomScale.coerceIn(1.6f, 3.0f)
             } else {
-                val spec = spring<Float>(stiffness = Spring.StiffnessMediumLow)
-                launch { scaleAnim.animateTo(targetScale, spec) }
-                launch { offsetXAnim.animateTo(targetOffsetXFrac, spec) }
-                launch { offsetYAnim.animateTo(targetOffsetYFrac, spec) }
+                1f
             }
-        }
-
-        val loupeShaderAmountState = animateFloatAsState(
-            targetValue = if (isLoupeZoomed && selectedHotspot != null) 1f else 0f,
-            animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
-            label = "freezeFrameLoupeShaderAmount",
-        )
-        val sceneResource = DossierAssetRegistry.resolveScene(activeScene.sceneAssetKey)
-        val scenePainter = painterResource(sceneResource)
-        val sceneImageAspect = run {
-            val intrinsic = scenePainter.intrinsicSize
-            if (intrinsic.isSpecified && intrinsic.width > 0f && intrinsic.height > 0f) {
-                intrinsic.width / intrinsic.height
+            val targetFocusX = selectedHotspot?.let { spot ->
+                if (spot.wordMarks.isEmpty()) {
+                    spot.xFraction
+                } else {
+                    (spot.xFraction + spot.wordMarks.map { it.x + it.width / 2f }.average().toFloat()) / 2f
+                }
+            } ?: 0.5f
+            val targetFocusY = selectedHotspot?.let { spot ->
+                if (spot.wordMarks.isEmpty()) {
+                    spot.yFraction
+                } else {
+                    (spot.yFraction + spot.wordMarks.map { it.y + it.height / 2f }.average().toFloat()) / 2f
+                }
+            } ?: 0.5f
+            val targetMaxOffsetFrac = (targetScale - 1f) / 2f
+            val targetOffsetXFrac = if (targetScale > 1f) {
+                ((0.5f - targetFocusX) * targetScale).coerceIn(-targetMaxOffsetFrac, targetMaxOffsetFrac)
             } else {
-                16f / 9f
+                0f
             }
-        }
-
-        val displayScale = if (isManualZoomActive) manualScale else scaleAnim.value
-        val zoomLabel = ((displayScale * 10f).roundToInt() / 10f)
-        val stageAndDeckModifier = if (isShortHeight) {
-            Modifier
-                .weight(1f)
-                .fillMaxWidth()
-                .verticalScroll(fallbackScrollState)
-        } else {
-            Modifier
-                .weight(1f)
-                .fillMaxWidth()
-        }
-
-        Column(modifier = stageAndDeckModifier) {
-            // Whisper-slim scene location / zoom telemetry strip so no text ever overlaps the art.
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(FieldTerminalColors.MatteCharcoal)
-                    .padding(horizontal = 10.dp, vertical = 5.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    text = when {
-                        isLoupeZoomed && selectedHotspot != null ->
-                            "LOUPE ${zoomLabel}× · ${selectedHotspot.label}"
-                        isManualZoomActive ->
-                            "ZOOM ${zoomLabel}× · ${activeScene.shortTabLabel}"
-                        else ->
-                            activeScene.title.uppercase()
-                    },
-                    style = MaterialTheme.typography.labelSmall,
-                    color = if (isLoupeZoomed || isManualZoomActive) {
-                        FieldTerminalColors.AmberPhosphor
-                    } else {
-                        FieldTerminalColors.TerminalTextMuted
-                    },
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f),
-                )
+            val targetOffsetYFrac = if (targetScale > 1f) {
+                ((0.5f - targetFocusY) * targetScale).coerceIn(-targetMaxOffsetFrac, targetMaxOffsetFrac)
+            } else {
+                0f
             }
 
-            // 2. Full-Bleed Freeze-Frame Stage with floating minimal top-right icon controls
-            BoxWithConstraints(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(stageHeight)
-                    .background(FieldTerminalColors.MatteCharcoal)
-                    .clipToBounds(),
+            LaunchedEffect(
+                activeScene.id,
+                isManualZoomActive,
+                targetScale,
+                targetOffsetXFrac,
+                targetOffsetYFrac,
             ) {
-                val density = LocalDensity.current
-                val widthPx = constraints.maxWidth.toFloat()
-                val heightPx = constraints.maxHeight.toFloat()
-                val tapHitSlopPx = with(density) { 16.dp.toPx() }
+                if (isManualZoomActive) {
+                    snapshotFlow { Triple(manualScale, manualOffsetXFrac, manualOffsetYFrac) }
+                        .collect { (s, ox, oy) ->
+                            scaleAnim.snapTo(s)
+                            offsetXAnim.snapTo(ox)
+                            offsetYAnim.snapTo(oy)
+                        }
+                } else {
+                    val spec = spring<Float>(stiffness = Spring.StiffnessMediumLow)
+                    launch { scaleAnim.animateTo(targetScale, spec) }
+                    launch { offsetXAnim.animateTo(targetOffsetXFrac, spec) }
+                    launch { offsetYAnim.animateTo(targetOffsetYFrac, spec) }
+                }
+            }
+
+            val loupeShaderAmountState = animateFloatAsState(
+                targetValue = if (isLoupeZoomed && selectedHotspot != null) 1f else 0f,
+                animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
+                label = "freezeFrameLoupeShaderAmount",
+            )
+            val sceneResource = DossierAssetRegistry.resolveScene(activeScene.sceneAssetKey)
+            val scenePainter = painterResource(sceneResource)
+            val sceneImageAspect = run {
+                val intrinsic = scenePainter.intrinsicSize
+                if (intrinsic.isSpecified && intrinsic.width > 0f && intrinsic.height > 0f) {
+                    intrinsic.width / intrinsic.height
+                } else {
+                    16f / 9f
+                }
+            }
+
+            // Zoom changes every frame while pinching or while the loupe animates. Derive the 0.1x label so
+            // only SceneTelemetryLabel recomposes, and only when the shown value changes, not this panel.
+            val zoomLabel = remember(activeScene.id) {
+                derivedStateOf {
+                    val displayScale = if (isManualZoomActive) manualScale else scaleAnim.value
+                    (displayScale * 10f).roundToInt() / 10f
+                }
+            }
+            val stageAndDeckModifier = if (isShortHeight) {
+                Modifier
+                    .weight(1f)
+                    .fillMaxWidth()
+                    .verticalScroll(fallbackScrollState)
+            } else {
+                Modifier
+                    .weight(1f)
+                    .fillMaxWidth()
+            }
+
+            Column(modifier = stageAndDeckModifier) {
+                // Whisper-slim scene location / zoom telemetry strip so no text ever overlaps the art.
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(FieldTerminalColors.MatteCharcoal)
+                        .padding(horizontal = 10.dp, vertical = 5.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    SceneTelemetryLabel(
+                        loupeHotspotLabel = selectedHotspot?.label?.takeIf { isLoupeZoomed },
+                        isManualZoomActive = isManualZoomActive,
+                        scene = activeScene,
+                        zoomLabel = { zoomLabel.value },
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+
+                // 2. Full-Bleed Freeze-Frame Stage with floating minimal top-right icon controls
+                BoxWithConstraints(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(stageHeight)
+                        .background(FieldTerminalColors.MatteCharcoal)
+                        .clipToBounds(),
+                ) {
+                    val density = LocalDensity.current
+                    val widthPx = constraints.maxWidth.toFloat()
+                    val heightPx = constraints.maxHeight.toFloat()
+                    val tapHitSlopPx = with(density) { 16.dp.toPx() }
 
                     val currentHotspots by rememberUpdatedState(activeScene.hotspots)
                     val currentSelectedHotspot by rememberUpdatedState(selectedHotspot)
@@ -500,15 +501,27 @@ internal fun FreezeFrameExplorerPanel(
                                                     if (centroid != Offset.Unspecified) {
                                                         val currentScale = activeScale()
                                                         val newScale = (currentScale * zoomChange).coerceIn(1f, 3f)
-                                                        val scaleRatio = if (currentScale > 0f) newScale / currentScale else 1f
+                                                        val scaleRatio = if (currentScale >
+                                                            0f
+                                                        ) {
+                                                            newScale / currentScale
+                                                        } else {
+                                                            1f
+                                                        }
                                                         val currentTx = activeTx()
                                                         val currentTy = activeTy()
                                                         val centroidFromCenter = Offset(
                                                             x = centroid.x - widthPx / 2f,
                                                             y = centroid.y - heightPx / 2f,
                                                         )
-                                                        val rawTx = currentTx * scaleRatio + centroidFromCenter.x * (1f - scaleRatio) + panChange.x
-                                                        val rawTy = currentTy * scaleRatio + centroidFromCenter.y * (1f - scaleRatio) + panChange.y
+                                                        val rawTx =
+                                                            currentTx * scaleRatio +
+                                                                centroidFromCenter.x * (1f - scaleRatio) +
+                                                                panChange.x
+                                                        val rawTy =
+                                                            currentTy * scaleRatio +
+                                                                centroidFromCenter.y * (1f - scaleRatio) +
+                                                                panChange.y
                                                         val maxTx = widthPx * (newScale - 1f) / 2f
                                                         val maxTy = heightPx * (newScale - 1f) / 2f
                                                         val clampedTx = rawTx.coerceIn(-maxTx, maxTx)
@@ -522,8 +535,10 @@ internal fun FreezeFrameExplorerPanel(
                                                             isLoupeZoomed = false
                                                         } else {
                                                             manualScale = newScale
-                                                            manualOffsetXFrac = if (widthPx > 0f) clampedTx / widthPx else 0f
-                                                            manualOffsetYFrac = if (heightPx > 0f) clampedTy / heightPx else 0f
+                                                            manualOffsetXFrac =
+                                                                if (widthPx > 0f) clampedTx / widthPx else 0f
+                                                            manualOffsetYFrac =
+                                                                if (heightPx > 0f) clampedTy / heightPx else 0f
                                                             isManualZoomActive = true
                                                         }
                                                     }
@@ -672,7 +687,13 @@ internal fun FreezeFrameExplorerPanel(
                                             cushionAlpha = 0.38f * hintsAlpha,
                                             coreWidthPx = 1.7.dp.toPx(),
                                             dashEffect = null,
-                                            shimmerPhase = if (pinState == HotspotPinState.UNINSPECTED) shimmerPhase else null,
+                                            shimmerPhase = if (pinState ==
+                                                HotspotPinState.UNINSPECTED
+                                            ) {
+                                                shimmerPhase
+                                            } else {
+                                                null
+                                            },
                                             lockSweepProgress = lockProgress,
                                             scratchPath = scratchPath,
                                             shimmerSegmentPath = shimmerSegmentPath,
@@ -757,7 +778,11 @@ internal fun FreezeFrameExplorerPanel(
                             val marksLive = selectedHotspot.isWordsUnlocked(caseState) && !caseState.caseClosed
                             selectedHotspot.wordMarks.forEach { mark ->
                                 val isCollected = mark.wordId in caseState.collectedWordIds
-                                val tint = if (isCollected) FieldTerminalColors.NominalPhosphor else FieldTerminalColors.AmberPhosphor
+                                val tint = if (isCollected) {
+                                    FieldTerminalColors.NominalPhosphor
+                                } else {
+                                    FieldTerminalColors.AmberPhosphor
+                                }
                                 val padPx = with(density) { 4.dp.toPx() }
                                 Box(
                                     modifier = Modifier
@@ -770,8 +795,14 @@ internal fun FreezeFrameExplorerPanel(
                                             )
                                             val left = topLeft.x - padPx
                                             val top = topLeft.y - padPx
-                                            val markW = (bottomRight.x - topLeft.x + padPx * 2).roundToInt().coerceAtLeast(0)
-                                            val markH = (bottomRight.y - topLeft.y + padPx * 2).roundToInt().coerceAtLeast(0)
+                                            val markW =
+                                                (bottomRight.x - topLeft.x + padPx * 2).roundToInt().coerceAtLeast(
+                                                    0,
+                                                )
+                                            val markH =
+                                                (bottomRight.y - topLeft.y + padPx * 2).roundToInt().coerceAtLeast(
+                                                    0,
+                                                )
                                             val placeable = measurable.measure(Constraints.fixed(markW, markH))
                                             layout(markW, markH) {
                                                 placeable.place(left.roundToInt(), top.roundToInt())
@@ -1060,14 +1091,16 @@ private fun HotspotInspectionCard(
     val extractableTokens = hotspot.extractableWordIds.mapNotNull { scenario.wordById(it) }
     val uncollectedIds = extractableTokens.filter { it.id !in caseState.collectedWordIds }.map { it.id }
 
-    val isPaperCard = hotspot.kind == HotspotKind.SPEECH || hotspot.kind == HotspotKind.POCKET || hotspot.kind == HotspotKind.NOTE
+    val isPaperCard =
+        hotspot.kind == HotspotKind.SPEECH || hotspot.kind == HotspotKind.POCKET || hotspot.kind == HotspotKind.NOTE
     val isVisualCard = hotspot.kind == HotspotKind.VISUAL
     val cardBg = if (isPaperCard) FieldTerminalColors.AgedManila else FieldTerminalColors.TerminalPanel
     val primaryInk = if (isPaperCard) FieldTerminalColors.DossierInk else FieldTerminalColors.AgedManila
     val mutedInk = if (isPaperCard) FieldTerminalColors.DossierInkMuted else FieldTerminalColors.TerminalTextMuted
+    val solvedInk = if (isPaperCard) FieldTerminalColors.SolvedInk else FieldTerminalColors.NominalPhosphor
     val stripeAccent = when {
         !isWordsUnlocked -> FieldTerminalColors.SkepticalTeal
-        uncollectedIds.isEmpty() -> if (isPaperCard) FieldTerminalColors.SolvedInk else FieldTerminalColors.NominalPhosphor
+        uncollectedIds.isEmpty() -> solvedInk
         isPaperCard -> FieldTerminalColors.ClassifiedStamp
         else -> FieldTerminalColors.AmberPhosphor
     }
@@ -1098,324 +1131,347 @@ private fun HotspotInspectionCard(
                 .padding(start = 15.dp, end = 12.dp, top = 11.dp, bottom = 11.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(
-                        text = hotspot.kind.badge,
-                        style = MaterialTheme.typography.labelSmall,
-                        color = when {
-                            isPaperCard -> FieldTerminalColors.ClassifiedStamp
-                            isVisualCard -> FieldTerminalColors.AmberPhosphor
-                            else -> FieldTerminalColors.SkepticalTeal
-                        },
-                        modifier = Modifier
-                            .weight(1f)
-                            .padding(end = 8.dp),
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = hotspot.kind.badge,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = when {
+                        isPaperCard -> FieldTerminalColors.ClassifiedStamp
+                        isVisualCard -> FieldTerminalColors.AmberPhosphor
+                        else -> FieldTerminalColors.SkepticalTeal
+                    },
+                    modifier = Modifier
+                        .weight(1f)
+                        .padding(end = 8.dp),
+                )
+                val statusLabel = when {
+                    !isWordsUnlocked -> "SCAN REQUIRED"
+                    extractableTokens.isEmpty() -> "OBSERVED ✓"
+                    uncollectedIds.isEmpty() -> "SAVED ✓"
+                    else -> "+${uncollectedIds.size} NEW"
+                }
+                val statusTint = when {
+                    !isWordsUnlocked -> FieldTerminalColors.SkepticalTeal
+                    uncollectedIds.isEmpty() -> solvedInk
+                    else -> if (isPaperCard) FieldTerminalColors.CautionInk else FieldTerminalColors.AmberPhosphor
+                }
+                Text(
+                    text = statusLabel,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = statusTint,
+                    modifier = Modifier
+                        .background(statusTint.copy(alpha = 0.12f), RoundedCornerShape(3.dp))
+                        .padding(horizontal = 6.dp, vertical = 2.dp),
+                )
+            }
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(11.dp),
+                verticalAlignment = Alignment.Top,
+            ) {
+                val imageRes = when {
+                    hotspot.portraitAssetKey != null -> DossierAssetRegistry.resolvePortrait(
+                        hotspot.portraitAssetKey,
                     )
-                    val statusLabel = when {
-                        !isWordsUnlocked -> "SCAN REQUIRED"
-                        extractableTokens.isEmpty() -> "OBSERVED ✓"
-                        uncollectedIds.isEmpty() -> "SAVED ✓"
-                        else -> "+${uncollectedIds.size} NEW"
-                    }
-                    val statusTint = when {
-                        !isWordsUnlocked -> FieldTerminalColors.SkepticalTeal
-                        uncollectedIds.isEmpty() -> if (isPaperCard) FieldTerminalColors.SolvedInk else FieldTerminalColors.NominalPhosphor
-                        else -> if (isPaperCard) FieldTerminalColors.CautionInk else FieldTerminalColors.AmberPhosphor
-                    }
-                    Text(
-                        text = statusLabel,
-                        style = MaterialTheme.typography.labelSmall,
-                        color = statusTint,
+
+                    hotspot.artifactAssetKey != null -> DossierAssetRegistry.resolveArtifact(
+                        hotspot.artifactAssetKey,
+                    )
+
+                    else -> null
+                }
+                if (imageRes != null) {
+                    Box(
                         modifier = Modifier
-                            .background(statusTint.copy(alpha = 0.12f), RoundedCornerShape(3.dp))
-                            .padding(horizontal = 6.dp, vertical = 2.dp),
+                            .size(68.dp)
+                            .background(
+                                if (isPaperCard) Color(0xFFD5C8A8) else FieldTerminalColors.MatteCharcoal,
+                                RoundedCornerShape(3.dp),
+                            )
+                            .border(
+                                1.dp,
+                                if (isPaperCard) {
+                                    FieldTerminalColors.AgedManilaBorder
+                                } else {
+                                    FieldTerminalColors.TerminalBorder
+                                },
+                                RoundedCornerShape(3.dp),
+                            )
+                            .padding(2.dp),
+                    ) {
+                        Image(
+                            painter = painterResource(imageRes),
+                            contentDescription = hotspot.label,
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier
+                                .matchParentSize()
+                                .clip(RoundedCornerShape(2.dp)),
+                        )
+                    }
+                } else {
+                    // Live cropped optical loupe from the freeze-frame image itself!
+                    SceneLoupeThumbnail(
+                        sceneResource = sceneResource,
+                        focusX = hotspot.xFraction,
+                        focusY = hotspot.yFraction,
+                        zoomScale = hotspot.zoomScale.coerceAtLeast(2.4f),
+                        contentDescription = hotspot.label,
+                        isLoupeActive = isLoupeZoomed,
+                        onClick = {
+                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            onToggleLoupe()
+                        },
                     )
                 }
 
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(11.dp),
-                    verticalAlignment = Alignment.Top,
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
-                    val imageRes = when {
-                        hotspot.portraitAssetKey != null -> DossierAssetRegistry.resolvePortrait(hotspot.portraitAssetKey)
-                        hotspot.artifactAssetKey != null -> DossierAssetRegistry.resolveArtifact(hotspot.artifactAssetKey)
-                        else -> null
+                    Text(
+                        text = hotspot.speakerName?.takeIf { it.isNotBlank() } ?: hotspot.label,
+                        style = MaterialTheme.typography.titleSmall,
+                        color = primaryInk,
+                    )
+                    if (!hotspot.speakerRole.isNullOrBlank()) {
+                        Text(
+                            text = hotspot.speakerRole,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = mutedInk,
+                        )
                     }
-                    if (imageRes != null) {
-                        Box(
-                            modifier = Modifier
-                                .size(68.dp)
-                                .background(
-                                    if (isPaperCard) Color(0xFFD5C8A8) else FieldTerminalColors.MatteCharcoal,
-                                    RoundedCornerShape(3.dp),
-                                )
-                                .border(
-                                    1.dp,
-                                    if (isPaperCard) FieldTerminalColors.AgedManilaBorder else FieldTerminalColors.TerminalBorder,
-                                    RoundedCornerShape(3.dp),
-                                )
-                                .padding(2.dp),
-                        ) {
-                            Image(
-                                painter = painterResource(imageRes),
-                                contentDescription = hotspot.label,
-                                contentScale = ContentScale.Crop,
-                                modifier = Modifier
-                                    .matchParentSize()
-                                    .clip(RoundedCornerShape(2.dp)),
-                            )
-                        }
-                    } else {
-                        // Live cropped optical loupe from the freeze-frame image itself!
-                        SceneLoupeThumbnail(
-                            sceneResource = sceneResource,
-                            focusX = hotspot.xFraction,
-                            focusY = hotspot.yFraction,
-                            zoomScale = hotspot.zoomScale.coerceAtLeast(2.4f),
-                            contentDescription = hotspot.label,
-                            isLoupeActive = isLoupeZoomed,
-                            onClick = {
-                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                onToggleLoupe()
+                    val currentOnExtractWords by rememberUpdatedState(onExtractWords)
+                    val highlightedClueText = remember(
+                        clueText,
+                        isWordsUnlocked,
+                        extractableTokens,
+                        caseState.collectedWordIds,
+                        isPaperCard,
+                    ) {
+                        buildHighlightedClueText(
+                            rawText = clueText,
+                            tokens = if (isWordsUnlocked) extractableTokens else emptyList(),
+                            collectedIds = caseState.collectedWordIds,
+                            isPaperCard = isPaperCard,
+                            onTapWord = { wordId ->
+                                haptic.performHapticFeedback(HapticFeedbackType.Confirm)
+                                currentOnExtractWords(listOf(wordId))
                             },
                         )
                     }
+                    Text(
+                        text = highlightedClueText,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = primaryInk,
+                    )
+                }
+            }
 
-                    Column(
-                        modifier = Modifier.weight(1f),
-                        verticalArrangement = Arrangement.spacedBy(4.dp),
+            if (!isWordsUnlocked && hotspot.benchPuzzle != null) {
+                Button(
+                    onClick = {
+                        haptic.performHapticFeedback(HapticFeedbackType.VirtualKey)
+                        onLaunchLabScan()
+                    },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 44.dp),
+                    shape = RoundedCornerShape(3.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = FieldTerminalColors.SkepticalTeal,
+                        contentColor = FieldTerminalColors.MatteCharcoal,
+                    ),
+                ) {
+                    Text(
+                        text = "RUN ${hotspot.benchPuzzle.type.toolName} ›",
+                        style = MaterialTheme.typography.labelLarge,
+                    )
+                }
+            } else if (extractableTokens.isNotEmpty()) {
+                HorizontalDivider(
+                    color = subtleBorder.copy(alpha = 0.7f),
+                    thickness = 1.dp,
+                )
+
+                val hasUncollectedSceneMark = hotspot.wordMarks.any { it.wordId in uncollectedIds }
+                if (uncollectedIds.size > 1 || hasUncollectedSceneMark) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Text(
-                            text = hotspot.speakerName?.takeIf { it.isNotBlank() } ?: hotspot.label,
-                            style = MaterialTheme.typography.titleSmall,
-                            color = primaryInk,
+                            text = if (hasUncollectedSceneMark) {
+                                "COLLECT BELOW OR ZOOM & TAP IN SCENE"
+                            } else {
+                                "WORD BANK PICKUPS"
+                            },
+                            style = MaterialTheme.typography.labelSmall,
+                            color = mutedInk,
+                            modifier = Modifier.weight(1f),
                         )
-                        if (!hotspot.speakerRole.isNullOrBlank()) {
-                            Text(
-                                text = hotspot.speakerRole,
-                                style = MaterialTheme.typography.labelSmall,
-                                color = mutedInk,
-                            )
-                        }
-                        val currentOnExtractWords by rememberUpdatedState(onExtractWords)
-                        val highlightedClueText = remember(
-                            clueText,
-                            isWordsUnlocked,
-                            extractableTokens,
-                            caseState.collectedWordIds,
-                            isPaperCard,
-                        ) {
-                            buildHighlightedClueText(
-                                rawText = clueText,
-                                tokens = if (isWordsUnlocked) extractableTokens else emptyList(),
-                                collectedIds = caseState.collectedWordIds,
-                                isPaperCard = isPaperCard,
-                                onTapWord = { wordId ->
+                        if (uncollectedIds.size > 1) {
+                            TerminalChip(
+                                text = "COLLECT ALL +${uncollectedIds.size}",
+                                contentColor = FieldTerminalColors.MatteCharcoal,
+                                containerColor = FieldTerminalColors.AmberPhosphor,
+                                borderColor = FieldTerminalColors.AmberPhosphor,
+                                onClick = {
                                     haptic.performHapticFeedback(HapticFeedbackType.Confirm)
-                                    currentOnExtractWords(listOf(wordId))
+                                    onExtractWords(uncollectedIds)
                                 },
+                                minHeight = 32.dp,
+                                style = MaterialTheme.typography.labelSmall,
                             )
                         }
-                        Text(
-                            text = highlightedClueText,
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = primaryInk,
-                        )
                     }
                 }
 
-                if (!isWordsUnlocked && hotspot.benchPuzzle != null) {
-                    Button(
-                        onClick = {
-                            haptic.performHapticFeedback(HapticFeedbackType.VirtualKey)
-                            onLaunchLabScan()
-                        },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .heightIn(min = 44.dp),
-                        shape = RoundedCornerShape(3.dp),
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = FieldTerminalColors.SkepticalTeal,
-                            contentColor = FieldTerminalColors.MatteCharcoal,
-                        ),
-                    ) {
-                        Text(
-                            text = "RUN ${hotspot.benchPuzzle.type.toolName} ›",
-                            style = MaterialTheme.typography.labelLarge,
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(7.dp),
+                    verticalArrangement = Arrangement.spacedBy(7.dp),
+                ) {
+                    extractableTokens.forEach { token ->
+                        val isCollected = token.id in caseState.collectedWordIds
+                        val catAccent = wordCategoryColor(token.category)
+                        val collectedInk = if (isPaperCard) {
+                            FieldTerminalColors.SolvedInk
+                        } else {
+                            FieldTerminalColors.NominalPhosphor
+                        }
+                        val chipInteraction = remember(token.id) { MutableInteractionSource() }
+                        val wasCollected = remember(token.id) { BooleanArray(1) { isCollected } }
+                        var collectPopEpoch by remember(token.id) { mutableIntStateOf(0) }
+                        SideEffect {
+                            if (isCollected && !wasCollected[0]) {
+                                collectPopEpoch++
+                            }
+                            wasCollected[0] = isCollected
+                        }
+                        val popScaleState = rememberPopScale(triggerKey = collectPopEpoch, peakScale = 1.13f)
+                        val chipBg by animateColorAsState(
+                            targetValue = when {
+                                isCollected && isPaperCard -> FieldTerminalColors.SolvedPaper
+                                isCollected -> Color(0xFF132A1C)
+                                isPaperCard -> FieldTerminalColors.DossierInk
+                                else -> FieldTerminalColors.MatteCharcoal
+                            },
+                            animationSpec = tween(180),
+                            label = "wordChipBg",
                         )
-                    }
-                } else if (extractableTokens.isNotEmpty()) {
-                    HorizontalDivider(
-                        color = subtleBorder.copy(alpha = 0.7f),
-                        thickness = 1.dp,
-                    )
-
-                    val hasUncollectedSceneMark = hotspot.wordMarks.any { it.wordId in uncollectedIds }
-                    if (uncollectedIds.size > 1 || hasUncollectedSceneMark) {
+                        val chipBorder by animateColorAsState(
+                            targetValue = if (isCollected) {
+                                collectedInk.copy(alpha = 0.65f)
+                            } else {
+                                catAccent.copy(alpha = 0.85f)
+                            },
+                            animationSpec = tween(180),
+                            label = "wordChipBorder",
+                        )
                         Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
+                            modifier = Modifier
+                                .graphicsLayer {
+                                    val s = popScaleState.value
+                                    scaleX = s
+                                    scaleY = s
+                                }
+                                .tactilePressScale(chipInteraction, pressedScale = 0.93f)
+                                .heightIn(min = 36.dp)
+                                .clip(RoundedCornerShape(3.dp))
+                                .background(chipBg)
+                                .border(1.dp, chipBorder, RoundedCornerShape(3.dp))
+                                .clickable(
+                                    interactionSource = chipInteraction,
+                                    indication = null,
+                                    enabled = !isCollected,
+                                    role = Role.Button,
+                                ) {
+                                    haptic.performHapticFeedback(HapticFeedbackType.Confirm)
+                                    onExtractWords(listOf(token.id))
+                                }
+                                .padding(horizontal = 10.dp, vertical = 6.dp),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            Text(
-                                text = if (hasUncollectedSceneMark) {
-                                    "COLLECT BELOW OR ZOOM & TAP IN SCENE"
-                                } else {
-                                    "WORD BANK PICKUPS"
-                                },
-                                style = MaterialTheme.typography.labelSmall,
-                                color = mutedInk,
-                                modifier = Modifier.weight(1f),
-                            )
-                            if (uncollectedIds.size > 1) {
-                                TerminalChip(
-                                    text = "COLLECT ALL +${uncollectedIds.size}",
-                                    contentColor = FieldTerminalColors.MatteCharcoal,
-                                    containerColor = FieldTerminalColors.AmberPhosphor,
-                                    borderColor = FieldTerminalColors.AmberPhosphor,
-                                    onClick = {
-                                        haptic.performHapticFeedback(HapticFeedbackType.Confirm)
-                                        onExtractWords(uncollectedIds)
-                                    },
-                                    minHeight = 32.dp,
-                                    style = MaterialTheme.typography.labelSmall,
-                                )
-                            }
-                        }
-                    }
-
-                    FlowRow(
-                        horizontalArrangement = Arrangement.spacedBy(7.dp),
-                        verticalArrangement = Arrangement.spacedBy(7.dp),
-                    ) {
-                        extractableTokens.forEach { token ->
-                            val isCollected = token.id in caseState.collectedWordIds
-                            val catAccent = wordCategoryColor(token.category)
-                            val collectedInk = if (isPaperCard) FieldTerminalColors.SolvedInk else FieldTerminalColors.NominalPhosphor
-                            val chipInteraction = remember(token.id) { MutableInteractionSource() }
-                            val wasCollected = remember(token.id) { BooleanArray(1) { isCollected } }
-                            var collectPopEpoch by remember(token.id) { mutableIntStateOf(0) }
-                            SideEffect {
-                                if (isCollected && !wasCollected[0]) {
-                                    collectPopEpoch++
-                                }
-                                wasCollected[0] = isCollected
-                            }
-                            val popScaleState = rememberPopScale(triggerKey = collectPopEpoch, peakScale = 1.13f)
-                            val chipBg by animateColorAsState(
-                                targetValue = when {
-                                    isCollected && isPaperCard -> FieldTerminalColors.SolvedPaper
-                                    isCollected -> Color(0xFF132A1C)
-                                    isPaperCard -> FieldTerminalColors.DossierInk
-                                    else -> FieldTerminalColors.MatteCharcoal
-                                },
-                                animationSpec = tween(180),
-                                label = "wordChipBg",
-                            )
-                            val chipBorder by animateColorAsState(
-                                targetValue = if (isCollected) {
-                                    collectedInk.copy(alpha = 0.65f)
-                                } else {
-                                    catAccent.copy(alpha = 0.85f)
-                                },
-                                animationSpec = tween(180),
-                                label = "wordChipBorder",
-                            )
-                            Row(
+                            Box(
                                 modifier = Modifier
-                                    .graphicsLayer {
-                                        val s = popScaleState.value
-                                        scaleX = s
-                                        scaleY = s
-                                    }
-                                    .tactilePressScale(chipInteraction, pressedScale = 0.93f)
-                                    .heightIn(min = 36.dp)
-                                    .clip(RoundedCornerShape(3.dp))
-                                    .background(chipBg)
-                                    .border(1.dp, chipBorder, RoundedCornerShape(3.dp))
-                                    .clickable(
-                                        interactionSource = chipInteraction,
-                                        indication = null,
-                                        enabled = !isCollected,
-                                        role = Role.Button,
-                                    ) {
-                                        haptic.performHapticFeedback(HapticFeedbackType.Confirm)
-                                        onExtractWords(listOf(token.id))
-                                    }
-                                    .padding(horizontal = 10.dp, vertical = 6.dp),
-                                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                Box(
-                                    modifier = Modifier
-                                        .size(6.dp)
-                                        .clip(CircleShape)
-                                        .background(if (isCollected) collectedInk else catAccent),
-                                )
-                                Text(
-                                    text = token.category.shortTag,
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = if (isCollected) collectedInk else catAccent,
-                                )
-                                Text(
-                                    text = if (isCollected) "${token.text} ✓" else "+ ${token.text}",
-                                    style = MaterialTheme.typography.labelMedium,
-                                    color = if (isCollected) collectedInk else FieldTerminalColors.AgedManila,
-                                )
-                            }
+                                    .size(6.dp)
+                                    .clip(CircleShape)
+                                    .background(if (isCollected) collectedInk else catAccent),
+                            )
+                            Text(
+                                text = token.category.shortTag,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = if (isCollected) collectedInk else catAccent,
+                            )
+                            Text(
+                                text = if (isCollected) "${token.text} ✓" else "+ ${token.text}",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = if (isCollected) collectedInk else FieldTerminalColors.AgedManila,
+                            )
                         }
                     }
                 }
+            }
 
-                // Once this clue has nothing left to give, hand the player their next move instead
-                // of sending them back up to hunt for an unvisited pin.
-                if (isWordsUnlocked && uncollectedIds.isEmpty()) {
-                    val goesToDeduce = nextStop == null
-                    val (nextScene, nextSpot) = nextStop ?: (null to null)
-                    val label = when {
-                        nextSpot == null -> "ALL CLUES FOUND — START DEDUCING ›"
-                        nextScene?.id != caseState.activeSceneId ->
-                            "NEXT SCENE: ${nextScene?.shortTabLabel} ›"
-                        else -> "NEXT CLUE: ${nextSpot.label} ›"
-                    }
-                    Button(
-                        onClick = {
-                            haptic.performHapticFeedback(HapticFeedbackType.VirtualKey)
-                            if (nextScene != null && nextSpot != null) onGoToNextStop(nextScene, nextSpot) else onJumpToDeduce()
-                        },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .heightIn(min = 44.dp),
-                        shape = RoundedCornerShape(3.dp),
-                        colors = if (goesToDeduce) {
-                            ButtonDefaults.buttonColors(
-                                containerColor = FieldTerminalColors.AmberPhosphor,
-                                contentColor = FieldTerminalColors.MatteCharcoal,
-                            )
-                        } else if (isPaperCard) {
-                            ButtonDefaults.buttonColors(
-                                containerColor = FieldTerminalColors.DossierInk,
-                                contentColor = FieldTerminalColors.AmberPhosphor,
+            // Once this clue has nothing left to give, hand the player their next move instead
+            // of sending them back up to hunt for an unvisited pin.
+            if (isWordsUnlocked && uncollectedIds.isEmpty()) {
+                val goesToDeduce = nextStop == null
+                val (nextScene, nextSpot) = nextStop ?: (null to null)
+                val label = when {
+                    nextSpot == null -> "ALL CLUES FOUND — START DEDUCING ›"
+
+                    nextScene?.id != caseState.activeSceneId ->
+                        "NEXT SCENE: ${nextScene?.shortTabLabel} ›"
+
+                    else -> "NEXT CLUE: ${nextSpot.label} ›"
+                }
+                Button(
+                    onClick = {
+                        haptic.performHapticFeedback(HapticFeedbackType.VirtualKey)
+                        if (nextScene != null && nextSpot != null) {
+                            onGoToNextStop(
+                                nextScene,
+                                nextSpot,
                             )
                         } else {
-                            ButtonDefaults.buttonColors(
-                                containerColor = FieldTerminalColors.TerminalPanelRaised,
-                                contentColor = FieldTerminalColors.AmberPhosphor,
-                            )
-                        },
-                    ) {
-                        Text(
-                            text = label,
-                            style = MaterialTheme.typography.labelLarge,
-                            textAlign = TextAlign.Center,
+                            onJumpToDeduce()
+                        }
+                    },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 44.dp),
+                    shape = RoundedCornerShape(3.dp),
+                    colors = if (goesToDeduce) {
+                        ButtonDefaults.buttonColors(
+                            containerColor = FieldTerminalColors.AmberPhosphor,
+                            contentColor = FieldTerminalColors.MatteCharcoal,
                         )
-                    }
+                    } else if (isPaperCard) {
+                        ButtonDefaults.buttonColors(
+                            containerColor = FieldTerminalColors.DossierInk,
+                            contentColor = FieldTerminalColors.AmberPhosphor,
+                        )
+                    } else {
+                        ButtonDefaults.buttonColors(
+                            containerColor = FieldTerminalColors.TerminalPanelRaised,
+                            contentColor = FieldTerminalColors.AmberPhosphor,
+                        )
+                    },
+                ) {
+                    Text(
+                        text = label,
+                        style = MaterialTheme.typography.labelLarge,
+                        textAlign = TextAlign.Center,
+                    )
                 }
+            }
         }
     }
 }
@@ -1471,6 +1527,33 @@ private fun buildHighlightedClueText(
     }
 }
 
+/** Scene / zoom readout above the stage. Reads [zoomLabel] here so zoom changes recompose only this. */
+@Composable
+private fun SceneTelemetryLabel(
+    loupeHotspotLabel: String?,
+    isManualZoomActive: Boolean,
+    scene: SceneTableauSpec,
+    zoomLabel: () -> Float,
+    modifier: Modifier = Modifier,
+) {
+    Text(
+        text = when {
+            loupeHotspotLabel != null -> "LOUPE ${zoomLabel()}× · $loupeHotspotLabel"
+            isManualZoomActive -> "ZOOM ${zoomLabel()}× · ${scene.shortTabLabel}"
+            else -> scene.title.uppercase()
+        },
+        style = MaterialTheme.typography.labelSmall,
+        color = if (loupeHotspotLabel != null || isManualZoomActive) {
+            FieldTerminalColors.AmberPhosphor
+        } else {
+            FieldTerminalColors.TerminalTextMuted
+        },
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+        modifier = modifier,
+    )
+}
+
 /**
  * Live cropped optical loupe showing the exact region of the freeze-frame scene image
  * centered on ([focusX], [focusY]). Tapping toggles the main tableau's loupe zoom.
@@ -1493,7 +1576,11 @@ private fun SceneLoupeThumbnail(
             .background(FieldTerminalColors.MatteCharcoal)
             .border(
                 width = if (isLoupeActive) 1.8.dp else 1.2.dp,
-                color = if (isLoupeActive) FieldTerminalColors.AmberPhosphor else FieldTerminalColors.AmberPhosphorMuted,
+                color = if (isLoupeActive) {
+                    FieldTerminalColors.AmberPhosphor
+                } else {
+                    FieldTerminalColors.AmberPhosphorMuted
+                },
                 shape = RoundedCornerShape(3.dp),
             )
             .semantics { this.contentDescription = contentDescription }
@@ -1543,8 +1630,18 @@ private fun SceneLoupeThumbnail(
             drawLine(amber, Offset(size.width - inset, inset), Offset(size.width - inset, inset + leg), strokeW)
             drawLine(amber, Offset(inset, size.height - inset), Offset(inset + leg, size.height - inset), strokeW)
             drawLine(amber, Offset(inset, size.height - inset), Offset(inset, size.height - inset - leg), strokeW)
-            drawLine(amber, Offset(size.width - inset, size.height - inset), Offset(size.width - inset - leg, size.height - inset), strokeW)
-            drawLine(amber, Offset(size.width - inset, size.height - inset), Offset(size.width - inset, size.height - inset - leg), strokeW)
+            drawLine(
+                amber,
+                Offset(size.width - inset, size.height - inset),
+                Offset(size.width - inset - leg, size.height - inset),
+                strokeW,
+            )
+            drawLine(
+                amber,
+                Offset(size.width - inset, size.height - inset),
+                Offset(size.width - inset, size.height - inset - leg),
+                strokeW,
+            )
         }
     }
 }
@@ -1625,6 +1722,8 @@ private fun DrawScope.drawHotspotOutlines(
     }
 }
 
+// Sequential draw passes (cushion, bloom, core, shimmer, lock sweep) for one outline.
+@Suppress("LongMethod")
 private fun DrawScope.drawSingleClueOutline(
     outline: ClueOutline,
     transform: ViewportTransform,
@@ -1734,14 +1833,11 @@ private enum class HotspotPinState {
     COMPLETE,
 }
 
-private fun hotspotPinState(
-    scenario: CaseScenario,
-    spot: SceneHotspotSpec,
-    caseState: CaseState,
-): HotspotPinState = when {
-    scenario.isHotspotComplete(spot, caseState) -> HotspotPinState.COMPLETE
-    spot.id !in caseState.inspectedHotspotIds -> HotspotPinState.UNINSPECTED
-    else -> HotspotPinState.PENDING
-}
+private fun hotspotPinState(scenario: CaseScenario, spot: SceneHotspotSpec, caseState: CaseState): HotspotPinState =
+    when {
+        scenario.isHotspotComplete(spot, caseState) -> HotspotPinState.COMPLETE
+        spot.id !in caseState.inspectedHotspotIds -> HotspotPinState.UNINSPECTED
+        else -> HotspotPinState.PENDING
+    }
 
 private val MutedCompleteGreen = Color(0xFF4F9A6A)

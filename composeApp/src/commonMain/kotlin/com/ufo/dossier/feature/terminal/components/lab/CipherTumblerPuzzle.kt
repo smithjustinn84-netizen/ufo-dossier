@@ -30,10 +30,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.listSaver
-import com.ufo.dossier.core.ui.IntListSaver
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -44,6 +43,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import com.ufo.dossier.core.designsystem.components.rememberShakeOffsetPx
 import com.ufo.dossier.core.designsystem.theme.FieldTerminalColors
+import com.ufo.dossier.core.ui.IntListSaver
 import com.ufo.dossier.domain.model.BenchPuzzleSpec
 import com.ufo.dossier.domain.puzzle.CipherAttemptResult
 import com.ufo.dossier.domain.puzzle.LabPuzzleLogic
@@ -52,7 +52,7 @@ import com.ufo.dossier.domain.puzzle.LabPuzzleLogic
 internal fun CipherTumblerPuzzle(
     id: String,
     puzzle: BenchPuzzleSpec,
-    onSolved: () -> Unit,
+    onSolve: () -> Unit,
     onDirectiveTap: () -> Unit,
     onErrorCue: () -> Unit,
 ) {
@@ -96,7 +96,9 @@ internal fun CipherTumblerPuzzle(
                     color = FieldTerminalColors.AmberPhosphor,
                 )
                 Text(
-                    text = "WHEEL GLYPHS: ${wheelChars.joinToString(" · ")}  |  ● EXACT = right slot · ◐ SHIFT = wrong slot",
+                    text = "WHEEL GLYPHS: ${wheelChars.joinToString(
+                        " · ",
+                    )}  |  ● EXACT = right slot · ◐ SHIFT = wrong slot",
                     style = MaterialTheme.typography.labelSmall,
                     color = FieldTerminalColors.TerminalTextMuted,
                 )
@@ -174,7 +176,13 @@ internal fun CipherTumblerPuzzle(
                     Text(
                         text = "▲",
                         style = MaterialTheme.typography.labelLarge,
-                        color = if (!decrypted && !isLockedOut) FieldTerminalColors.AmberPhosphor else FieldTerminalColors.TerminalTextMuted,
+                        color = if (!decrypted &&
+                            !isLockedOut
+                        ) {
+                            FieldTerminalColors.AmberPhosphor
+                        } else {
+                            FieldTerminalColors.TerminalTextMuted
+                        },
                         modifier = Modifier
                             .clickable(enabled = !decrypted && !isLockedOut, role = Role.Button) {
                                 haptic.performHapticFeedback(HapticFeedbackType.VirtualKey)
@@ -206,7 +214,13 @@ internal fun CipherTumblerPuzzle(
                     Text(
                         text = "▼",
                         style = MaterialTheme.typography.labelLarge,
-                        color = if (!decrypted && !isLockedOut) FieldTerminalColors.AmberPhosphor else FieldTerminalColors.TerminalTextMuted,
+                        color = if (!decrypted &&
+                            !isLockedOut
+                        ) {
+                            FieldTerminalColors.AmberPhosphor
+                        } else {
+                            FieldTerminalColors.TerminalTextMuted
+                        },
                         modifier = Modifier
                             .clickable(enabled = !decrypted && !isLockedOut, role = Role.Button) {
                                 haptic.performHapticFeedback(HapticFeedbackType.VirtualKey)
@@ -248,18 +262,34 @@ internal fun CipherTumblerPuzzle(
                             Text(
                                 text = "#${idx + 1}  [ ${entry.guess.toList().joinToString(" ")} ]",
                                 style = MaterialTheme.typography.labelMedium,
-                                color = if (entry.isSolved) FieldTerminalColors.NominalPhosphor else FieldTerminalColors.AgedManila,
+                                color = if (entry.isSolved) {
+                                    FieldTerminalColors.NominalPhosphor
+                                } else {
+                                    FieldTerminalColors.AgedManila
+                                },
                             )
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 Text(
                                     text = "● ${entry.exactMatches} EXACT",
                                     style = MaterialTheme.typography.labelSmall,
-                                    color = if (entry.exactMatches > 0) FieldTerminalColors.NominalPhosphor else FieldTerminalColors.TerminalTextMuted,
+                                    color = if (entry.exactMatches >
+                                        0
+                                    ) {
+                                        FieldTerminalColors.NominalPhosphor
+                                    } else {
+                                        FieldTerminalColors.TerminalTextMuted
+                                    },
                                 )
                                 Text(
                                     text = "◐ ${entry.shiftedMatches} SHIFT",
                                     style = MaterialTheme.typography.labelSmall,
-                                    color = if (entry.shiftedMatches > 0) FieldTerminalColors.AmberPhosphor else FieldTerminalColors.TerminalTextMuted,
+                                    color = if (entry.shiftedMatches >
+                                        0
+                                    ) {
+                                        FieldTerminalColors.AmberPhosphor
+                                    } else {
+                                        FieldTerminalColors.TerminalTextMuted
+                                    },
                                 )
                                 Text(
                                     text = "○ $misses",
@@ -280,9 +310,10 @@ internal fun CipherTumblerPuzzle(
                     enabled = true,
                     activeText = "DECRYPT RECORD [$targetCode]",
                     lockedText = "",
-                    onClick = onSolved,
+                    onClick = onSolve,
                 )
             }
+
             isLockedOut -> {
                 Button(
                     onClick = {
@@ -304,6 +335,7 @@ internal fun CipherTumblerPuzzle(
                     )
                 }
             }
+
             else -> {
                 val duplicateGuess = attempts.any { it.guess == enteredCode }
                 Button(
@@ -350,12 +382,12 @@ private val CipherAttemptsSaver = listSaver<List<CipherAttemptResult>, Any>(
         attempts.flatMap { listOf(it.guess, it.exactMatches, it.shiftedMatches, it.isSolved) }
     },
     restore = { flat ->
-        flat.chunked(4).map { (guess, exact, shifted, solved) ->
+        flat.chunked(4).map { fields ->
             CipherAttemptResult(
-                guess = guess as String,
-                exactMatches = exact as Int,
-                shiftedMatches = shifted as Int,
-                isSolved = solved as Boolean,
+                guess = fields[0] as String,
+                exactMatches = fields[1] as Int,
+                shiftedMatches = fields[2] as Int,
+                isSolved = fields[3] as Boolean,
             )
         }
     },

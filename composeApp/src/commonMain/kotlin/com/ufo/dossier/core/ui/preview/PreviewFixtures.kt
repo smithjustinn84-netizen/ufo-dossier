@@ -27,8 +27,7 @@ internal object PreviewFixtures {
     val pointPleasant: CaseScenario get() = catalog.all[3]
 
     /** A case as it is first opened, intro already read. */
-    fun fresh(scenario: CaseScenario = hangar18): CaseState =
-        scenario.initialState().copy(introAcknowledged = true)
+    fun fresh(scenario: CaseScenario = hangar18): CaseState = scenario.initialState().copy(introAcknowledged = true)
 
     /**
      * Part-way through EXPLORE: the first [inspectedCount] clues are examined and their words
@@ -51,13 +50,12 @@ internal object PreviewFixtures {
     }
 
     /** Every clue examined, every scan run, every word collected: ready for DEDUCE. */
-    fun readyToDeduce(scenario: CaseScenario = hangar18): CaseState =
-        fresh(scenario).copy(
-            turnNumber = scenario.allHotspots.size,
-            inspectedHotspotIds = scenario.allHotspots.map { it.id }.toSet(),
-            scannedHotspotIds = scenario.allHotspots.filter { it.requiresScan }.map { it.id }.toSet(),
-            collectedWordIds = scenario.allHotspots.flatMap { it.extractableWordIds }.distinct(),
-        )
+    fun readyToDeduce(scenario: CaseScenario = hangar18): CaseState = fresh(scenario).copy(
+        turnNumber = scenario.allHotspots.size,
+        inspectedHotspotIds = scenario.allHotspots.map { it.id }.toSet(),
+        scannedHotspotIds = scenario.allHotspots.filter { it.requiresScan }.map { it.id }.toSet(),
+        collectedWordIds = scenario.allHotspots.flatMap { it.extractableWordIds }.distinct(),
+    )
 
     /**
      * DEDUCE with the first panel filled in and checked. [mistakes] blanks hold a wrong word:
@@ -109,7 +107,9 @@ internal object PreviewFixtures {
             // Same text CaseReducer writes when the last panel is solved.
             verdictSummary = buildString {
                 appendLine("${rank.grade}-RANK // ${rank.codeName}")
-                appendLine("ALL ${scenario.panels.size}/${scenario.panels.size} PANELS DECLASSIFIED IN $submissions VERIFICATIONS")
+                appendLine(
+                    "ALL ${scenario.panels.size}/${scenario.panels.size} PANELS DECLASSIFIED IN $submissions VERIFICATIONS",
+                )
                 scenario.panels.forEach { appendLine("• ${it.title}: ${it.solvedSummary}") }
             }.trimEnd(),
             lastDispatchNote = "CASE DECLASSIFIED — ${rank.grade}-RANK // ${rank.codeName}!",
@@ -123,10 +123,9 @@ internal object PreviewFixtures {
     )
 
     /** The first hotspot in the catalog whose lab bench runs [type]. */
-    fun hotspotWithPuzzle(type: MiniPuzzleType): SceneHotspotSpec =
-        catalog.all.asSequence()
-            .flatMap { it.allHotspots }
-            .first { it.benchPuzzle?.type == type }
+    fun hotspotWithPuzzle(type: MiniPuzzleType): SceneHotspotSpec = catalog.all.asSequence()
+        .flatMap { it.allHotspots }
+        .first { it.benchPuzzle?.type == type }
 
     /** A short investigation timeline for the notes sheet. */
     fun turnLogs(scenario: CaseScenario = hangar18, count: Int = 4): List<TurnLogEntry> =

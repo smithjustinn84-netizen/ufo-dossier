@@ -49,6 +49,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -95,8 +96,8 @@ import com.ufo.dossier.domain.model.PanelFeedbackStatus
 import com.ufo.dossier.domain.model.PanelSegment
 import com.ufo.dossier.domain.model.WordCategory
 import com.ufo.dossier.domain.model.WordTokenSpec
-import kotlin.math.roundToInt
 import org.jetbrains.compose.resources.painterResource
+import kotlin.math.roundToInt
 
 private class OffsetHolder(var value: Offset = Offset.Zero)
 private class RectHolder(var value: Rect = Rect.Zero)
@@ -198,12 +199,15 @@ internal fun DeductionWorkbenchPanel(
         .firstOrNull { !caseState.isPanelSolved(it.id) }
 
     // Only slots that are actually visible in the dossier viewport can receive a drop.
-    fun slotAt(point: Offset): String? =
-        if (!viewportRoot.value.contains(point)) {
-            null
-        } else {
-            slotBounds.entries.firstOrNull { (_, rect) -> rect.inflate(18f).contains(point) }?.key
-        }
+    // The word-chip drag gesture outlives recompositions (keyed on token + panel only), so it must
+    // call the latest assignAndAdvance: an old one would auto-advance using stale placedWords.
+    val latestAssignAndAdvance by rememberUpdatedState(::assignAndAdvance)
+
+    fun slotAt(point: Offset): String? = if (!viewportRoot.value.contains(point)) {
+        null
+    } else {
+        slotBounds.entries.firstOrNull { (_, rect) -> rect.inflate(18f).contains(point) }?.key
+    }
 
     val selectedSlotCategory = activePanel.blanks.firstOrNull { it.id == selectedSlotId }?.hintCategory
 
@@ -271,382 +275,415 @@ internal fun DeductionWorkbenchPanel(
                 }
 
                 // 2. Active Redacted Dossier Panel (Fill-in-the-Blank Sheet)
-            val panelFeedback = caseState.feedbackFor(activePanel.id)
-            val lastSubmissions = remember(activePanel.id) { IntArray(1) { caseState.totalSubmissions } }
-            var rejectShakeEpoch by remember(activePanel.id) { mutableIntStateOf(0) }
-            var justSolved by remember(activePanel.id) { mutableStateOf(false) }
-            SideEffect {
-                if (caseState.totalSubmissions > lastSubmissions[0]) {
-                    when (panelFeedback) {
-                        PanelFeedbackStatus.WRONG_THREE_PLUS -> rejectShakeEpoch++
-                        PanelFeedbackStatus.SOLVED -> justSolved = true
-                        else -> Unit
+                val panelFeedback = caseState.feedbackFor(activePanel.id)
+                val lastSubmissions = remember(activePanel.id) { IntArray(1) { caseState.totalSubmissions } }
+                var rejectShakeEpoch by remember(activePanel.id) { mutableIntStateOf(0) }
+                var justSolved by remember(activePanel.id) { mutableStateOf(false) }
+                SideEffect {
+                    if (caseState.totalSubmissions > lastSubmissions[0]) {
+                        when (panelFeedback) {
+                            PanelFeedbackStatus.WRONG_THREE_PLUS -> rejectShakeEpoch++
+                            PanelFeedbackStatus.SOLVED -> justSolved = true
+                            else -> Unit
+                        }
                     }
+                    lastSubmissions[0] = caseState.totalSubmissions
                 }
-                lastSubmissions[0] = caseState.totalSubmissions
-            }
-            val shakeOffsetPxState = rememberShakeOffsetPx(triggerKey = rejectShakeEpoch, amplitudePx = 14f)
-            val panelBorder by animateColorAsState(
-                targetValue = when (panelFeedback) {
-                    PanelFeedbackStatus.SOLVED -> FieldTerminalColors.NominalPhosphor
-                    PanelFeedbackStatus.CLOSE_TWO_OR_FEWER -> FieldTerminalColors.AmberPhosphor
-                    PanelFeedbackStatus.WRONG_THREE_PLUS -> FieldTerminalColors.RedactedCrimson
-                    PanelFeedbackStatus.UNCHECKED -> FieldTerminalColors.AgedManilaBorder
-                },
-                animationSpec = tween(220),
-                label = "panelBorderColor",
-            )
+                val shakeOffsetPxState = rememberShakeOffsetPx(triggerKey = rejectShakeEpoch, amplitudePx = 14f)
+                val panelBorder by animateColorAsState(
+                    targetValue = when (panelFeedback) {
+                        PanelFeedbackStatus.SOLVED -> FieldTerminalColors.NominalPhosphor
+                        PanelFeedbackStatus.CLOSE_TWO_OR_FEWER -> FieldTerminalColors.AmberPhosphor
+                        PanelFeedbackStatus.WRONG_THREE_PLUS -> FieldTerminalColors.RedactedCrimson
+                        PanelFeedbackStatus.UNCHECKED -> FieldTerminalColors.AgedManilaBorder
+                    },
+                    animationSpec = tween(220),
+                    label = "panelBorderColor",
+                )
 
-            val dossierShape = RoundedCornerShape(4.dp)
-            Surface(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .graphicsLayer { translationX = shakeOffsetPxState.value },
-                color = FieldTerminalColors.AgedManila,
-                contentColor = FieldTerminalColors.DossierInk,
-                shape = dossierShape,
-                border = BorderStroke(1.8.dp, panelBorder),
-                shadowElevation = 4.dp,
-            ) {
-                Column(
+                val dossierShape = RoundedCornerShape(4.dp)
+                Surface(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(dossierShape)
-                        .manilaPaperGrainBackground(baseColor = FieldTerminalColors.AgedManila)
-                        .padding(13.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                        .graphicsLayer { translationX = shakeOffsetPxState.value },
+                    color = FieldTerminalColors.AgedManila,
+                    contentColor = FieldTerminalColors.DossierInk,
+                    shape = dossierShape,
+                    border = BorderStroke(1.8.dp, panelBorder),
+                    shadowElevation = 4.dp,
                 ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically,
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(dossierShape)
+                            .manilaPaperGrainBackground(baseColor = FieldTerminalColors.AgedManila)
+                            .padding(13.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
-                        Text(
-                            text = activePanel.title,
-                            style = MaterialTheme.typography.titleSmall,
-                            color = FieldTerminalColors.DossierInk,
-                            modifier = Modifier.weight(1f),
-                        )
-                        val stamp = when (panelFeedback) {
-                            PanelFeedbackStatus.SOLVED -> "DECLASSIFIED ✓" to FieldTerminalColors.SolvedInk
-                            PanelFeedbackStatus.CLOSE_TWO_OR_FEWER -> "CLOSE" to FieldTerminalColors.CautionInk
-                            PanelFeedbackStatus.WRONG_THREE_PLUS -> "REJECTED" to FieldTerminalColors.ClassifiedStamp
-                            PanelFeedbackStatus.UNCHECKED -> "REDACTED" to FieldTerminalColors.DossierInkMuted
-                        }
-                        if (panelFeedback == PanelFeedbackStatus.SOLVED) {
-                            RubberStampBadge(
-                                text = stamp.first,
-                                tint = stamp.second,
-                                containerColor = FieldTerminalColors.SolvedPaper.copy(alpha = 0.7f),
-                                rotationDegrees = -3f,
-                                animateSlam = justSolved,
-                                borderWidth = 1.4.dp,
-                                horizontalPadding = 7.dp,
-                                verticalPadding = 2.dp,
-                            )
-                        } else {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
                             Text(
-                                text = stamp.first,
-                                style = MaterialTheme.typography.labelSmall,
-                                color = stamp.second,
-                                modifier = Modifier
-                                    .border(1.dp, stamp.second, RoundedCornerShape(2.dp))
-                                    .padding(horizontal = 6.dp, vertical = 2.dp),
+                                text = activePanel.title,
+                                style = MaterialTheme.typography.titleSmall,
+                                color = FieldTerminalColors.DossierInk,
+                                modifier = Modifier.weight(1f),
                             )
+                            val stamp = when (panelFeedback) {
+                                PanelFeedbackStatus.SOLVED -> "DECLASSIFIED ✓" to FieldTerminalColors.SolvedInk
+
+                                PanelFeedbackStatus.CLOSE_TWO_OR_FEWER -> "CLOSE" to FieldTerminalColors.CautionInk
+
+                                PanelFeedbackStatus.WRONG_THREE_PLUS ->
+                                    "REJECTED" to
+                                        FieldTerminalColors.ClassifiedStamp
+
+                                PanelFeedbackStatus.UNCHECKED -> "REDACTED" to FieldTerminalColors.DossierInkMuted
+                            }
+                            if (panelFeedback == PanelFeedbackStatus.SOLVED) {
+                                RubberStampBadge(
+                                    text = stamp.first,
+                                    tint = stamp.second,
+                                    containerColor = FieldTerminalColors.SolvedPaper.copy(alpha = 0.7f),
+                                    rotationDegrees = -3f,
+                                    animateSlam = justSolved,
+                                    borderWidth = 1.4.dp,
+                                    horizontalPadding = 7.dp,
+                                    verticalPadding = 2.dp,
+                                )
+                            } else {
+                                Text(
+                                    text = stamp.first,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = stamp.second,
+                                    modifier = Modifier
+                                        .border(1.dp, stamp.second, RoundedCornerShape(2.dp))
+                                        .padding(horizontal = 6.dp, vertical = 2.dp),
+                                )
+                            }
                         }
-                    }
 
-                    Text(
-                        text = activePanel.subtitle,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = FieldTerminalColors.DossierInkMuted,
-                    )
+                        Text(
+                            text = activePanel.subtitle,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = FieldTerminalColors.DossierInkMuted,
+                        )
 
-                    HorizontalDivider(color = FieldTerminalColors.AgedManilaBorder, thickness = 1.dp)
+                        HorizontalDivider(color = FieldTerminalColors.AgedManilaBorder, thickness = 1.dp)
 
-                    if (activePanel.kind == DeductionPanelKind.IDENTITIES) {
-                        Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
-                            activePanel.identityCards.forEach { card ->
-                                Surface(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    color = Color(0xFFF3EBDA),
-                                    shape = RoundedCornerShape(3.dp),
-                                    border = BorderStroke(1.dp, FieldTerminalColors.AgedManilaBorder),
-                                ) {
-                                    Row(
-                                        modifier = Modifier.padding(9.dp),
-                                        horizontalArrangement = Arrangement.spacedBy(10.dp),
-                                        verticalAlignment = Alignment.Top,
+                        if (activePanel.kind == DeductionPanelKind.IDENTITIES) {
+                            Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                                activePanel.identityCards.forEach { card ->
+                                    Surface(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        color = Color(0xFFF3EBDA),
+                                        shape = RoundedCornerShape(3.dp),
+                                        border = BorderStroke(1.dp, FieldTerminalColors.AgedManilaBorder),
                                     ) {
-                                        Box(
-                                            modifier = Modifier
-                                                .size(58.dp)
-                                                .background(Color(0xFFD5C8A8), RoundedCornerShape(2.dp))
-                                                .border(1.2.dp, FieldTerminalColors.DossierInk, RoundedCornerShape(2.dp))
-                                                .padding(2.dp),
+                                        Row(
+                                            modifier = Modifier.padding(9.dp),
+                                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                            verticalAlignment = Alignment.Top,
                                         ) {
-                                            Image(
-                                                painter = painterResource(DossierAssetRegistry.resolvePortrait(card.portraitAssetKey)),
-                                                contentDescription = card.caption,
-                                                contentScale = ContentScale.Crop,
-                                                modifier = Modifier.matchParentSize(),
-                                            )
-                                        }
-                                        Column(
-                                            modifier = Modifier.weight(1f),
-                                            verticalArrangement = Arrangement.spacedBy(5.dp),
-                                        ) {
-                                            Text(
-                                                text = card.caption,
-                                                style = MaterialTheme.typography.labelSmall,
-                                                color = FieldTerminalColors.DossierInkMuted,
-                                            )
-                                            SegmentFlowLine(
-                                                segments = card.segments,
-                                                scenario = scenario,
-                                                caseState = caseState,
-                                                panel = activePanel,
-                                                isPanelSolved = isPanelSolved,
-                                                selectedSlotId = selectedSlotId,
-                                                hoveredSlotId = hoveredSlotId,
-                                                onRegisterSlotBounds = { id, rect -> slotBounds[id] = rect },
-                                                onClickSlot = ::handleSlotClick,
-                                            )
+                                            Box(
+                                                modifier = Modifier
+                                                    .size(58.dp)
+                                                    .background(Color(0xFFD5C8A8), RoundedCornerShape(2.dp))
+                                                    .border(
+                                                        1.2.dp,
+                                                        FieldTerminalColors.DossierInk,
+                                                        RoundedCornerShape(2.dp),
+                                                    )
+                                                    .padding(2.dp),
+                                            ) {
+                                                Image(
+                                                    painter = painterResource(
+                                                        DossierAssetRegistry.resolvePortrait(card.portraitAssetKey),
+                                                    ),
+                                                    contentDescription = card.caption,
+                                                    contentScale = ContentScale.Crop,
+                                                    modifier = Modifier.matchParentSize(),
+                                                )
+                                            }
+                                            Column(
+                                                modifier = Modifier.weight(1f),
+                                                verticalArrangement = Arrangement.spacedBy(5.dp),
+                                            ) {
+                                                Text(
+                                                    text = card.caption,
+                                                    style = MaterialTheme.typography.labelSmall,
+                                                    color = FieldTerminalColors.DossierInkMuted,
+                                                )
+                                                SegmentFlowLine(
+                                                    segments = card.segments,
+                                                    scenario = scenario,
+                                                    caseState = caseState,
+                                                    panel = activePanel,
+                                                    isPanelSolved = isPanelSolved,
+                                                    selectedSlotId = selectedSlotId,
+                                                    hoveredSlotId = hoveredSlotId,
+                                                    onRegisterSlotBounds = { id, rect -> slotBounds[id] = rect },
+                                                    onClickSlot = ::handleSlotClick,
+                                                )
+                                            }
                                         }
                                     }
                                 }
                             }
-                        }
-                    } else {
-                        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                            activePanel.proseLines.forEach { line ->
-                                SegmentFlowLine(
-                                    segments = line,
-                                    scenario = scenario,
-                                    caseState = caseState,
-                                    panel = activePanel,
-                                    isPanelSolved = isPanelSolved,
-                                    selectedSlotId = selectedSlotId,
-                                    hoveredSlotId = hoveredSlotId,
-                                    onRegisterSlotBounds = { id, rect -> slotBounds[id] = rect },
-                                    onClickSlot = ::handleSlotClick,
-                                )
+                        } else {
+                            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                activePanel.proseLines.forEach { line ->
+                                    SegmentFlowLine(
+                                        segments = line,
+                                        scenario = scenario,
+                                        caseState = caseState,
+                                        panel = activePanel,
+                                        isPanelSolved = isPanelSolved,
+                                        selectedSlotId = selectedSlotId,
+                                        hoveredSlotId = hoveredSlotId,
+                                        onRegisterSlotBounds = { id, rect -> slotBounds[id] = rect },
+                                        onClickSlot = ::handleSlotClick,
+                                    )
+                                }
                             }
                         }
-                    }
 
-                    // "Two or Fewer" Feedback Callout
-                    when (panelFeedback) {
-                        PanelFeedbackStatus.SOLVED -> {
-                            Surface(
-                                modifier = Modifier.fillMaxWidth(),
-                                color = FieldTerminalColors.SolvedPaper,
-                                shape = RoundedCornerShape(3.dp),
-                                border = BorderStroke(1.2.dp, FieldTerminalColors.SolvedInk),
-                            ) {
-                                Text(
-                                    text = "DECLASSIFIED ✓ — ${activePanel.solvedSummary}",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = FieldTerminalColors.SolvedInk,
-                                    modifier = Modifier.padding(9.dp),
-                                )
-                            }
-                            // A solved panel has no word bank, so say where to go next.
-                            nextUnsolvedPanel?.let { next ->
-                                Button(
-                                    onClick = {
-                                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                        onSelectPanel(next.id)
-                                    },
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .heightIn(min = 48.dp),
+                        // "Two or Fewer" Feedback Callout
+                        when (panelFeedback) {
+                            PanelFeedbackStatus.SOLVED -> {
+                                Surface(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    color = FieldTerminalColors.SolvedPaper,
                                     shape = RoundedCornerShape(3.dp),
-                                    colors = ButtonDefaults.buttonColors(
-                                        containerColor = FieldTerminalColors.DossierInk,
-                                        contentColor = FieldTerminalColors.AmberPhosphor,
-                                    ),
+                                    border = BorderStroke(1.2.dp, FieldTerminalColors.SolvedInk),
                                 ) {
                                     Text(
-                                        text = "NEXT PANEL: ${next.kind.tabLabel} ›",
-                                        style = MaterialTheme.typography.labelLarge,
+                                        text = "DECLASSIFIED ✓ — ${activePanel.solvedSummary}",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = FieldTerminalColors.SolvedInk,
+                                        modifier = Modifier.padding(9.dp),
                                     )
                                 }
-                            }
-                        }
-                        PanelFeedbackStatus.CLOSE_TWO_OR_FEWER -> {
-                            Surface(
-                                modifier = Modifier.fillMaxWidth(),
-                                color = FieldTerminalColors.CautionPaper,
-                                shape = RoundedCornerShape(3.dp),
-                                border = BorderStroke(1.2.dp, FieldTerminalColors.CautionInk),
-                            ) {
-                                Column(
-                                    modifier = Modifier.padding(9.dp),
-                                    verticalArrangement = Arrangement.spacedBy(7.dp),
-                                ) {
-                                    Text(
-                                        text = "SO CLOSE — only 1 or 2 blanks are wrong. Re-read your clues, swap a word and verify again.",
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = FieldTerminalColors.CautionInk,
-                                    )
-                                    TerminalChip(
-                                        text = "OPEN CASE NOTES ›",
-                                        contentColor = FieldTerminalColors.CautionInk,
-                                        containerColor = FieldTerminalColors.AgedManilaElevated,
-                                        borderColor = FieldTerminalColors.CautionInk,
+                                // A solved panel has no word bank, so say where to go next.
+                                nextUnsolvedPanel?.let { next ->
+                                    Button(
                                         onClick = {
-                                            haptic.performHapticFeedback(HapticFeedbackType.VirtualKey)
-                                            onOpenNotes()
+                                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                            onSelectPanel(next.id)
                                         },
-                                        minHeight = 32.dp,
-                                    )
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .heightIn(min = 48.dp),
+                                        shape = RoundedCornerShape(3.dp),
+                                        colors = ButtonDefaults.buttonColors(
+                                            containerColor = FieldTerminalColors.DossierInk,
+                                            contentColor = FieldTerminalColors.AmberPhosphor,
+                                        ),
+                                    ) {
+                                        Text(
+                                            text = "NEXT PANEL: ${next.kind.tabLabel} ›",
+                                            style = MaterialTheme.typography.labelLarge,
+                                        )
+                                    }
                                 }
                             }
-                        }
-                        PanelFeedbackStatus.WRONG_THREE_PLUS -> {
-                            Surface(
-                                modifier = Modifier.fillMaxWidth(),
-                                color = FieldTerminalColors.RejectedPaper,
-                                shape = RoundedCornerShape(3.dp),
-                                border = BorderStroke(1.2.dp, FieldTerminalColors.ClassifiedStamp),
-                            ) {
-                                Column(
-                                    modifier = Modifier.padding(9.dp),
-                                    verticalArrangement = Arrangement.spacedBy(7.dp),
+
+                            PanelFeedbackStatus.CLOSE_TWO_OR_FEWER -> {
+                                Surface(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    color = FieldTerminalColors.CautionPaper,
+                                    shape = RoundedCornerShape(3.dp),
+                                    border = BorderStroke(1.2.dp, FieldTerminalColors.CautionInk),
                                 ) {
-                                    Text(
-                                        text = "NOT YET — 3 or more blanks are wrong. Check witness quotes and lab readouts in your notes.",
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = FieldTerminalColors.ClassifiedStamp,
-                                    )
+                                    Column(
+                                        modifier = Modifier.padding(9.dp),
+                                        verticalArrangement = Arrangement.spacedBy(7.dp),
+                                    ) {
+                                        Text(
+                                            text =
+                                                "SO CLOSE — only 1 or 2 blanks are wrong. Re-read your clues, swap a " +
+                                                    "word and verify again.",
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = FieldTerminalColors.CautionInk,
+                                        )
+                                        TerminalChip(
+                                            text = "OPEN CASE NOTES ›",
+                                            contentColor = FieldTerminalColors.CautionInk,
+                                            containerColor = FieldTerminalColors.AgedManilaElevated,
+                                            borderColor = FieldTerminalColors.CautionInk,
+                                            onClick = {
+                                                haptic.performHapticFeedback(HapticFeedbackType.VirtualKey)
+                                                onOpenNotes()
+                                            },
+                                            minHeight = 32.dp,
+                                        )
+                                    }
+                                }
+                            }
+
+                            PanelFeedbackStatus.WRONG_THREE_PLUS -> {
+                                Surface(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    color = FieldTerminalColors.RejectedPaper,
+                                    shape = RoundedCornerShape(3.dp),
+                                    border = BorderStroke(1.2.dp, FieldTerminalColors.ClassifiedStamp),
+                                ) {
+                                    Column(
+                                        modifier = Modifier.padding(9.dp),
+                                        verticalArrangement = Arrangement.spacedBy(7.dp),
+                                    ) {
+                                        Text(
+                                            text =
+                                                "NOT YET — 3 or more blanks are wrong. Check witness quotes and lab " +
+                                                    "readouts in your notes.",
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = FieldTerminalColors.ClassifiedStamp,
+                                        )
+                                        TerminalChip(
+                                            text = "OPEN CASE NOTES ›",
+                                            contentColor = FieldTerminalColors.ClassifiedStamp,
+                                            containerColor = FieldTerminalColors.AgedManilaElevated,
+                                            borderColor = FieldTerminalColors.ClassifiedStamp,
+                                            onClick = {
+                                                haptic.performHapticFeedback(HapticFeedbackType.VirtualKey)
+                                                onOpenNotes()
+                                            },
+                                            minHeight = 32.dp,
+                                        )
+                                    }
+                                }
+                            }
+
+                            PanelFeedbackStatus.UNCHECKED -> Unit
+                        }
+
+                        if (!isPanelSolved) {
+                            val isFilled = scenario.isPanelFilled(activePanel, caseState)
+                            val filledSlotsInPanel = activePanel.blanks
+                                .mapNotNull { blank ->
+                                    caseState.placedWords[blank.id]?.let { wordId -> blank.id to wordId }
+                                }
+                                .toMap()
+                            val verifyPulseState = if (isFilled) {
+                                rememberBreathingPhase(durationMillis = 1200, minValue = 0.55f, maxValue = 1f)
+                            } else {
+                                null
+                            }
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                TerminalTooltip(
+                                    text = "Verify panel (Ctrl+Enter)",
+                                    modifier = Modifier.weight(1f),
+                                ) {
+                                    Button(
+                                        onClick = {
+                                            clearedSnapshot = null
+                                            haptic.performHapticFeedback(HapticFeedbackType.Confirm)
+                                            onSubmitPanel(activePanel.id)
+                                        },
+                                        enabled = isFilled,
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .heightIn(min = 48.dp)
+                                            .then(
+                                                if (verifyPulseState != null) {
+                                                    Modifier.drawWithContent {
+                                                        drawContent()
+                                                        val strokeWidth = 1.8.dp.toPx()
+                                                        val halfStroke = strokeWidth / 2f
+                                                        val cornerRadius = 3.dp.toPx()
+                                                        drawRoundRect(
+                                                            color = FieldTerminalColors.AmberPhosphor.copy(
+                                                                alpha = verifyPulseState.value,
+                                                            ),
+                                                            topLeft = Offset(halfStroke, halfStroke),
+                                                            size = Size(
+                                                                size.width - strokeWidth,
+                                                                size.height - strokeWidth,
+                                                            ),
+                                                            cornerRadius = CornerRadius(cornerRadius, cornerRadius),
+                                                            style = Stroke(width = strokeWidth),
+                                                        )
+                                                    }
+                                                } else {
+                                                    Modifier
+                                                },
+                                            ),
+                                        shape = RoundedCornerShape(3.dp),
+                                        colors = ButtonDefaults.buttonColors(
+                                            containerColor = FieldTerminalColors.DossierInk,
+                                            contentColor = FieldTerminalColors.AmberPhosphor,
+                                            disabledContainerColor = Color(0xFFC8BCA0),
+                                            disabledContentColor = FieldTerminalColors.DossierInkMuted,
+                                        ),
+                                    ) {
+                                        val remaining = activePanel.blanks.count {
+                                            caseState.placedWords[it.id] == null
+                                        }
+                                        Text(
+                                            text = if (isFilled) {
+                                                "VERIFY PANEL ›"
+                                            } else {
+                                                "$remaining BLANK${if (remaining == 1) "" else "S"} LEFT TO FILL"
+                                            },
+                                            style = MaterialTheme.typography.labelLarge,
+                                        )
+                                    }
+                                }
+
+                                if (filledSlotsInPanel.isNotEmpty()) {
                                     TerminalChip(
-                                        text = "OPEN CASE NOTES ›",
+                                        text = "CLEAR",
                                         contentColor = FieldTerminalColors.ClassifiedStamp,
                                         containerColor = FieldTerminalColors.AgedManilaElevated,
-                                        borderColor = FieldTerminalColors.ClassifiedStamp,
+                                        borderColor = FieldTerminalColors.ClassifiedStamp.copy(alpha = 0.7f),
+                                        onClick = {
+                                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                            clearedSnapshot = filledSlotsInPanel
+                                            filledSlotsInPanel.keys.forEach { slotId ->
+                                                onAssignWord(activePanel.id, slotId, null)
+                                            }
+                                            selectedSlotId = activePanel.blanks.firstOrNull()?.id
+                                        },
+                                        minHeight = 48.dp,
+                                        horizontalPadding = 12.dp,
+                                        style = MaterialTheme.typography.labelMedium,
+                                    )
+                                } else if (clearedSnapshot != null) {
+                                    val snapshot = clearedSnapshot!!
+                                    TerminalChip(
+                                        text = "UNDO",
+                                        contentColor = FieldTerminalColors.DossierInk,
+                                        containerColor = FieldTerminalColors.AmberPhosphor,
+                                        borderColor = FieldTerminalColors.DossierInk,
                                         onClick = {
                                             haptic.performHapticFeedback(HapticFeedbackType.VirtualKey)
-                                            onOpenNotes()
-                                        },
-                                        minHeight = 32.dp,
-                                    )
-                                }
-                            }
-                        }
-                        PanelFeedbackStatus.UNCHECKED -> Unit
-                    }
-
-                    if (!isPanelSolved) {
-                        val isFilled = scenario.isPanelFilled(activePanel, caseState)
-                        val filledSlotsInPanel = activePanel.blanks
-                            .mapNotNull { blank -> caseState.placedWords[blank.id]?.let { wordId -> blank.id to wordId } }
-                            .toMap()
-                        val verifyPulseState = if (isFilled) {
-                            rememberBreathingPhase(durationMillis = 1200, minValue = 0.55f, maxValue = 1f)
-                        } else {
-                            null
-                        }
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            TerminalTooltip(
-                                text = "Verify panel (Ctrl+Enter)",
-                                modifier = Modifier.weight(1f),
-                            ) {
-                                Button(
-                                    onClick = {
-                                        clearedSnapshot = null
-                                        haptic.performHapticFeedback(HapticFeedbackType.Confirm)
-                                        onSubmitPanel(activePanel.id)
-                                    },
-                                    enabled = isFilled,
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .heightIn(min = 48.dp)
-                                        .then(
-                                            if (verifyPulseState != null) {
-                                                Modifier.drawWithContent {
-                                                    drawContent()
-                                                    val strokeWidth = 1.8.dp.toPx()
-                                                    val halfStroke = strokeWidth / 2f
-                                                    val cornerRadius = 3.dp.toPx()
-                                                    drawRoundRect(
-                                                        color = FieldTerminalColors.AmberPhosphor.copy(alpha = verifyPulseState.value),
-                                                        topLeft = Offset(halfStroke, halfStroke),
-                                                        size = Size(size.width - strokeWidth, size.height - strokeWidth),
-                                                        cornerRadius = CornerRadius(cornerRadius, cornerRadius),
-                                                        style = Stroke(width = strokeWidth),
-                                                    )
+                                            clearedSnapshot = null
+                                            snapshot.forEach { (slotId, wordId) ->
+                                                onAssignWord(activePanel.id, slotId, wordId)
+                                            }
+                                            selectedSlotId = activePanel.blanks
+                                                .firstOrNull {
+                                                    it.id !in snapshot &&
+                                                        caseState.placedWords[it.id] == null
                                                 }
-                                            } else {
-                                                Modifier
-                                            },
-                                        ),
-                                    shape = RoundedCornerShape(3.dp),
-                                    colors = ButtonDefaults.buttonColors(
-                                        containerColor = FieldTerminalColors.DossierInk,
-                                        contentColor = FieldTerminalColors.AmberPhosphor,
-                                        disabledContainerColor = Color(0xFFC8BCA0),
-                                        disabledContentColor = FieldTerminalColors.DossierInkMuted,
-                                    ),
-                                ) {
-                                    val remaining = activePanel.blanks.count { caseState.placedWords[it.id] == null }
-                                    Text(
-                                        text = if (isFilled) "VERIFY PANEL ›" else "$remaining BLANK${if (remaining == 1) "" else "S"} LEFT TO FILL",
-                                        style = MaterialTheme.typography.labelLarge,
+                                                ?.id ?: activePanel.blanks.firstOrNull()?.id
+                                        },
+                                        minHeight = 48.dp,
+                                        horizontalPadding = 12.dp,
+                                        style = MaterialTheme.typography.labelMedium,
                                     )
                                 }
-                            }
-
-                            if (filledSlotsInPanel.isNotEmpty()) {
-                                TerminalChip(
-                                    text = "CLEAR",
-                                    contentColor = FieldTerminalColors.ClassifiedStamp,
-                                    containerColor = FieldTerminalColors.AgedManilaElevated,
-                                    borderColor = FieldTerminalColors.ClassifiedStamp.copy(alpha = 0.7f),
-                                    onClick = {
-                                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                        clearedSnapshot = filledSlotsInPanel
-                                        filledSlotsInPanel.keys.forEach { slotId ->
-                                            onAssignWord(activePanel.id, slotId, null)
-                                        }
-                                        selectedSlotId = activePanel.blanks.firstOrNull()?.id
-                                    },
-                                    minHeight = 48.dp,
-                                    horizontalPadding = 12.dp,
-                                    style = MaterialTheme.typography.labelMedium,
-                                )
-                            } else if (clearedSnapshot != null) {
-                                val snapshot = clearedSnapshot!!
-                                TerminalChip(
-                                    text = "UNDO",
-                                    contentColor = FieldTerminalColors.DossierInk,
-                                    containerColor = FieldTerminalColors.AmberPhosphor,
-                                    borderColor = FieldTerminalColors.DossierInk,
-                                    onClick = {
-                                        haptic.performHapticFeedback(HapticFeedbackType.VirtualKey)
-                                        clearedSnapshot = null
-                                        snapshot.forEach { (slotId, wordId) ->
-                                            onAssignWord(activePanel.id, slotId, wordId)
-                                        }
-                                        selectedSlotId = activePanel.blanks
-                                            .firstOrNull { it.id !in snapshot && caseState.placedWords[it.id] == null }
-                                            ?.id ?: activePanel.blanks.firstOrNull()?.id
-                                    },
-                                    minHeight = 48.dp,
-                                    horizontalPadding = 12.dp,
-                                    style = MaterialTheme.typography.labelMedium,
-                                )
                             }
                         }
                     }
                 }
             }
-
-        }
 
             // 3. Docked Collapsible Word Bank tray: always reachable next to the blanks (Tap-to-Slot + Drag-and-Drop)
             if (!isPanelSolved) {
@@ -721,13 +758,18 @@ internal fun DeductionWorkbenchPanel(
                                     ) {
                                         val filters: List<Pair<WordCategory?, String>> = listOf(
                                             null to "ALL ${collectedWords.size}",
-                                            WordCategory.PERSON to "WHO ${collectedWords.count { it.category == WordCategory.PERSON }}",
-                                            WordCategory.ACTION to "ACT ${collectedWords.count { it.category == WordCategory.ACTION }}",
-                                            WordCategory.DETAIL to "DATA ${collectedWords.count { it.category == WordCategory.DETAIL }}",
+                                            WordCategory.PERSON to
+                                                "WHO ${collectedWords.count { it.category == WordCategory.PERSON }}",
+                                            WordCategory.ACTION to
+                                                "ACT ${collectedWords.count { it.category == WordCategory.ACTION }}",
+                                            WordCategory.DETAIL to
+                                                "DATA ${collectedWords.count { it.category == WordCategory.DETAIL }}",
                                         )
                                         filters.forEach { (cat, label) ->
                                             val selected = activeCategoryFilter == cat
-                                            val accent = cat?.let(::wordCategoryColor) ?: FieldTerminalColors.AmberPhosphor
+                                            val accent = cat?.let(
+                                                ::wordCategoryColor,
+                                            ) ?: FieldTerminalColors.AmberPhosphor
                                             val filterTooltip = when (cat) {
                                                 null -> "Show all collected words"
                                                 WordCategory.PERSON -> "Show only people"
@@ -743,14 +785,22 @@ internal fun DeductionWorkbenchPanel(
                                                         .heightIn(min = 30.dp)
                                                         .clip(RoundedCornerShape(topStart = 3.dp, topEnd = 3.dp))
                                                         .background(
-                                                            if (selected) accent.copy(alpha = 0.12f) else Color.Transparent,
+                                                            if (selected) {
+                                                                accent.copy(
+                                                                    alpha = 0.12f,
+                                                                )
+                                                            } else {
+                                                                Color.Transparent
+                                                            },
                                                         )
                                                         .clickable(
                                                             interactionSource = filterInteraction,
                                                             indication = null,
                                                             role = Role.Tab,
                                                         ) {
-                                                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                                            haptic.performHapticFeedback(
+                                                                HapticFeedbackType.TextHandleMove,
+                                                            )
                                                             activeCategoryFilterName = cat?.name
                                                         },
                                                     horizontalAlignment = Alignment.CenterHorizontally,
@@ -759,7 +809,11 @@ internal fun DeductionWorkbenchPanel(
                                                     Text(
                                                         text = label,
                                                         style = MaterialTheme.typography.labelSmall,
-                                                        color = if (selected) accent else FieldTerminalColors.TerminalTextMuted,
+                                                        color = if (selected) {
+                                                            accent
+                                                        } else {
+                                                            FieldTerminalColors.TerminalTextMuted
+                                                        },
                                                         modifier = Modifier.padding(horizontal = 4.dp, vertical = 5.dp),
                                                     )
                                                     Box(
@@ -776,202 +830,240 @@ internal fun DeductionWorkbenchPanel(
                                 }
 
                                 if (collectedWords.isEmpty()) {
-                            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                Text(
-                                    text = "Your Word Bank is empty. Explore the Freeze-Frame scenes and tap highlighted words to collect them!",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = FieldTerminalColors.TerminalTextMuted,
-                                )
-                                OutlinedButton(
-                                    onClick = onJumpToExplore,
-                                    modifier = Modifier.fillMaxWidth(),
-                                    shape = RoundedCornerShape(3.dp),
-                                    border = BorderStroke(1.dp, FieldTerminalColors.AmberPhosphor),
-                                ) {
-                                    Text(
-                                        text = "GO TO EXPLORE SCENES >>",
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = FieldTerminalColors.AmberPhosphor,
-                                    )
-                                }
-                            }
-                        } else if (filteredWords.isEmpty()) {
-                            Text(
-                                text = "No words collected in this category yet.",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = FieldTerminalColors.TerminalTextMuted,
-                            )
-                        } else {
-                            val activePanelUsageCounts = activePanel.blanks
-                                .mapNotNull { caseState.placedWords[it.id] }
-                                .groupingBy { it }
-                                .eachCount()
-                            val totalUsageCounts = scenario.panels
-                                .flatMap { it.blanks }
-                                .mapNotNull { caseState.placedWords[it.id] }
-                                .groupingBy { it }
-                                .eachCount()
-                            val bankScroll = rememberScrollState()
-                            Box(modifier = Modifier.fillMaxWidth()) {
-                            FlowRow(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .heightIn(max = bankChipMaxHeight)
-                                    .verticalScroll(bankScroll),
-                                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                                verticalArrangement = Arrangement.spacedBy(6.dp),
-                            ) {
-                                filteredWords.forEach { token ->
-                                    val inPanelCount = activePanelUsageCounts[token.id] ?: 0
-                                    val totalCount = totalUsageCounts[token.id] ?: 0
-                                    val isUsedInPanel = inPanelCount > 0
-                                    val isUsedElsewhere = !isUsedInPanel && totalCount > 0
-                                    val accent = wordCategoryColor(token.category)
-                                    // De-emphasise words that can't fit the selected blank's category hint.
-                                    val isOffHint = selectedSlotCategory != null && token.category != selectedSlotCategory
-                                    val chipAlphaState = animateFloatAsState(
-                                        targetValue = if (isOffHint) 0.4f else 1f,
-                                        animationSpec = tween(160),
-                                        label = "wordBankHintAlpha",
-                                    )
-                                    val chipInteraction = remember(token.id) { MutableInteractionSource() }
-                                    val chipRootOrigin = remember(token.id) { OffsetHolder() }
-
-                                    Box(
-                                        contentAlignment = Alignment.Center,
-                                        modifier = Modifier
-                                            .graphicsLayer { alpha = chipAlphaState.value }
-                                            .tactilePressScale(chipInteraction, pressedScale = 0.93f)
-                                            .onGloballyPositioned { chipRootOrigin.value = it.positionInRoot() }
-                                            .heightIn(min = 36.dp)
-                                            .clip(RoundedCornerShape(3.dp))
-                                            .background(
-                                                if (isUsedInPanel) Color(0xFF1A1F1D) else FieldTerminalColors.MatteCharcoal,
-                                            )
-                                            .border(
-                                                1.1.dp,
-                                                when {
-                                                    isUsedInPanel -> FieldTerminalColors.TerminalBorder
-                                                    isUsedElsewhere -> accent.copy(alpha = 0.65f)
-                                                    else -> accent
-                                                },
-                                                RoundedCornerShape(3.dp),
-                                            )
-                                            .clickable(
-                                                interactionSource = chipInteraction,
-                                                indication = null,
-                                                role = Role.Button,
-                                            ) {
-                                                val targetSlot = selectedSlotId ?: activePanel.blanks.firstOrNull()?.id
-                                                if (targetSlot != null) {
-                                                    haptic.performHapticFeedback(HapticFeedbackType.VirtualKey)
-                                                    assignAndAdvance(targetSlot, token.id)
-                                                }
-                                            }
-                                            .pointerInput(token.id, activePanel.id) {
-                                                // Long-press to drag so a plain swipe scrolls the bank.
-                                                detectDragGesturesAfterLongPress(
-                                                    onDragStart = { localOffset ->
-                                                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                                        draggedWord = token
-                                                        dragFingerRoot = chipRootOrigin.value + localOffset
-                                                        hoveredSlotId = slotAt(dragFingerRoot)
-                                                    },
-                                                    onDrag = { change, dragAmount ->
-                                                        change.consume()
-                                                        dragFingerRoot += dragAmount
-                                                        hoveredSlotId = slotAt(dragFingerRoot)
-                                                    },
-                                                    onDragEnd = {
-                                                        val dropSlot = hoveredSlotId
-                                                        if (dropSlot != null) {
-                                                            haptic.performHapticFeedback(HapticFeedbackType.Confirm)
-                                                            assignAndAdvance(dropSlot, token.id)
-                                                        }
-                                                        draggedWord = null
-                                                        hoveredSlotId = null
-                                                    },
-                                                    onDragCancel = {
-                                                        draggedWord = null
-                                                        hoveredSlotId = null
-                                                    },
-                                                )
-                                            }
-                                            .padding(horizontal = 10.dp, vertical = 6.dp),
-                                    ) {
-                                        Row(
-                                            verticalAlignment = Alignment.CenterVertically,
-                                            horizontalArrangement = Arrangement.spacedBy(5.dp),
+                                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                        Text(
+                                            text =
+                                                "Your Word Bank is empty. Explore the Freeze-Frame scenes and tap " +
+                                                    "highlighted words to collect them!",
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = FieldTerminalColors.TerminalTextMuted,
+                                        )
+                                        OutlinedButton(
+                                            onClick = onJumpToExplore,
+                                            modifier = Modifier.fillMaxWidth(),
+                                            shape = RoundedCornerShape(3.dp),
+                                            border = BorderStroke(1.dp, FieldTerminalColors.AmberPhosphor),
                                         ) {
                                             Text(
-                                                text = token.text,
-                                                style = MaterialTheme.typography.labelMedium,
-                                                color = if (isUsedInPanel) FieldTerminalColors.TerminalTextMuted else FieldTerminalColors.AgedManila,
-                                                textDecoration = if (isUsedInPanel) TextDecoration.LineThrough else null,
+                                                text = "GO TO EXPLORE SCENES >>",
+                                                style = MaterialTheme.typography.labelSmall,
+                                                color = FieldTerminalColors.AmberPhosphor,
                                             )
-                                            if (totalCount > 1) {
-                                                val badgeTint = if (isUsedInPanel) {
-                                                    FieldTerminalColors.AmberPhosphor
-                                                } else {
-                                                    FieldTerminalColors.NominalPhosphor
-                                                }
-                                                val badgeBg = if (isUsedInPanel) {
-                                                    FieldTerminalColors.AmberPhosphorSoft
-                                                } else {
-                                                    Color(0xFF14281D)
-                                                }
-                                                Text(
-                                                    text = "×$totalCount",
-                                                    style = MaterialTheme.typography.labelSmall,
-                                                    color = badgeTint,
-                                                    modifier = Modifier
-                                                        .clip(RoundedCornerShape(2.dp))
-                                                        .background(badgeBg)
-                                                        .padding(horizontal = 4.dp, vertical = 1.dp),
+                                        }
+                                    }
+                                } else if (filteredWords.isEmpty()) {
+                                    Text(
+                                        text = "No words collected in this category yet.",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = FieldTerminalColors.TerminalTextMuted,
+                                    )
+                                } else {
+                                    val activePanelUsageCounts = activePanel.blanks
+                                        .mapNotNull { caseState.placedWords[it.id] }
+                                        .groupingBy { it }
+                                        .eachCount()
+                                    val totalUsageCounts = scenario.panels
+                                        .flatMap { it.blanks }
+                                        .mapNotNull { caseState.placedWords[it.id] }
+                                        .groupingBy { it }
+                                        .eachCount()
+                                    val bankScroll = rememberScrollState()
+                                    Box(modifier = Modifier.fillMaxWidth()) {
+                                        FlowRow(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .heightIn(max = bankChipMaxHeight)
+                                                .verticalScroll(bankScroll),
+                                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                            verticalArrangement = Arrangement.spacedBy(6.dp),
+                                        ) {
+                                            filteredWords.forEach { token ->
+                                                val inPanelCount = activePanelUsageCounts[token.id] ?: 0
+                                                val totalCount = totalUsageCounts[token.id] ?: 0
+                                                val isUsedInPanel = inPanelCount > 0
+                                                val isUsedElsewhere = !isUsedInPanel && totalCount > 0
+                                                val accent = wordCategoryColor(token.category)
+                                                // De-emphasise words that can't fit the selected blank's category hint.
+                                                val isOffHint =
+                                                    selectedSlotCategory != null &&
+                                                        token.category != selectedSlotCategory
+                                                val chipAlphaState = animateFloatAsState(
+                                                    targetValue = if (isOffHint) 0.4f else 1f,
+                                                    animationSpec = tween(160),
+                                                    label = "wordBankHintAlpha",
                                                 )
-                                            } else if (totalCount == 1) {
-                                                val dotColor = if (isUsedInPanel) {
-                                                    FieldTerminalColors.AmberPhosphor
-                                                } else {
-                                                    FieldTerminalColors.NominalPhosphor.copy(alpha = 0.75f)
-                                                }
+                                                val chipInteraction = remember(token.id) { MutableInteractionSource() }
+                                                val chipRootOrigin = remember(token.id) { OffsetHolder() }
+
                                                 Box(
+                                                    contentAlignment = Alignment.Center,
                                                     modifier = Modifier
-                                                        .size(6.dp)
-                                                        .clip(CircleShape)
-                                                        .background(dotColor),
-                                                )
+                                                        .graphicsLayer { alpha = chipAlphaState.value }
+                                                        .tactilePressScale(chipInteraction, pressedScale = 0.93f)
+                                                        .onGloballyPositioned {
+                                                            chipRootOrigin.value =
+                                                                it.positionInRoot()
+                                                        }
+                                                        .heightIn(min = 36.dp)
+                                                        .clip(RoundedCornerShape(3.dp))
+                                                        .background(
+                                                            if (isUsedInPanel) {
+                                                                Color(
+                                                                    0xFF1A1F1D,
+                                                                )
+                                                            } else {
+                                                                FieldTerminalColors.MatteCharcoal
+                                                            },
+                                                        )
+                                                        .border(
+                                                            1.1.dp,
+                                                            when {
+                                                                isUsedInPanel -> FieldTerminalColors.TerminalBorder
+                                                                isUsedElsewhere -> accent.copy(alpha = 0.65f)
+                                                                else -> accent
+                                                            },
+                                                            RoundedCornerShape(3.dp),
+                                                        )
+                                                        .clickable(
+                                                            interactionSource = chipInteraction,
+                                                            indication = null,
+                                                            role = Role.Button,
+                                                        ) {
+                                                            val targetSlot =
+                                                                selectedSlotId ?: activePanel.blanks.firstOrNull()?.id
+                                                            if (targetSlot != null) {
+                                                                haptic.performHapticFeedback(
+                                                                    HapticFeedbackType.VirtualKey,
+                                                                )
+                                                                assignAndAdvance(targetSlot, token.id)
+                                                            }
+                                                        }
+                                                        .pointerInput(token.id, activePanel.id) {
+                                                            // Long-press to drag so a plain swipe scrolls the bank.
+                                                            detectDragGesturesAfterLongPress(
+                                                                onDragStart = { localOffset ->
+                                                                    haptic.performHapticFeedback(
+                                                                        HapticFeedbackType.TextHandleMove,
+                                                                    )
+                                                                    draggedWord = token
+                                                                    dragFingerRoot = chipRootOrigin.value + localOffset
+                                                                    hoveredSlotId = slotAt(dragFingerRoot)
+                                                                },
+                                                                onDrag = { change, dragAmount ->
+                                                                    change.consume()
+                                                                    dragFingerRoot += dragAmount
+                                                                    hoveredSlotId = slotAt(dragFingerRoot)
+                                                                },
+                                                                onDragEnd = {
+                                                                    val dropSlot = hoveredSlotId
+                                                                    if (dropSlot != null) {
+                                                                        haptic.performHapticFeedback(
+                                                                            HapticFeedbackType.Confirm,
+                                                                        )
+                                                                        latestAssignAndAdvance(dropSlot, token.id)
+                                                                    }
+                                                                    draggedWord = null
+                                                                    hoveredSlotId = null
+                                                                },
+                                                                onDragCancel = {
+                                                                    draggedWord = null
+                                                                    hoveredSlotId = null
+                                                                },
+                                                            )
+                                                        }
+                                                        .padding(horizontal = 10.dp, vertical = 6.dp),
+                                                ) {
+                                                    Row(
+                                                        verticalAlignment = Alignment.CenterVertically,
+                                                        horizontalArrangement = Arrangement.spacedBy(5.dp),
+                                                    ) {
+                                                        Text(
+                                                            text = token.text,
+                                                            style = MaterialTheme.typography.labelMedium,
+                                                            color = if (isUsedInPanel) {
+                                                                FieldTerminalColors.TerminalTextMuted
+                                                            } else {
+                                                                FieldTerminalColors.AgedManila
+                                                            },
+                                                            textDecoration = if (isUsedInPanel) {
+                                                                TextDecoration.LineThrough
+                                                            } else {
+                                                                null
+                                                            },
+                                                        )
+                                                        if (totalCount > 1) {
+                                                            val badgeTint = if (isUsedInPanel) {
+                                                                FieldTerminalColors.AmberPhosphor
+                                                            } else {
+                                                                FieldTerminalColors.NominalPhosphor
+                                                            }
+                                                            val badgeBg = if (isUsedInPanel) {
+                                                                FieldTerminalColors.AmberPhosphorSoft
+                                                            } else {
+                                                                Color(0xFF14281D)
+                                                            }
+                                                            Text(
+                                                                text = "×$totalCount",
+                                                                style = MaterialTheme.typography.labelSmall,
+                                                                color = badgeTint,
+                                                                modifier = Modifier
+                                                                    .clip(RoundedCornerShape(2.dp))
+                                                                    .background(badgeBg)
+                                                                    .padding(horizontal = 4.dp, vertical = 1.dp),
+                                                            )
+                                                        } else if (totalCount == 1) {
+                                                            val dotColor = if (isUsedInPanel) {
+                                                                FieldTerminalColors.AmberPhosphor
+                                                            } else {
+                                                                FieldTerminalColors.NominalPhosphor.copy(alpha = 0.75f)
+                                                            }
+                                                            Box(
+                                                                modifier = Modifier
+                                                                    .size(6.dp)
+                                                                    .clip(CircleShape)
+                                                                    .background(dotColor),
+                                                            )
+                                                        }
+                                                    }
+                                                }
                                             }
+                                        }
+                                        // Scroll affordance: words hidden below the fold must never look "uncollected".
+                                        if (bankScroll.canScrollForward) {
+                                            Box(
+                                                modifier = Modifier
+                                                    .align(Alignment.BottomCenter)
+                                                    .fillMaxWidth()
+                                                    .height(30.dp)
+                                                    .background(
+                                                        Brush.verticalGradient(
+                                                            listOf(
+                                                                Color.Transparent,
+                                                                FieldTerminalColors.TerminalPanel,
+                                                            ),
+                                                        ),
+                                                    ),
+                                            )
+                                            Text(
+                                                text = "▼ SCROLL FOR MORE",
+                                                style = MaterialTheme.typography.labelSmall,
+                                                color = FieldTerminalColors.AmberPhosphor,
+                                                modifier = Modifier
+                                                    .align(Alignment.BottomEnd)
+                                                    .background(
+                                                        FieldTerminalColors.MatteCharcoal,
+                                                        RoundedCornerShape(3.dp),
+                                                    )
+                                                    .border(
+                                                        1.dp,
+                                                        FieldTerminalColors.AmberPhosphorMuted,
+                                                        RoundedCornerShape(3.dp),
+                                                    )
+                                                    .padding(horizontal = 6.dp, vertical = 2.dp),
+                                            )
                                         }
                                     }
                                 }
-                            }
-                            // Scroll affordance: words hidden below the fold must never look "uncollected".
-                            if (bankScroll.canScrollForward) {
-                                Box(
-                                    modifier = Modifier
-                                        .align(Alignment.BottomCenter)
-                                        .fillMaxWidth()
-                                        .height(30.dp)
-                                        .background(
-                                            Brush.verticalGradient(
-                                                listOf(Color.Transparent, FieldTerminalColors.TerminalPanel),
-                                            ),
-                                        ),
-                                )
-                                Text(
-                                    text = "▼ SCROLL FOR MORE",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = FieldTerminalColors.AmberPhosphor,
-                                    modifier = Modifier
-                                        .align(Alignment.BottomEnd)
-                                        .background(FieldTerminalColors.MatteCharcoal, RoundedCornerShape(3.dp))
-                                        .border(1.dp, FieldTerminalColors.AmberPhosphorMuted, RoundedCornerShape(3.dp))
-                                        .padding(horizontal = 6.dp, vertical = 2.dp),
-                                )
-                            }
-                            }
-                        }
                             }
                         }
                     }
@@ -1125,7 +1217,9 @@ private fun SegmentFlowLine(
                                         val insetX = 5.dp.toPx()
                                         val lineWidth = (size.width - insetX * 2f).coerceAtLeast(0f)
                                         drawRect(
-                                            color = FieldTerminalColors.DossierInk.copy(alpha = selectedPulseState.value),
+                                            color = FieldTerminalColors.DossierInk.copy(
+                                                alpha = selectedPulseState.value,
+                                            ),
                                             topLeft = Offset(insetX, size.height - underlineHeight - 2.dp.toPx()),
                                             size = Size(lineWidth, underlineHeight),
                                         )
@@ -1166,7 +1260,9 @@ private fun SegmentFlowLine(
                                 text = when {
                                     // The cursor on a filled blank shows the tap-again-to-clear control.
                                     placedToken != null && isSelected -> "${placedToken.text}  ✕"
+
                                     placedToken != null -> placedToken.text
+
                                     else -> "_ $hintTag _"
                                 },
                                 style = MaterialTheme.typography.labelMedium,
@@ -1181,11 +1277,7 @@ private fun SegmentFlowLine(
 }
 
 @Composable
-private fun CaseVictoryCard(
-    caseState: CaseState,
-    onBackToArchive: () -> Unit,
-    onResetCase: () -> Unit,
-) {
+private fun CaseVictoryCard(caseState: CaseState, onBackToArchive: () -> Unit, onResetCase: () -> Unit) {
     val rank = caseState.finalRank ?: CaseRank.B
     val stampColor = when (rank) {
         CaseRank.S -> FieldTerminalColors.NominalPhosphor

@@ -1,7 +1,6 @@
 package com.ufo.dossier.domain.engine
 
 import com.ufo.dossier.domain.model.CaseRank
-import com.ufo.dossier.domain.model.CaseScenario
 import com.ufo.dossier.domain.model.CaseState
 import com.ufo.dossier.domain.model.DeductionPanelSpec
 import com.ufo.dossier.domain.model.PanelFeedbackStatus
@@ -143,7 +142,10 @@ class CaseReducerTest {
     fun placingIntoAnUnknownSlotIsRejected() {
         val state = collectEverything()
         val panel = scenario.panels.first()
-        val result = reduce(state, CaseEvent.BlankWordAssigned(panel.id, "slot_missing", state.collectedWordIds.first()))
+        val result = reduce(
+            state,
+            CaseEvent.BlankWordAssigned(panel.id, "slot_missing", state.collectedWordIds.first()),
+        )
         assertFalse(result.stateMutated)
     }
 
@@ -312,7 +314,10 @@ class CaseReducerTest {
             state = reduce(state, CaseEvent.PanelSubmitted(last.id)).newState
             assertEquals(PanelFeedbackStatus.CLOSE_TWO_OR_FEWER, state.feedbackFor(last.id))
         }
-        state = reduce(state, CaseEvent.BlankWordAssigned(last.id, firstBlank.id, firstBlank.expectedWordIds.first())).newState
+        state = reduce(
+            state,
+            CaseEvent.BlankWordAssigned(last.id, firstBlank.id, firstBlank.expectedWordIds.first()),
+        ).newState
         return reduce(state, CaseEvent.PanelSubmitted(last.id)).newState
     }
 }

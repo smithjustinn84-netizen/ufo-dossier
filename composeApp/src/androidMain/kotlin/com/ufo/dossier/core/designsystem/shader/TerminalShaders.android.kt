@@ -3,6 +3,7 @@ package com.ufo.dossier.core.designsystem.shader
 import android.graphics.RenderEffect
 import android.graphics.RuntimeShader
 import android.os.Build
+import androidx.annotation.ChecksSdkIntAtLeast
 import androidx.annotation.RequiresApi
 import androidx.compose.foundation.background
 import androidx.compose.ui.Modifier
@@ -23,8 +24,8 @@ import androidx.compose.ui.node.invalidateLayer
 import androidx.compose.ui.platform.InspectorInfo
 import androidx.compose.ui.unit.Constraints
 
-actual fun supportsRuntimeShaders(): Boolean =
-    Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
+@ChecksSdkIntAtLeast(api = Build.VERSION_CODES.TIRAMISU)
+actual fun supportsRuntimeShaders(): Boolean = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
 
 actual fun Modifier.uvIsotopeLensEffect(
     lensNormProvider: () -> Offset,
@@ -75,10 +76,7 @@ actual fun Modifier.crtOscilloscopeEffect(
     )
 }
 
-actual fun Modifier.opticalLoupeEffect(
-    zoomAmountProvider: () -> Float,
-    enabled: Boolean,
-): Modifier {
+actual fun Modifier.opticalLoupeEffect(zoomAmountProvider: () -> Float, enabled: Boolean): Modifier {
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return this
     return opticalLoupeEffectApi33(
         zoomAmountProvider = zoomAmountProvider,
@@ -169,7 +167,8 @@ private class UvIsotopeLensEffectNode(
     private var lockProgressProvider: () -> Float,
     private var timeSecProvider: () -> Float,
     private var enabled: Boolean,
-) : Modifier.Node(), LayoutModifierNode {
+) : Modifier.Node(),
+    LayoutModifierNode {
 
     private val shader = RuntimeShader(TerminalShaderSources.UV_ISOTOPE_LENS)
     private var clampedRadius: Float = TerminalShaderMath.clampBeamRadius(beamRadiusNorm)
@@ -218,10 +217,7 @@ private class UvIsotopeLensEffectNode(
         }
     }
 
-    override fun MeasureScope.measure(
-        measurable: Measurable,
-        constraints: Constraints,
-    ): MeasureResult {
+    override fun MeasureScope.measure(measurable: Measurable, constraints: Constraints): MeasureResult {
         val placeable = measurable.measure(constraints)
         return layout(placeable.width, placeable.height) {
             placeable.placeWithLayer(0, 0, layerBlock = layerBlock)
@@ -284,7 +280,8 @@ private class FilmGateDefocusEffectNode(
     private var frameIndex: Int,
     private var timeSecProvider: () -> Float,
     private var enabled: Boolean,
-) : Modifier.Node(), LayoutModifierNode {
+) : Modifier.Node(),
+    LayoutModifierNode {
 
     private val shader = RuntimeShader(TerminalShaderSources.FILM_GATE_DEFOCUS)
 
@@ -331,10 +328,7 @@ private class FilmGateDefocusEffectNode(
         }
     }
 
-    override fun MeasureScope.measure(
-        measurable: Measurable,
-        constraints: Constraints,
-    ): MeasureResult {
+    override fun MeasureScope.measure(measurable: Measurable, constraints: Constraints): MeasureResult {
         val placeable = measurable.measure(constraints)
         return layout(placeable.width, placeable.height) {
             placeable.placeWithLayer(0, 0, layerBlock = layerBlock)
@@ -391,7 +385,8 @@ private class CrtOscilloscopeEffectNode(
     private var isLocked: Boolean,
     private var timeSecProvider: () -> Float,
     private var enabled: Boolean,
-) : Modifier.Node(), LayoutModifierNode {
+) : Modifier.Node(),
+    LayoutModifierNode {
 
     private val shader = RuntimeShader(TerminalShaderSources.CRT_OSCILLOSCOPE)
 
@@ -414,12 +409,7 @@ private class CrtOscilloscopeEffectNode(
         }
     }
 
-    fun update(
-        lockScoreProvider: () -> Float,
-        isLocked: Boolean,
-        timeSecProvider: () -> Float,
-        enabled: Boolean,
-    ) {
+    fun update(lockScoreProvider: () -> Float, isLocked: Boolean, timeSecProvider: () -> Float, enabled: Boolean) {
         val changed = this.lockScoreProvider != lockScoreProvider ||
             this.isLocked != isLocked ||
             this.timeSecProvider != timeSecProvider ||
@@ -433,10 +423,7 @@ private class CrtOscilloscopeEffectNode(
         }
     }
 
-    override fun MeasureScope.measure(
-        measurable: Measurable,
-        constraints: Constraints,
-    ): MeasureResult {
+    override fun MeasureScope.measure(measurable: Measurable, constraints: Constraints): MeasureResult {
         val placeable = measurable.measure(constraints)
         return layout(placeable.width, placeable.height) {
             placeable.placeWithLayer(0, 0, layerBlock = layerBlock)
@@ -445,19 +432,15 @@ private class CrtOscilloscopeEffectNode(
 }
 
 @RequiresApi(Build.VERSION_CODES.TIRAMISU)
-private fun Modifier.opticalLoupeEffectApi33(
-    zoomAmountProvider: () -> Float,
-    enabled: Boolean,
-): Modifier = this then OpticalLoupeEffectElement(
-    zoomAmountProvider = zoomAmountProvider,
-    enabled = enabled,
-)
+private fun Modifier.opticalLoupeEffectApi33(zoomAmountProvider: () -> Float, enabled: Boolean): Modifier =
+    this then OpticalLoupeEffectElement(
+        zoomAmountProvider = zoomAmountProvider,
+        enabled = enabled,
+    )
 
 @RequiresApi(Build.VERSION_CODES.TIRAMISU)
-private data class OpticalLoupeEffectElement(
-    val zoomAmountProvider: () -> Float,
-    val enabled: Boolean,
-) : ModifierNodeElement<OpticalLoupeEffectNode>() {
+private data class OpticalLoupeEffectElement(val zoomAmountProvider: () -> Float, val enabled: Boolean) :
+    ModifierNodeElement<OpticalLoupeEffectNode>() {
     override fun create(): OpticalLoupeEffectNode = OpticalLoupeEffectNode(
         zoomAmountProvider = zoomAmountProvider,
         enabled = enabled,
@@ -477,10 +460,9 @@ private data class OpticalLoupeEffectElement(
 }
 
 @RequiresApi(Build.VERSION_CODES.TIRAMISU)
-private class OpticalLoupeEffectNode(
-    private var zoomAmountProvider: () -> Float,
-    private var enabled: Boolean,
-) : Modifier.Node(), LayoutModifierNode {
+private class OpticalLoupeEffectNode(private var zoomAmountProvider: () -> Float, private var enabled: Boolean) :
+    Modifier.Node(),
+    LayoutModifierNode {
 
     private val shader = RuntimeShader(TerminalShaderSources.OPTICAL_LOUPE)
 
@@ -500,10 +482,7 @@ private class OpticalLoupeEffectNode(
         }
     }
 
-    fun update(
-        zoomAmountProvider: () -> Float,
-        enabled: Boolean,
-    ) {
+    fun update(zoomAmountProvider: () -> Float, enabled: Boolean) {
         val changed = this.zoomAmountProvider != zoomAmountProvider ||
             this.enabled != enabled
         this.zoomAmountProvider = zoomAmountProvider
@@ -513,10 +492,7 @@ private class OpticalLoupeEffectNode(
         }
     }
 
-    override fun MeasureScope.measure(
-        measurable: Measurable,
-        constraints: Constraints,
-    ): MeasureResult {
+    override fun MeasureScope.measure(measurable: Measurable, constraints: Constraints): MeasureResult {
         val placeable = measurable.measure(constraints)
         return layout(placeable.width, placeable.height) {
             placeable.placeWithLayer(0, 0, layerBlock = layerBlock)
@@ -567,7 +543,8 @@ private class CrtScanlineShaderOverlayNode(
     private var lineAlpha: Float,
     private var vignetteAlpha: Float,
     private var timeSecProvider: (() -> Float)?,
-) : Modifier.Node(), DrawModifierNode {
+) : Modifier.Node(),
+    DrawModifierNode {
 
     private val shader = RuntimeShader(TerminalShaderSources.CRT_SCANLINE_OVERLAY)
     private val brush = ShaderBrush(shader)
@@ -578,11 +555,7 @@ private class CrtScanlineShaderOverlayNode(
         syncStaticUniforms()
     }
 
-    fun update(
-        lineAlpha: Float,
-        vignetteAlpha: Float,
-        timeSecProvider: (() -> Float)?,
-    ) {
+    fun update(lineAlpha: Float, vignetteAlpha: Float, timeSecProvider: (() -> Float)?) {
         val changed = this.lineAlpha != lineAlpha ||
             this.vignetteAlpha != vignetteAlpha ||
             this.timeSecProvider != timeSecProvider
@@ -664,7 +637,8 @@ private class ManilaPaperGrainBackgroundNode(
     private var baseColor: Color,
     private var grainStrength: Float,
     private var edgeWearStrength: Float,
-) : Modifier.Node(), DrawModifierNode {
+) : Modifier.Node(),
+    DrawModifierNode {
 
     private val shader = RuntimeShader(TerminalShaderSources.MANILA_PAPER_GRAIN)
     private val brush = ShaderBrush(shader)
@@ -675,11 +649,7 @@ private class ManilaPaperGrainBackgroundNode(
         syncStaticUniforms()
     }
 
-    fun update(
-        baseColor: Color,
-        grainStrength: Float,
-        edgeWearStrength: Float,
-    ) {
+    fun update(baseColor: Color, grainStrength: Float, edgeWearStrength: Float) {
         val changed = this.baseColor != baseColor ||
             this.grainStrength != grainStrength ||
             this.edgeWearStrength != edgeWearStrength

@@ -275,25 +275,17 @@ object DossierAssetRegistry {
     val sceneKeys: List<String> =
         DossierAsset.entries.filter { it.kind == AssetKind.SCENE }.map { it.key }
 
-    fun findOrFallback(
-        key: String?,
-        fallback: DossierAsset = DossierAsset.ARTIFACT_REDACTED_MEMO,
-    ): DossierAsset {
+    fun findOrFallback(key: String?, fallback: DossierAsset = DossierAsset.ARTIFACT_REDACTED_MEMO): DossierAsset {
         if (key.isNullOrBlank()) return fallback
         return byKey[key.trim().lowercase()] ?: fallback
     }
 
-    fun resolve(
-        key: String?,
-        fallback: DossierAsset = DossierAsset.ARTIFACT_REDACTED_MEMO,
-    ): DrawableResource = findOrFallback(key, fallback).resource
+    fun resolve(key: String?, fallback: DossierAsset = DossierAsset.ARTIFACT_REDACTED_MEMO): DrawableResource =
+        findOrFallback(key, fallback).resource
 
-    fun resolveScene(key: String?): DrawableResource =
-        resolve(key, fallback = DossierAsset.SCENE_DESERT_HANGAR)
+    fun resolveScene(key: String?): DrawableResource = resolve(key, fallback = DossierAsset.SCENE_DESERT_HANGAR)
 
-    fun resolvePortrait(key: String?): DrawableResource =
-        resolve(key, fallback = DossierAsset.PORTRAIT_RADAR_OPERATOR)
+    fun resolvePortrait(key: String?): DrawableResource = resolve(key, fallback = DossierAsset.PORTRAIT_RADAR_OPERATOR)
 
-    fun resolveArtifact(key: String?): DrawableResource =
-        resolve(key, fallback = DossierAsset.ARTIFACT_REDACTED_MEMO)
+    fun resolveArtifact(key: String?): DrawableResource = resolve(key, fallback = DossierAsset.ARTIFACT_REDACTED_MEMO)
 }

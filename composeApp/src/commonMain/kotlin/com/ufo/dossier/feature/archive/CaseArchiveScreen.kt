@@ -35,7 +35,6 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ufo.dossier.core.designsystem.components.CrtScanlineOverlay
@@ -94,6 +93,7 @@ fun CaseArchiveScreen(
     scenarios: List<CaseScenario>,
     savedStates: Map<String, CaseState>,
     onSelectCase: (CaseScenario) -> Unit,
+    modifier: Modifier = Modifier,
     recentCaseIds: List<String> = emptyList(),
     isSoundMuted: Boolean = false,
     onBackToTitle: (() -> Unit)? = null,
@@ -123,7 +123,7 @@ fun CaseArchiveScreen(
     val haptic = LocalHapticFeedback.current
 
     Scaffold(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxSize()
             .background(FieldTerminalColors.MatteCharcoal)
             .windowInsetsPadding(WindowInsets.safeDrawing)
@@ -297,11 +297,7 @@ private fun ArchiveProgressStrip(statuses: List<ArchiveCaseStatus>) {
 }
 
 @Composable
-private fun ArchiveSectionHeader(
-    title: String,
-    count: Int,
-    status: ArchiveCaseStatus,
-) {
+private fun ArchiveSectionHeader(title: String, count: Int, status: ArchiveCaseStatus) {
     Row(
         modifier = Modifier
             .fillMaxWidth()

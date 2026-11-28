@@ -69,7 +69,10 @@ class RoomCaseRepositoryTest {
 
     @Test
     fun unknownJsonKeysFromNewerBuildsAreIgnored() = runTest {
-        val encoded = Json { encodeDefaults = true }.encodeToString(CaseState.serializer(), hangar.initialState().copy(turnNumber = 3))
+        val encoded = Json { encodeDefaults = true }.encodeToString(
+            CaseState.serializer(),
+            hangar.initialState().copy(turnNumber = 3),
+        )
         putRaw(hangar.id, encoded.dropLast(1) + ""","futureField":{"x":1}}""")
 
         assertEquals(3, repository.getOrInitializeCase(hangar).turnNumber)
@@ -89,9 +92,12 @@ class RoomCaseRepositoryTest {
     fun unusableSavesFallBackToAFreshCaseAndAreRewritten() = runTest {
         val unusable = mapOf(
             "corrupt json" to "{not json",
-            "legacy save without schemaVersion" to """{"caseId":"${hangar.id}","turnNumber":12,"activeSceneId":"scene_h18_tarmac"}""",
-            "older schema" to """{"schemaVersion":3,"caseId":"${hangar.id}","turnNumber":12,"activeSceneId":"scene_h18_tarmac"}""",
-            "blank active scene" to """{"schemaVersion":${CaseState.CURRENT_SCHEMA_VERSION},"caseId":"${hangar.id}","turnNumber":12,"activeSceneId":""}""",
+            "legacy save without schemaVersion" to
+                """{"caseId":"${hangar.id}","turnNumber":12,"activeSceneId":"scene_h18_tarmac"}""",
+            "older schema" to
+                """{"schemaVersion":3,"caseId":"${hangar.id}","turnNumber":12,"activeSceneId":"scene_h18_tarmac"}""",
+            "blank active scene" to
+                """{"schemaVersion":${CaseState.CURRENT_SCHEMA_VERSION},"caseId":"${hangar.id}","turnNumber":12,"activeSceneId":""}""",
         )
         unusable.forEach { (label, json) ->
             putRaw(hangar.id, json)
@@ -114,9 +120,12 @@ class RoomCaseRepositoryTest {
     @Test
     fun observeAllDropsUnknownCasesAndOrdersByMostRecentlySaved() = runTest {
         val ids = catalog.all.map { it.id }
-        clock.now = 100; repository.saveCaseState(catalog.byId(ids[0]).initialState())
-        clock.now = 300; repository.saveCaseState(catalog.byId(ids[1]).initialState())
-        clock.now = 200; repository.saveCaseState(catalog.byId(ids[2]).initialState())
+        clock.now = 100
+        repository.saveCaseState(catalog.byId(ids[0]).initialState())
+        clock.now = 300
+        repository.saveCaseState(catalog.byId(ids[1]).initialState())
+        clock.now = 200
+        repository.saveCaseState(catalog.byId(ids[2]).initialState())
         putRaw("case_from_a_removed_dlc", "{}", updatedAt = 999)
 
         val all = repository.observeAllCaseStates().first()
@@ -126,7 +135,15 @@ class RoomCaseRepositoryTest {
     @Test
     fun turnLogsMapBackNewestFirst() = runTest {
         repeat(3) { i ->
-            repository.appendTurnLog(TurnLogEntry(caseId = hangar.id, turnNumber = i, actionId = "a$i", summary = "s$i", timestampMillis = i * 10L))
+            repository.appendTurnLog(
+                TurnLogEntry(
+                    caseId = hangar.id,
+                    turnNumber = i,
+                    actionId = "a$i",
+                    summary = "s$i",
+                    timestampMillis = i * 10L,
+                ),
+            )
         }
         val logs = repository.observeTurnLogs(hangar.id).first()
         assertEquals(listOf(2, 1, 0), logs.map { it.turnNumber })
@@ -139,8 +156,12 @@ class RoomCaseRepositoryTest {
         val other = catalog.all.first { it.id != hangar.id }
         repository.saveCaseState(hangar.initialState().copy(turnNumber = 7))
         repository.saveCaseState(other.initialState().copy(turnNumber = 4))
-        repository.appendTurnLog(TurnLogEntry(caseId = hangar.id, turnNumber = 7, actionId = "x", summary = "x", timestampMillis = 0))
-        repository.appendTurnLog(TurnLogEntry(caseId = other.id, turnNumber = 4, actionId = "y", summary = "y", timestampMillis = 0))
+        repository.appendTurnLog(
+            TurnLogEntry(caseId = hangar.id, turnNumber = 7, actionId = "x", summary = "x", timestampMillis = 0),
+        )
+        repository.appendTurnLog(
+            TurnLogEntry(caseId = other.id, turnNumber = 4, actionId = "y", summary = "y", timestampMillis = 0),
+        )
 
         val fresh = repository.resetCase(hangar)
 
@@ -155,7 +176,9 @@ class RoomCaseRepositoryTest {
     fun resetAllCasesPurgesEveryCatalogCase() = runTest {
         catalog.all.forEach { scenario ->
             repository.saveCaseState(scenario.initialState().copy(turnNumber = 5))
-            repository.appendTurnLog(TurnLogEntry(caseId = scenario.id, turnNumber = 5, actionId = "x", summary = "x", timestampMillis = 0))
+            repository.appendTurnLog(
+                TurnLogEntry(caseId = scenario.id, turnNumber = 5, actionId = "x", summary = "x", timestampMillis = 0),
+            )
         }
 
         repository.resetAllCases()

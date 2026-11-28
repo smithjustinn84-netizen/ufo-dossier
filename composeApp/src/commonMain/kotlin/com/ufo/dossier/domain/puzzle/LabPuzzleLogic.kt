@@ -41,11 +41,7 @@ data class CipherAttemptResult(
     val isSolved: Boolean,
 )
 
-data class FrameScrubberEvaluation(
-    val clarity: Float,
-    val isOnPhantomPeak: Boolean,
-    val isLocked: Boolean,
-)
+data class FrameScrubberEvaluation(val clarity: Float, val isOnPhantomPeak: Boolean, val isLocked: Boolean)
 
 data class SpectrometerEvaluation(
     val channelLevels: List<Int>,
@@ -162,15 +158,7 @@ object LabPuzzleLogic {
                 nearestGenuineDist = dist
             }
             if (dist <= visibilityRadius) {
-                val closeness = ((visibilityRadius - dist) / visibilityRadius).coerceIn(0f, 1f)
-                val markerSnr = if (marker.isDecoy) {
-                    (18 + closeness * 26f).roundToInt() // Decoys cap below ~44% SNR
-                } else {
-                    (46 + closeness * 52f).roundToInt() // Genuine isotopes climb up to 98% SNR
-                }
-                if (markerSnr > bestSnr) {
-                    bestSnr = markerSnr
-                }
+                bestSnr = maxOf(bestSnr, markerSnr(marker.isDecoy, dist, visibilityRadius))
             }
             if (dist <= captureRadius && dist < bestCapturableDist) {
                 bestCapturableDist = dist
@@ -192,6 +180,16 @@ object LabPuzzleLogic {
             visibilityRadius = visibilityRadius,
             captureRadius = captureRadius,
         )
+    }
+
+    /** Signal-to-noise for a marker inside the visibility radius: closer reads higher. */
+    private fun markerSnr(isDecoy: Boolean, dist: Float, visibilityRadius: Float): Int {
+        val closeness = ((visibilityRadius - dist) / visibilityRadius).coerceIn(0f, 1f)
+        return if (isDecoy) {
+            (18 + closeness * 26f).roundToInt() // Decoys cap below ~44% SNR
+        } else {
+            (46 + closeness * 52f).roundToInt() // Genuine isotopes climb up to 98% SNR
+        }
     }
 
     // -------------------------------------------------------------------------
@@ -261,7 +259,11 @@ object LabPuzzleLogic {
             if (pDist <= 2) {
                 val pFocusTarget = (1f - targetFocus + idx * 0.14f).coerceIn(0.18f, 0.85f)
                 val pContrastTarget = (1f - targetContrast + 0.10f).coerceIn(0.20f, 0.85f)
-                val pClarity = (0.81f - (pDist / 3f) * 0.34f - abs(focus - pFocusTarget) * 0.55f - abs(contrast - pContrastTarget) * 0.45f)
+                val pClarity = (
+                    0.81f - (pDist / 3f) * 0.34f - abs(
+                        focus - pFocusTarget,
+                    ) * 0.55f - abs(contrast - pContrastTarget) * 0.45f
+                )
                     .coerceIn(0f, 0.81f)
                 if (pClarity > bestPhantomClarity) {
                     bestPhantomClarity = pClarity
@@ -287,10 +289,7 @@ object LabPuzzleLogic {
     // 5. COUPLED ISOTOPE MASS SPECTROMETER
     // -------------------------------------------------------------------------
 
-    fun evaluateSpectrometer(
-        coilSteps: List<Int>,
-        spec: SpectrometerSpec,
-    ): SpectrometerEvaluation {
+    fun evaluateSpectrometer(coilSteps: List<Int>, spec: SpectrometerSpec): SpectrometerEvaluation {
         val channelCount = spec.targetLevels.size
         val rawLevels = IntArray(channelCount)
 
@@ -367,7 +366,10 @@ object LabPuzzleLogic {
                     spec.stations.indices.all { idx ->
                         val st = spec.stations[idx]
                         val decoyBearing = bearingDegrees(st.x, st.y, decoy.x, decoy.y)
-                        angularDiffDegrees(bearingsDeg.getOrElse(idx) { 0f }, decoyBearing) <= spec.bearingToleranceDeg + 2f
+                        angularDiffDegrees(
+                            bearingsDeg.getOrElse(idx) { 0f },
+                            decoyBearing,
+                        ) <= spec.bearingToleranceDeg + 2f
                     }
                 }
                 ?.label
@@ -393,19 +395,17 @@ object LabPuzzleLogic {
      * Returns which sides (`0=N, 1=E, 2=S, 3=W`) of a tile conduct when signal enters via [entrySide].
      * Bridges keep N-S (`{0, 2}`) and E-W (`{1, 3}`) electrically isolated!
      */
-    fun tileConnectedSides(
-        kind: PatchTileKind,
-        rotation: Int,
-        entrySide: Int,
-    ): Set<Int> {
+    fun tileConnectedSides(kind: PatchTileKind, rotation: Int, entrySide: Int): Set<Int> {
         val rot = ((rotation % 4) + 4) % 4
         return when (kind) {
             PatchTileKind.EMPTY, PatchTileKind.JAMMED -> emptySet()
+
             PatchTileKind.BRIDGE -> when (entrySide) {
                 0, 2 -> setOf(0, 2)
                 1, 3 -> setOf(1, 3)
                 else -> emptySet()
             }
+
             PatchTileKind.STRAIGHT,
             PatchTileKind.ELBOW,
             PatchTileKind.TEE,
@@ -436,67 +436,17 @@ object LabPuzzleLogic {
         return if (kind == PatchTileKind.BRIDGE) base else base.map { (it + rot) % 4 }.toSet()
     }
 
-    fun evaluateSignalPatchbay(
-        rotations: List<Int>,
-        spec: SignalPatchbaySpec,
-    ): PatchbayEvaluation {
-        val rows = spec.rows
+    fun evaluateSignalPatchbay(rotations: List<Int>, spec: SignalPatchbaySpec): PatchbayEvaluation {
         val cols = spec.cols
 
         fun cellIndex(r: Int, c: Int): Int = r * cols + c
 
-        fun trackGroupFor(kind: PatchTileKind, side: Int): Int =
-            if (kind == PatchTileKind.BRIDGE) {
-                if (side == 0 || side == 2) 0 else 1
-            } else {
-                0
-            }
+        val amber = traceChannel(spec, rotations, channel = 0)
+        val teal = traceChannel(spec, rotations, channel = 1)
+        val amberSides = amber.sidesByCell
+        val tealSides = teal.sidesByCell
 
-        fun traceChannel(channel: Int): Pair<Map<Int, Set<Int>>, Set<Pair<Int, Int>>> {
-            val sidesByCell = mutableMapOf<Int, MutableSet<Int>>()
-            val visitedTracks = mutableSetOf<Pair<Int, Int>>() // (cellIdx, trackGroup)
-            val queue = ArrayDeque<Triple<Int, Int, Int>>() // (row, col, entrySide)
-
-            spec.inputs.filter { it.channel == channel }.forEach { input ->
-                queue.add(Triple(input.row, input.col, input.side))
-            }
-
-            while (queue.isNotEmpty()) {
-                val (r, c, entrySide) = queue.removeFirst()
-                if (r !in 0 until rows || c !in 0 until cols) continue
-                val idx = cellIndex(r, c)
-                val cell = spec.cells.getOrNull(idx) ?: continue
-                val rot = rotations.getOrElse(idx) { cell.initialRotation }
-                val connected = tileConnectedSides(cell.kind, rot, entrySide)
-                if (connected.isEmpty()) continue
-
-                val group = trackGroupFor(cell.kind, entrySide)
-                val trackKey = idx to group
-                if (!visitedTracks.add(trackKey)) continue
-
-                sidesByCell.getOrPut(idx) { mutableSetOf() }.addAll(connected)
-
-                for (exitSide in connected) {
-                    if (exitSide == entrySide) continue
-                    val (nr, nc) = when (exitSide) {
-                        0 -> r - 1 to c
-                        1 -> r to c + 1
-                        2 -> r + 1 to c
-                        3 -> r to c - 1
-                        else -> continue
-                    }
-                    val neighborEntrySide = (exitSide + 2) % 4
-                    queue.add(Triple(nr, nc, neighborEntrySide))
-                }
-            }
-
-            return sidesByCell to visitedTracks
-        }
-
-        val (amberSides, amberTracks) = traceChannel(0)
-        val (tealSides, tealTracks) = traceChannel(1)
-
-        val shortCircuits = amberTracks.intersect(tealTracks).map { it.first }.toSet()
+        val shortCircuits = amber.tracks.intersect(teal.tracks).map { it.first }.toSet()
 
         val checkpointIndices = spec.cells.withIndex()
             .filter { it.value.isCheckpoint }
@@ -531,5 +481,46 @@ object LabPuzzleLogic {
             satisfiedOutputs = satisfiedOutputs,
             isSolved = solved,
         )
+    }
+
+    /** Row/column step for leaving a tile through side `0=N, 1=E, 2=S, 3=W`. */
+    private val SideSteps = listOf(-1 to 0, 0 to 1, 1 to 0, 0 to -1)
+
+    /** A bridge carries two isolated tracks (N-S = 0, E-W = 1); every other tile has one. */
+    private fun trackGroupFor(kind: PatchTileKind, side: Int): Int =
+        if (kind == PatchTileKind.BRIDGE && (side == 1 || side == 3)) 1 else 0
+
+    private class ChannelTrace(
+        val sidesByCell: Map<Int, Set<Int>>,
+        /** (cellIndex, trackGroup) pairs the channel flowed through. */
+        val tracks: Set<Pair<Int, Int>>,
+    )
+
+    /** Breadth-first flood of one channel from its inputs through the rotated tiles. */
+    private fun traceChannel(spec: SignalPatchbaySpec, rotations: List<Int>, channel: Int): ChannelTrace {
+        val sidesByCell = mutableMapOf<Int, MutableSet<Int>>()
+        val visitedTracks = mutableSetOf<Pair<Int, Int>>()
+        val queue = ArrayDeque<Triple<Int, Int, Int>>() // (row, col, entrySide)
+        spec.inputs.filter { it.channel == channel }.forEach { queue.add(Triple(it.row, it.col, it.side)) }
+
+        while (queue.isNotEmpty()) {
+            val (r, c, entrySide) = queue.removeFirst()
+            val idx = r * spec.cols + c
+            val cell = spec.cells.getOrNull(idx)?.takeIf { r in 0 until spec.rows && c in 0 until spec.cols }
+            val connected = cell?.let {
+                tileConnectedSides(it.kind, rotations.getOrElse(idx) { _ -> it.initialRotation }, entrySide)
+            }.orEmpty()
+            if (cell != null && connected.isNotEmpty() && visitedTracks.add(
+                    idx to trackGroupFor(cell.kind, entrySide),
+                )
+            ) {
+                sidesByCell.getOrPut(idx) { mutableSetOf() }.addAll(connected)
+                connected.filter { it != entrySide }.forEach { exitSide ->
+                    val (dr, dc) = SideSteps[exitSide]
+                    queue.add(Triple(r + dr, c + dc, (exitSide + 2) % 4))
+                }
+            }
+        }
+        return ChannelTrace(sidesByCell, visitedTracks)
     }
 }

@@ -120,7 +120,7 @@ fun FieldTerminalRoute(
         scrollToTopEpoch = uiState.scrollToTopEpoch,
         isSoundMuted = uiState.isSoundMuted,
         showIntro = uiState.showIntro,
-        onIntroDismissed = viewModel::acknowledgeIntro,
+        onDismissIntro = viewModel::acknowledgeIntro,
         onEvent = viewModel::onEvent,
         onResetCase = viewModel::resetActiveCase,
         onBackToArchive = {
@@ -151,6 +151,7 @@ fun FieldTerminalScreen(
     onEvent: (CaseEvent) -> Unit,
     onResetCase: () -> Unit,
     onBackToArchive: () -> Unit,
+    modifier: Modifier = Modifier,
     onOpenSettings: () -> Unit = {},
     isSoundMuted: Boolean = false,
     onToggleMute: () -> Unit = {},
@@ -163,7 +164,7 @@ fun FieldTerminalScreen(
     onAnomalyAlert: () -> Unit = {},
     initialModeDeduce: Boolean = false,
     showIntro: Boolean = false,
-    onIntroDismissed: () -> Unit = {},
+    onDismissIntro: () -> Unit = {},
 ) {
     var showLogDrawer by rememberSaveable { mutableStateOf(false) }
     var showFieldManual by rememberSaveable { mutableStateOf(false) }
@@ -215,6 +216,7 @@ fun FieldTerminalScreen(
                 onToggleMute()
                 true
             }
+
             !isExpandedLayout && event.matches(TerminalShortcuts.ExploreMode) -> {
                 if (activeMode != InvestigationMode.EXPLORE) {
                     onRelayClick()
@@ -222,6 +224,7 @@ fun FieldTerminalScreen(
                 }
                 true
             }
+
             !isExpandedLayout && event.matches(TerminalShortcuts.DeduceMode) -> {
                 if (activeMode != InvestigationMode.DEDUCE) {
                     onRelayClick()
@@ -229,6 +232,7 @@ fun FieldTerminalScreen(
                 }
                 true
             }
+
             event.matches(TerminalShortcuts.NextTab) || event.matches(TerminalShortcuts.PreviousTab) -> {
                 val step = if (event.matches(TerminalShortcuts.NextTab)) 1 else -1
                 // Panels cycle only when Deduce is the single visible mode; otherwise scenes do.
@@ -249,6 +253,7 @@ fun FieldTerminalScreen(
                 }
                 true
             }
+
             event.matches(TerminalShortcuts.VerifyPanel) -> {
                 val panel = scenario.panelById(activePanelId) ?: return@handler false
                 val canVerify = deduceVisible &&
@@ -260,12 +265,13 @@ fun FieldTerminalScreen(
                 }
                 canVerify
             }
+
             else -> false
         }
     }
 
     Scaffold(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxSize()
             .background(FieldTerminalColors.MatteCharcoal)
             .windowInsetsPadding(WindowInsets.safeDrawing)
@@ -503,7 +509,7 @@ fun FieldTerminalScreen(
     activeScanHotspot?.let { hotspot ->
         LabBenchPuzzleDialog(
             hotspot = hotspot,
-            onCompleted = {
+            onComplete = {
                 activeScanHotspotId = null
                 onEvent(CaseEvent.HotspotScanCompleted(hotspot.id))
             },
@@ -539,7 +545,7 @@ fun FieldTerminalScreen(
     if (showIntro) {
         CaseIntroDialog(
             scenario = scenario,
-            onBegin = onIntroDismissed,
+            onBegin = onDismissIntro,
             onTypeChunk = onStreamingChunk,
         )
     }
@@ -633,10 +639,7 @@ private fun DeducePaneContent(
 }
 
 @Composable
-private fun ExpandedPaneHeaderBar(
-    scenario: CaseScenario,
-    caseState: CaseState,
-) {
+private fun ExpandedPaneHeaderBar(scenario: CaseScenario, caseState: CaseState) {
     val completeClues = scenario.allHotspots.count { scenario.isHotspotComplete(it, caseState) }
     val totalClues = scenario.allHotspots.size
     val words = caseState.collectedWordIds.size
@@ -678,14 +681,22 @@ private fun ExpandedPaneHeaderBar(
                 Text(
                     text = if (exploreComplete) "1 · EXPLORE ✓" else "1 · EXPLORE",
                     style = MaterialTheme.typography.labelLarge,
-                    color = if (exploreComplete) FieldTerminalColors.NominalPhosphor else FieldTerminalColors.AmberPhosphor,
+                    color = if (exploreComplete) {
+                        FieldTerminalColors.NominalPhosphor
+                    } else {
+                        FieldTerminalColors.AmberPhosphor
+                    },
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
                 Text(
                     text = "CLUES $completeClues/$totalClues",
                     style = MaterialTheme.typography.labelSmall,
-                    color = if (exploreComplete) FieldTerminalColors.NominalPhosphor else FieldTerminalColors.TerminalTextMuted,
+                    color = if (exploreComplete) {
+                        FieldTerminalColors.NominalPhosphor
+                    } else {
+                        FieldTerminalColors.TerminalTextMuted
+                    },
                     textAlign = TextAlign.End,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -707,7 +718,11 @@ private fun ExpandedPaneHeaderBar(
                 Text(
                     text = if (deduceComplete) "2 · DEDUCE ✓" else "2 · DEDUCE",
                     style = MaterialTheme.typography.labelLarge,
-                    color = if (deduceComplete) FieldTerminalColors.NominalPhosphor else FieldTerminalColors.AmberPhosphor,
+                    color = if (deduceComplete) {
+                        FieldTerminalColors.NominalPhosphor
+                    } else {
+                        FieldTerminalColors.AmberPhosphor
+                    },
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -736,7 +751,11 @@ private fun ExpandedPaneHeaderBar(
                 Text(
                     text = "PANELS $solvedPanels/$totalPanels",
                     style = MaterialTheme.typography.labelSmall,
-                    color = if (deduceComplete) FieldTerminalColors.NominalPhosphor else FieldTerminalColors.TerminalTextMuted,
+                    color = if (deduceComplete) {
+                        FieldTerminalColors.NominalPhosphor
+                    } else {
+                        FieldTerminalColors.TerminalTextMuted
+                    },
                     textAlign = TextAlign.End,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,

@@ -26,9 +26,8 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.saveable.rememberSaveable
-import com.ufo.dossier.core.ui.FloatListSaver
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -46,6 +45,7 @@ import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.unit.dp
 import com.ufo.dossier.core.designsystem.components.CrtScanlineOverlay
 import com.ufo.dossier.core.designsystem.theme.FieldTerminalColors
+import com.ufo.dossier.core.ui.FloatListSaver
 import com.ufo.dossier.domain.model.BenchPuzzleSpec
 import com.ufo.dossier.domain.model.RadarBlipSpec
 import com.ufo.dossier.domain.model.RadarStationSpec
@@ -76,7 +76,7 @@ private val FALLBACK_RADAR = RadarTriangulationSpec(
 internal fun RadarTriangulatorPuzzle(
     id: String,
     puzzle: BenchPuzzleSpec,
-    onSolved: () -> Unit,
+    onSolve: () -> Unit,
     onTokenTick: () -> Unit,
     onGeigerCue: () -> Unit,
     onErrorCue: () -> Unit,
@@ -123,9 +123,10 @@ internal fun RadarTriangulatorPuzzle(
     }
 
     val stageFlash = remember(id) { Animatable(0f) }
+    val currentOnGeigerCue by rememberUpdatedState(onGeigerCue)
     LaunchedEffect(activeStage, allStagesComplete) {
         if (activeStage > 0 || allStagesComplete) {
-            onGeigerCue()
+            currentOnGeigerCue()
             haptic.performHapticFeedback(HapticFeedbackType.Confirm)
             stageFlash.snapTo(0.30f)
             stageFlash.animateTo(0f, animationSpec = tween(420))
@@ -265,11 +266,36 @@ internal fun RadarTriangulatorPuzzle(
 
                             // Concentric PPI range rings & crosshairs
                             val gridCol = Color(0xFF1A3A27)
-                            drawCircle(gridCol, radius = scopeRadius, center = scopeCenter, style = Stroke(width = 1.6f))
-                            drawCircle(gridCol, radius = scopeRadius * 0.66f, center = scopeCenter, style = Stroke(width = 1f))
-                            drawCircle(gridCol, radius = scopeRadius * 0.33f, center = scopeCenter, style = Stroke(width = 1f))
-                            drawLine(gridCol, Offset(scopeCenter.x - scopeRadius, scopeCenter.y), Offset(scopeCenter.x + scopeRadius, scopeCenter.y), 1f)
-                            drawLine(gridCol, Offset(scopeCenter.x, scopeCenter.y - scopeRadius), Offset(scopeCenter.x, scopeCenter.y + scopeRadius), 1f)
+                            drawCircle(
+                                gridCol,
+                                radius = scopeRadius,
+                                center = scopeCenter,
+                                style = Stroke(width = 1.6f),
+                            )
+                            drawCircle(
+                                gridCol,
+                                radius = scopeRadius * 0.66f,
+                                center = scopeCenter,
+                                style = Stroke(width = 1f),
+                            )
+                            drawCircle(
+                                gridCol,
+                                radius = scopeRadius * 0.33f,
+                                center = scopeCenter,
+                                style = Stroke(width = 1f),
+                            )
+                            drawLine(
+                                gridCol,
+                                Offset(scopeCenter.x - scopeRadius, scopeCenter.y),
+                                Offset(scopeCenter.x + scopeRadius, scopeCenter.y),
+                                1f,
+                            )
+                            drawLine(
+                                gridCol,
+                                Offset(scopeCenter.x, scopeCenter.y - scopeRadius),
+                                Offset(scopeCenter.x, scopeCenter.y + scopeRadius),
+                                1f,
+                            )
 
                             // Rotating radar phosphor sweep beam & trail wedge
                             val sweepStartCanvasDeg = sweepDeg - 90f // Canvas 0° is East, compass 0° is North
@@ -443,7 +469,11 @@ internal fun RadarTriangulatorPuzzle(
             },
             progressProvider = { if (allStagesComplete) 1f else lockCharge },
             isComplete = allStagesComplete,
-            activeColor = if (eval.isTargetLocked) FieldTerminalColors.NominalPhosphor else FieldTerminalColors.SkepticalTeal,
+            activeColor = if (eval.isTargetLocked) {
+                FieldTerminalColors.NominalPhosphor
+            } else {
+                FieldTerminalColors.SkepticalTeal
+            },
         )
 
         // 3 Station Azimuth Bearing Controls
@@ -476,7 +506,7 @@ internal fun RadarTriangulatorPuzzle(
             } else {
                 "CONVERGE ALL 3 STATION RAYS ON TARGET"
             },
-            onClick = onSolved,
+            onClick = onSolve,
         )
     }
 }

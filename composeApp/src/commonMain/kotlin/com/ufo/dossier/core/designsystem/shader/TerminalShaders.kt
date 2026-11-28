@@ -67,10 +67,7 @@ expect fun Modifier.crtOscilloscopeEffect(
  * When `zoomAmount <= 0.01f` or [enabled] is false, clears the render effect so idle state pays
  * zero offscreen pass cost.
  */
-expect fun Modifier.opticalLoupeEffect(
-    zoomAmountProvider: () -> Float,
-    enabled: Boolean = true,
-): Modifier
+expect fun Modifier.opticalLoupeEffect(zoomAmountProvider: () -> Float, enabled: Boolean = true): Modifier
 
 /**
  * Single-pass GPU CRT scanline, faint phosphor vignette, and optional slow roll-bar overlay.
@@ -104,18 +101,15 @@ internal object TerminalShaderMath {
     const val MIN_CONTRAST: Float = 0.5f
     const val MAX_CONTRAST: Float = 2.0f
 
-    fun clampUnit(value: Float): Float =
-        if (value.isFinite()) value.coerceIn(0f, 1f) else 0f
+    fun clampUnit(value: Float): Float = if (value.isFinite()) value.coerceIn(0f, 1f) else 0f
 
-    fun clampStrength(value: Float, max: Float = 1f): Float =
-        if (value.isFinite()) value.coerceIn(0f, max) else 0f
+    fun clampStrength(value: Float, max: Float = 1f): Float = if (value.isFinite()) value.coerceIn(0f, max) else 0f
 
-    fun clampBeamRadius(radiusNorm: Float): Float =
-        if (radiusNorm.isFinite()) {
-            radiusNorm.coerceIn(MIN_BEAM_RADIUS_NORM, MAX_BEAM_RADIUS_NORM)
-        } else {
-            0.25f
-        }
+    fun clampBeamRadius(radiusNorm: Float): Float = if (radiusNorm.isFinite()) {
+        radiusNorm.coerceIn(MIN_BEAM_RADIUS_NORM, MAX_BEAM_RADIUS_NORM)
+    } else {
+        0.25f
+    }
 
     fun clampContrast(contrast: Float): Float =
         if (contrast.isFinite()) contrast.coerceIn(MIN_CONTRAST, MAX_CONTRAST) else 1f

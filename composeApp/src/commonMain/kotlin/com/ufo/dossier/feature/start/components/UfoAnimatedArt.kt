@@ -38,11 +38,7 @@ private data class StarSpec(
     val isWarm: Boolean = false,
 )
 
-private data class RadarBlipSpec(
-    val angleDeg: Float,
-    val radiusFraction: Float,
-    val isPrimary: Boolean,
-)
+private data class RadarBlipSpec(val angleDeg: Float, val radiusFraction: Float, val isPrimary: Boolean)
 
 private val AmbientStars = listOf(
     StarSpec(0.08f, 0.12f, 1.1f, 0.2f),
@@ -75,11 +71,7 @@ private val AzimuthTickDegrees = intArrayOf(45, 135, 225, 315)
  * and start screens, with GPU scanline roll-bar on Android 13+ and lightweight Canvas fallback.
  */
 @Composable
-fun UfoTerminalBackdrop(
-    timeSecProvider: () -> Float,
-    modifier: Modifier = Modifier,
-    gridAlpha: Float = 0.34f,
-) {
+fun UfoTerminalBackdrop(timeSecProvider: () -> Float, modifier: Modifier = Modifier, gridAlpha: Float = 0.34f) {
     Box(modifier = modifier.fillMaxSize()) {
         Box(
             modifier = Modifier
@@ -129,7 +121,11 @@ fun UfoTerminalBackdrop(
                         // Twinkling upper-sky stars
                         AmbientStars.forEach { star ->
                             val twinkle = 0.25f + 0.75f * (0.5f + 0.5f * sin(timeSec * 1.9f + star.phaseOffset))
-                            val tint = if (star.isWarm) FieldTerminalColors.AgedManila else FieldTerminalColors.SkepticalTeal
+                            val tint = if (star.isWarm) {
+                                FieldTerminalColors.AgedManila
+                            } else {
+                                FieldTerminalColors.SkepticalTeal
+                            }
                             drawCircle(
                                 color = tint.copy(alpha = 0.45f * twinkle),
                                 radius = star.radiusDp.dp.toPx(),
@@ -374,11 +370,7 @@ fun UfoRadarStageCanvas(
     )
 }
 
-private fun DrawScope.drawDesertHorizon(
-    ridgePath: Path,
-    rimPath: Path,
-    alpha: Float,
-) {
+private fun DrawScope.drawDesertHorizon(ridgePath: Path, rimPath: Path, alpha: Float) {
     val w = size.width
     val h = size.height
     val baseY = h * 0.86f
@@ -413,6 +405,8 @@ private fun DrawScope.drawDesertHorizon(
     )
 }
 
+// Sequential draw calls for one layered illustration; splitting it scatters the layer order.
+@Suppress("LongMethod")
 private fun DrawScope.drawRadarScope(
     center: Offset,
     radius: Float,
@@ -497,10 +491,30 @@ private fun DrawScope.drawRadarScope(
     val notchLen = 7.dp.toPx()
     val notchColor = FieldTerminalColors.AmberPhosphor.copy(alpha = 0.95f * revealAlpha)
     val notchStroke = 2.2.dp.toPx()
-    drawLine(notchColor, Offset(center.x, center.y - radius - notchLen * 0.5f), Offset(center.x, center.y - radius + notchLen * 0.5f), notchStroke)
-    drawLine(notchColor, Offset(center.x, center.y + radius - notchLen * 0.5f), Offset(center.x, center.y + radius + notchLen * 0.5f), notchStroke)
-    drawLine(notchColor, Offset(center.x - radius - notchLen * 0.5f, center.y), Offset(center.x - radius + notchLen * 0.5f, center.y), notchStroke)
-    drawLine(notchColor, Offset(center.x + radius - notchLen * 0.5f, center.y), Offset(center.x + radius + notchLen * 0.5f, center.y), notchStroke)
+    drawLine(
+        notchColor,
+        Offset(center.x, center.y - radius - notchLen * 0.5f),
+        Offset(center.x, center.y - radius + notchLen * 0.5f),
+        notchStroke,
+    )
+    drawLine(
+        notchColor,
+        Offset(center.x, center.y + radius - notchLen * 0.5f),
+        Offset(center.x, center.y + radius + notchLen * 0.5f),
+        notchStroke,
+    )
+    drawLine(
+        notchColor,
+        Offset(center.x - radius - notchLen * 0.5f, center.y),
+        Offset(center.x - radius + notchLen * 0.5f, center.y),
+        notchStroke,
+    )
+    drawLine(
+        notchColor,
+        Offset(center.x + radius - notchLen * 0.5f, center.y),
+        Offset(center.x + radius + notchLen * 0.5f, center.y),
+        notchStroke,
+    )
 
     // Diagonal Aged Manila azimuth ticks (every 45 degrees)
     val tickColor = FieldTerminalColors.AgedManilaBorder.copy(alpha = 0.78f * revealAlpha)
@@ -576,11 +590,7 @@ private fun DrawScope.drawRadarScope(
     )
 }
 
-private fun DrawScope.drawApproachTrail(
-    start: Offset,
-    current: Offset,
-    alpha: Float,
-) {
+private fun DrawScope.drawApproachTrail(start: Offset, current: Offset, alpha: Float) {
     drawLine(
         brush = Brush.linearGradient(
             colors = listOf(
@@ -598,6 +608,8 @@ private fun DrawScope.drawApproachTrail(
     )
 }
 
+// Sequential draw calls for one layered illustration; splitting it scatters the layer order.
+@Suppress("LongMethod")
 private fun DrawScope.drawTractorBeam(
     origin: Offset,
     topWidth: Float,
@@ -692,6 +704,8 @@ private fun DrawScope.drawTractorBeam(
     }
 }
 
+// Sequential draw calls for one layered illustration; splitting it scatters the layer order.
+@Suppress("LongMethod")
 private fun DrawScope.drawUfoCraft(
     center: Offset,
     hullHalfWidth: Float,
@@ -832,7 +846,13 @@ private fun DrawScope.drawUfoCraft(
             )
             // Crisp diode core
             drawCircle(
-                color = if (chaseGlow > 0.65f) Color.White.copy(alpha = 0.95f * alpha) else baseTint.copy(alpha = 0.95f * alpha),
+                color = if (chaseGlow > 0.65f) {
+                    Color.White.copy(
+                        alpha = 0.95f * alpha,
+                    )
+                } else {
+                    baseTint.copy(alpha = 0.95f * alpha)
+                },
                 radius = bulbRadius,
                 center = Offset(lx, ly),
             )

@@ -67,12 +67,9 @@ private val BootDiagnostics = listOf(
 )
 
 @Composable
-fun UfoSplashRoute(
-    onSplashFinished: () -> Unit,
-    audioRouter: TerminalAudioRouter = koinInject(),
-) {
+fun UfoSplashRoute(onSplashFinish: () -> Unit, audioRouter: TerminalAudioRouter = koinInject()) {
     UfoSplashScreen(
-        onSplashFinished = onSplashFinished,
+        onSplashFinish = onSplashFinish,
         onBootTick = audioRouter::onTokenTick,
         onRadarPing = audioRouter::onRadarPing,
         onSkipTap = audioRouter::onDirectiveTap,
@@ -81,7 +78,8 @@ fun UfoSplashRoute(
 
 @Composable
 fun UfoSplashScreen(
-    onSplashFinished: () -> Unit,
+    onSplashFinish: () -> Unit,
+    modifier: Modifier = Modifier,
     onBootTick: () -> Unit = {},
     onRadarPing: () -> Unit = {},
     onSkipTap: () -> Unit = {},
@@ -102,7 +100,7 @@ fun UfoSplashScreen(
 
     val currentOnBootTick by rememberUpdatedState(onBootTick)
     val currentOnRadarPing by rememberUpdatedState(onRadarPing)
-    val currentOnSplashFinished by rememberUpdatedState(onSplashFinished)
+    val currentOnSplashFinished by rememberUpdatedState(onSplashFinish)
     val currentOnSkipTap by rememberUpdatedState(onSkipTap)
 
     val isLocked by remember { derivedStateOf { lockStrength.value > 0.7f } }
@@ -203,7 +201,7 @@ fun UfoSplashScreen(
     val skipInteraction = remember { MutableInteractionSource() }
 
     Box(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxSize()
             .background(FieldTerminalColors.MatteCharcoal)
             .clickable(
@@ -408,7 +406,7 @@ fun UfoSplashScreen(
 fun UfoSplashPreview() {
     FieldTerminalTheme {
         UfoSplashScreen(
-            onSplashFinished = {},
+            onSplashFinish = {},
             previewSettled = true,
         )
     }

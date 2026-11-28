@@ -27,11 +27,7 @@ import com.ufo.dossier.core.designsystem.theme.FieldTerminalColors
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun TerminalTooltip(
-    text: String,
-    modifier: Modifier = Modifier,
-    content: @Composable () -> Unit,
-) {
+fun TerminalTooltip(text: String, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
     val shape = RoundedCornerShape(3.dp)
     // TooltipBox does not put its modifier on the node the parent measures, so parent-data
     // modifiers like Row's weight would be lost. This Box is that node, and it passes the
@@ -43,11 +39,7 @@ fun TerminalTooltip(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun TerminalTooltipBox(
-    text: String,
-    shape: RoundedCornerShape,
-    content: @Composable () -> Unit,
-) {
+private fun TerminalTooltipBox(text: String, shape: RoundedCornerShape, content: @Composable () -> Unit) {
     TooltipBox(
         positionProvider = TooltipDefaults.rememberTooltipPositionProvider(TooltipAnchorPosition.Above),
         tooltip = {

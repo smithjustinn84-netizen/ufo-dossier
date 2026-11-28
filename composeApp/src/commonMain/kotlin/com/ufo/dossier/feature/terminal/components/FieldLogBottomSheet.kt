@@ -33,8 +33,8 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -177,7 +177,9 @@ fun FieldLogBottomSheet(
                     NotesTab.CLUES -> {
                         if (examined == 0) {
                             item(key = "empty:clues", contentType = "empty_note") {
-                                EmptyNote("No clues read yet. Tap highlighted objects in a scene to examine them — everything you read is kept here.")
+                                EmptyNote(
+                                    "No clues read yet. Tap highlighted objects in a scene to examine them — everything you read is kept here.",
+                                )
                             }
                         }
                         scenario.scenes.forEach { scene ->
@@ -196,7 +198,11 @@ fun FieldLogBottomSheet(
                                     Text(
                                         text = scene.title.uppercase(),
                                         style = MaterialTheme.typography.labelSmall,
-                                        color = if (sceneDone) FieldTerminalColors.NominalPhosphor else FieldTerminalColors.AgedManila,
+                                        color = if (sceneDone) {
+                                            FieldTerminalColors.NominalPhosphor
+                                        } else {
+                                            FieldTerminalColors.AgedManila
+                                        },
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis,
                                         modifier = Modifier.weight(1f),
@@ -236,7 +242,9 @@ fun FieldLogBottomSheet(
                     NotesTab.TIMELINE -> {
                         if (turnLogs.isEmpty()) {
                             item(key = "empty:timeline", contentType = "empty_note") {
-                                EmptyNote("Nothing logged yet. Scans, collected words and panel verifications are recorded here.")
+                                EmptyNote(
+                                    "Nothing logged yet. Scans, collected words and panel verifications are recorded here.",
+                                )
                             }
                         } else {
                             items(
@@ -322,12 +330,7 @@ private fun EmptyNote(text: String) {
 }
 
 @Composable
-private fun NotesStatCell(
-    label: String,
-    value: String,
-    accent: Color,
-    modifier: Modifier = Modifier,
-) {
+private fun NotesStatCell(label: String, value: String, accent: Color, modifier: Modifier = Modifier) {
     Column(
         modifier = modifier.padding(horizontal = 6.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -347,12 +350,7 @@ private fun NotesStatCell(
 }
 
 @Composable
-private fun ClueNoteCard(
-    scenario: CaseScenario,
-    caseState: CaseState,
-    hotspot: SceneHotspotSpec,
-    onOpen: () -> Unit,
-) {
+private fun ClueNoteCard(scenario: CaseScenario, caseState: CaseState, hotspot: SceneHotspotSpec, onOpen: () -> Unit) {
     val needsScan = !hotspot.isWordsUnlocked(caseState)
     val tokens = hotspot.extractableWordIds.mapNotNull { scenario.wordById(it) }
     val collected = tokens.filter { it.id in caseState.collectedWordIds }
@@ -393,7 +391,11 @@ private fun ClueNoteCard(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(
-                        text = "${hotspot.kind.shortCode} • ${(hotspot.speakerName?.takeIf { it.isNotBlank() } ?: hotspot.label).uppercase()}",
+                        text = "${hotspot.kind.shortCode} • ${(
+                            hotspot.speakerName?.takeIf {
+                                it.isNotBlank()
+                            } ?: hotspot.label
+                        ).uppercase()}",
                         style = MaterialTheme.typography.labelSmall,
                         color = FieldTerminalColors.AgedManila,
                         maxLines = 1,

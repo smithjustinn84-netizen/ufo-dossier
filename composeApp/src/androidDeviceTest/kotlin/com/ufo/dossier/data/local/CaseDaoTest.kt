@@ -56,9 +56,15 @@ class CaseDaoTest {
 
     @Test
     fun turnHistoryAutoIncrementsAndIsObservedNewestFirstPerCase() = runTest {
-        dao.insertTurnHistory(TurnHistoryEntity(caseId = "a", turnNumber = 1, actionId = "x", summary = "one", timestampMillis = 1))
-        dao.insertTurnHistory(TurnHistoryEntity(caseId = "b", turnNumber = 1, actionId = "x", summary = "other", timestampMillis = 1))
-        dao.insertTurnHistory(TurnHistoryEntity(caseId = "a", turnNumber = 2, actionId = "x", summary = "two", timestampMillis = 2))
+        dao.insertTurnHistory(
+            TurnHistoryEntity(caseId = "a", turnNumber = 1, actionId = "x", summary = "one", timestampMillis = 1),
+        )
+        dao.insertTurnHistory(
+            TurnHistoryEntity(caseId = "b", turnNumber = 1, actionId = "x", summary = "other", timestampMillis = 1),
+        )
+        dao.insertTurnHistory(
+            TurnHistoryEntity(caseId = "a", turnNumber = 2, actionId = "x", summary = "two", timestampMillis = 2),
+        )
 
         val rows = dao.observeTurnHistory("a").first()
         assertEquals(listOf("two", "one"), rows.map { it.summary })
@@ -69,8 +75,12 @@ class CaseDaoTest {
     fun deletesAreScopedToOneCase() = runTest {
         dao.upsertCaseState(CaseStateEntity("a", 1, "{}", 1))
         dao.upsertCaseState(CaseStateEntity("b", 1, "{}", 1))
-        dao.insertTurnHistory(TurnHistoryEntity(caseId = "a", turnNumber = 1, actionId = "x", summary = "a", timestampMillis = 1))
-        dao.insertTurnHistory(TurnHistoryEntity(caseId = "b", turnNumber = 1, actionId = "x", summary = "b", timestampMillis = 1))
+        dao.insertTurnHistory(
+            TurnHistoryEntity(caseId = "a", turnNumber = 1, actionId = "x", summary = "a", timestampMillis = 1),
+        )
+        dao.insertTurnHistory(
+            TurnHistoryEntity(caseId = "b", turnNumber = 1, actionId = "x", summary = "b", timestampMillis = 1),
+        )
 
         dao.deleteCaseState("a")
         dao.deleteTurnHistory("a")

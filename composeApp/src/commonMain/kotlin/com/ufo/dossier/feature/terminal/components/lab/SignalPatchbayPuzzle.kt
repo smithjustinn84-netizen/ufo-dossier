@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -28,9 +27,9 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
-import com.ufo.dossier.core.ui.IntListSaver
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -50,6 +49,7 @@ import androidx.compose.ui.unit.dp
 import com.ufo.dossier.core.designsystem.components.CrtScanlineOverlay
 import com.ufo.dossier.core.designsystem.components.rememberShakeOffsetPx
 import com.ufo.dossier.core.designsystem.theme.FieldTerminalColors
+import com.ufo.dossier.core.ui.IntListSaver
 import com.ufo.dossier.domain.model.BenchPuzzleSpec
 import com.ufo.dossier.domain.model.PatchCellSpec
 import com.ufo.dossier.domain.model.PatchPortSpec
@@ -58,6 +58,9 @@ import com.ufo.dossier.domain.model.SignalPatchbaySpec
 import com.ufo.dossier.domain.puzzle.LabPuzzleLogic
 import kotlinx.coroutines.delay
 import kotlin.math.sin
+
+// Tile kinds the player can't rotate.
+private val FixedPatchTileKinds = setOf(PatchTileKind.JAMMED, PatchTileKind.BRIDGE, PatchTileKind.EMPTY)
 
 private val FALLBACK_PATCHBAY = SignalPatchbaySpec(
     rows = 4,
@@ -94,7 +97,7 @@ private val FALLBACK_PATCHBAY = SignalPatchbaySpec(
 internal fun SignalPatchbayPuzzle(
     id: String,
     puzzle: BenchPuzzleSpec,
-    onSolved: () -> Unit,
+    onSolve: () -> Unit,
     onDirectiveTap: () -> Unit,
     onGeigerCue: () -> Unit,
     onErrorCue: () -> Unit,
@@ -133,9 +136,10 @@ internal fun SignalPatchbayPuzzle(
     }
 
     val solveFlash = remember(id) { Animatable(0f) }
+    val currentOnGeigerCue by rememberUpdatedState(onGeigerCue)
     LaunchedEffect(eval.isSolved) {
         if (eval.isSolved) {
-            onGeigerCue()
+            currentOnGeigerCue()
             haptic.performHapticFeedback(HapticFeedbackType.Confirm)
             solveFlash.snapTo(0.30f)
             solveFlash.animateTo(0f, animationSpec = tween(420))
@@ -165,7 +169,11 @@ internal fun SignalPatchbayPuzzle(
                     },
                 )
                 Text(
-                    text = if (hasShort) "BUS SHORT!" else "OUTPUTS: ${eval.satisfiedOutputs.size}/${spec.outputs.size}",
+                    text = if (hasShort) {
+                        "BUS SHORT!"
+                    } else {
+                        "OUTPUTS: ${eval.satisfiedOutputs.size}/${spec.outputs.size}"
+                    },
                     style = MaterialTheme.typography.labelSmall,
                     color = when {
                         hasShort -> FieldTerminalColors.RedactedCrimson
@@ -232,7 +240,8 @@ internal fun SignalPatchbayPuzzle(
                         if (r in 0 until spec.rows && c in 0 until spec.cols) {
                             val idx = r * spec.cols + c
                             val cell = spec.cells.getOrNull(idx) ?: return@detectTapGestures
-                            if (!cell.locked && cell.kind != PatchTileKind.JAMMED && cell.kind != PatchTileKind.BRIDGE && cell.kind != PatchTileKind.EMPTY) {
+                            val isRotatable = !cell.locked && cell.kind !in FixedPatchTileKinds
+                            if (isRotatable) {
                                 haptic.performHapticFeedback(HapticFeedbackType.VirtualKey)
                                 onDirectiveTap()
                                 rotations = rotations.toMutableList().also { list ->
@@ -319,7 +328,12 @@ internal fun SignalPatchbayPuzzle(
                         cornerRadius = CornerRadius(3.dp.toPx()),
                         style = Stroke(width = if (satisfied) 2.2.dp.toPx() else 1.5.dp.toPx()),
                     )
-                    drawLine(col.copy(alpha = if (satisfied) 1f else 0.45f), edge, Offset(topLeft.x, edge.y), strokeWidth = 4.dp.toPx())
+                    drawLine(
+                        col.copy(alpha = if (satisfied) 1f else 0.45f),
+                        edge,
+                        Offset(topLeft.x, edge.y),
+                        strokeWidth = 4.dp.toPx(),
+                    )
                 }
 
                 // Draw each PCB tile
@@ -348,10 +362,17 @@ internal fun SignalPatchbayPuzzle(
                         }
                         val border = when {
                             isShorted -> FieldTerminalColors.RedactedCrimson
+
                             cell.isCheckpoint && idx in eval.energizedCheckpoints -> FieldTerminalColors.NominalPhosphor
+
                             cell.isCheckpoint -> FieldTerminalColors.AmberPhosphor.copy(alpha = 0.7f)
-                            cell.kind == PatchTileKind.BRIDGE -> FieldTerminalColors.TerminalTextMuted.copy(alpha = 0.6f)
+
+                            cell.kind == PatchTileKind.BRIDGE -> FieldTerminalColors.TerminalTextMuted.copy(
+                                alpha = 0.6f,
+                            )
+
                             cell.kind == PatchTileKind.JAMMED -> FieldTerminalColors.RedactedCrimson.copy(alpha = 0.45f)
+
                             else -> Color(0xFF26362E)
                         }
                         drawRoundRect(
@@ -371,8 +392,20 @@ internal fun SignalPatchbayPuzzle(
                         if (cell.kind == PatchTileKind.JAMMED) {
                             val d = tileSize * 0.26f
                             val jamCol = FieldTerminalColors.RedactedCrimson.copy(alpha = 0.78f)
-                            drawLine(jamCol, Offset(center.x - d, center.y - d), Offset(center.x + d, center.y + d), 2.5.dp.toPx(), StrokeCap.Round)
-                            drawLine(jamCol, Offset(center.x + d, center.y - d), Offset(center.x - d, center.y + d), 2.5.dp.toPx(), StrokeCap.Round)
+                            drawLine(
+                                jamCol,
+                                Offset(center.x - d, center.y - d),
+                                Offset(center.x + d, center.y + d),
+                                2.5.dp.toPx(),
+                                StrokeCap.Round,
+                            )
+                            drawLine(
+                                jamCol,
+                                Offset(center.x + d, center.y - d),
+                                Offset(center.x - d, center.y + d),
+                                2.5.dp.toPx(),
+                                StrokeCap.Round,
+                            )
                             continue
                         }
 
@@ -383,8 +416,15 @@ internal fun SignalPatchbayPuzzle(
                             // Horizontal under-pass (W-E)
                             val weColor = when {
                                 isShorted -> FieldTerminalColors.RedactedCrimson
-                                1 in amberSides || 3 in amberSides -> FieldTerminalColors.AmberPhosphor.copy(alpha = pulseGlow)
-                                1 in tealSides || 3 in tealSides -> FieldTerminalColors.SkepticalTeal.copy(alpha = pulseGlow)
+
+                                1 in amberSides || 3 in amberSides -> FieldTerminalColors.AmberPhosphor.copy(
+                                    alpha = pulseGlow,
+                                )
+
+                                1 in tealSides || 3 in tealSides -> FieldTerminalColors.SkepticalTeal.copy(
+                                    alpha = pulseGlow,
+                                )
+
                                 else -> idleTrace
                             }
                             drawLine(
@@ -403,8 +443,15 @@ internal fun SignalPatchbayPuzzle(
                             // Vertical over-pass (N-S)
                             val nsColor = when {
                                 isShorted -> FieldTerminalColors.RedactedCrimson
-                                0 in amberSides || 2 in amberSides -> FieldTerminalColors.AmberPhosphor.copy(alpha = pulseGlow)
-                                0 in tealSides || 2 in tealSides -> FieldTerminalColors.SkepticalTeal.copy(alpha = pulseGlow)
+
+                                0 in amberSides || 2 in amberSides -> FieldTerminalColors.AmberPhosphor.copy(
+                                    alpha = pulseGlow,
+                                )
+
+                                0 in tealSides || 2 in tealSides -> FieldTerminalColors.SkepticalTeal.copy(
+                                    alpha = pulseGlow,
+                                )
+
                                 else -> idleTrace
                             }
                             drawLine(
@@ -474,7 +521,11 @@ internal fun SignalPatchbayPuzzle(
                             )
                             drawPath(
                                 path = diamondPath,
-                                color = if (energized) FieldTerminalColors.AgedManila else FieldTerminalColors.AmberPhosphor,
+                                color = if (energized) {
+                                    FieldTerminalColors.AgedManila
+                                } else {
+                                    FieldTerminalColors.AmberPhosphor
+                                },
                                 style = Stroke(width = 1.8.dp.toPx()),
                             )
                         }
@@ -487,8 +538,12 @@ internal fun SignalPatchbayPuzzle(
         Text(
             text = when {
                 eval.isSolved -> "BOTH BUSES ISOLATED & ALL CHECKPOINTS ENERGIZED ✓"
+
                 hasShort -> "BUS SHORT DETECTED! Amber and Teal channels can only cross on insulated Bridges (⊕)."
-                else -> "Tap tiles to rotate 90°. Route AMBER (left) → AMBER (right) and TEAL → TEAL through every diamond relay."
+
+                else ->
+                    "Tap tiles to rotate 90°. Route AMBER (left) → AMBER (right) and TEAL → TEAL " +
+                        "through every diamond relay."
             },
             style = MaterialTheme.typography.labelSmall,
             color = when {
@@ -501,8 +556,10 @@ internal fun SignalPatchbayPuzzle(
         LabUnlockButton(
             enabled = eval.isSolved,
             activeText = "ENGAGE RELAY BUS & DECODE RECORD",
-            lockedText = "COMPLETE DUAL-BUS ROUTING (${eval.satisfiedOutputs.size}/${spec.outputs.size} OUT · ${eval.energizedCheckpoints.size}/${eval.totalCheckpoints} RELAYS)",
-            onClick = onSolved,
+            lockedText =
+                "COMPLETE DUAL-BUS ROUTING (${eval.satisfiedOutputs.size}/${spec.outputs.size} OUT · " +
+                    "${eval.energizedCheckpoints.size}/${eval.totalCheckpoints} RELAYS)",
+            onClick = onSolve,
         )
     }
 }

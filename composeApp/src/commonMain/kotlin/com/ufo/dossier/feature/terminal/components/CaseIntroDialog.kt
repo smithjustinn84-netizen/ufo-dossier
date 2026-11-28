@@ -24,6 +24,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -78,12 +79,13 @@ internal fun CaseIntroDialog(
         mutableIntStateOf(if (skipTyping) fullText.length else 0)
     }
 
+    val currentOnTypeChunk by rememberUpdatedState(onTypeChunk)
     LaunchedEffect(scenario.id) {
         var step = 0
         while (revealed < fullText.length) {
             delay(STEP_DELAY_MS)
             val next = (revealed + CHARS_PER_STEP).coerceAtMost(fullText.length)
-            if (step % STEPS_PER_TICK == 0) onTypeChunk(fullText.substring(revealed, next))
+            if (step % STEPS_PER_TICK == 0) currentOnTypeChunk(fullText.substring(revealed, next))
             revealed = next
             step++
         }

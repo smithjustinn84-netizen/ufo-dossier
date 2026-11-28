@@ -110,10 +110,7 @@ class SettingsViewModel(
         audioRouter.onDirectiveTap()
     }
 
-    private fun buildState(
-        settings: TerminalSettings,
-        savedStates: Map<String, CaseState>,
-    ): SettingsUiState {
+    private fun buildState(settings: TerminalSettings, savedStates: Map<String, CaseState>): SettingsUiState {
         val scenarios = scenarioCatalog.all
         val statuses = scenarios.map { archiveStatusOf(savedStates[it.id]) }
         return SettingsUiState(

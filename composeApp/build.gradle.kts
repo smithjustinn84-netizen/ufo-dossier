@@ -8,6 +8,7 @@ plugins {
     alias(libs.plugins.kotlinSerialization)
     alias(libs.plugins.ksp)
     alias(libs.plugins.room)
+    alias(libs.plugins.androidLint)
 }
 
 kotlin {
@@ -37,6 +38,14 @@ kotlin {
 
         compilerOptions {
             jvmTarget.set(JvmTarget.JVM_17)
+        }
+
+        // Android Lint (`./gradlew :composeApp:lintAndroidMain`). See docs/linting.md.
+        lint {
+            abortOnError = true
+            lintConfig = rootProject.file("config/lint/lint.xml")
+            htmlReport = true
+            sarifReport = true
         }
     }
 

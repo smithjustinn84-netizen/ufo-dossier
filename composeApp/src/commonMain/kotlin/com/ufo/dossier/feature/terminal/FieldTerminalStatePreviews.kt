@@ -21,18 +21,15 @@ fun TerminalReadyToDeducePreview() = TerminalPreview(PreviewFixtures.readyToDedu
 
 @Preview(name = "Terminal Deduce close", showBackground = true, widthDp = 412, heightDp = 892)
 @Composable
-fun TerminalDeduceClosePreview() =
-    TerminalPreview(PreviewFixtures.firstPanelChecked(mistakes = 2), deduce = true)
+fun TerminalDeduceClosePreview() = TerminalPreview(PreviewFixtures.firstPanelChecked(mistakes = 2), deduce = true)
 
 @Preview(name = "Terminal Case closed", showBackground = true, widthDp = 412, heightDp = 892)
 @Composable
-fun TerminalCaseClosedPreview() =
-    TerminalPreview(PreviewFixtures.closed(rank = CaseRank.S), deduce = true)
+fun TerminalCaseClosedPreview() = TerminalPreview(PreviewFixtures.closed(rank = CaseRank.S), deduce = true)
 
 @Preview(name = "Terminal Mid investigation tablet", showBackground = true, widthDp = 1280, heightDp = 800)
 @Composable
-fun TerminalMidInvestigationTabletPreview() =
-    TerminalPreview(PreviewFixtures.firstPanelPartFilled())
+fun TerminalMidInvestigationTabletPreview() = TerminalPreview(PreviewFixtures.firstPanelPartFilled())
 
 @Preview(name = "Terminal Rendlesham", showBackground = true, widthDp = 412, heightDp = 892)
 @Composable

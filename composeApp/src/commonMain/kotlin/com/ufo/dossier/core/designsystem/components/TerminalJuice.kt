@@ -53,18 +53,14 @@ import kotlin.math.sin
 /**
  * Tactile spring press-down scale for interactive terminal buttons, chips, and cards.
  */
-fun Modifier.tactilePressScale(
-    interactionSource: InteractionSource,
-    pressedScale: Float = 0.96f,
-): Modifier = this then TactilePressScaleElement(
-    interactionSource = interactionSource,
-    pressedScale = pressedScale,
-)
+fun Modifier.tactilePressScale(interactionSource: InteractionSource, pressedScale: Float = 0.96f): Modifier =
+    this then TactilePressScaleElement(
+        interactionSource = interactionSource,
+        pressedScale = pressedScale,
+    )
 
-private data class TactilePressScaleElement(
-    val interactionSource: InteractionSource,
-    val pressedScale: Float,
-) : ModifierNodeElement<TactilePressScaleNode>() {
+private data class TactilePressScaleElement(val interactionSource: InteractionSource, val pressedScale: Float) :
+    ModifierNodeElement<TactilePressScaleNode>() {
     override fun create(): TactilePressScaleNode = TactilePressScaleNode(
         interactionSource = interactionSource,
         pressedScale = pressedScale,
@@ -87,7 +83,8 @@ private data class TactilePressScaleElement(
 private class TactilePressScaleNode(
     private var interactionSource: InteractionSource,
     private var pressedScale: Float,
-) : Modifier.Node(), LayoutModifierNode {
+) : Modifier.Node(),
+    LayoutModifierNode {
 
     private val scale = Animatable(1f)
     private val pressAnimationSpec = spring<Float>(
@@ -107,10 +104,7 @@ private class TactilePressScaleNode(
         isPressed = false
     }
 
-    fun update(
-        interactionSource: InteractionSource,
-        pressedScale: Float,
-    ) {
+    fun update(interactionSource: InteractionSource, pressedScale: Float) {
         val sourceChanged = this.interactionSource != interactionSource
         val scaleChanged = this.pressedScale != pressedScale
         this.interactionSource = interactionSource
@@ -157,10 +151,7 @@ private class TactilePressScaleNode(
         }
     }
 
-    override fun MeasureScope.measure(
-        measurable: Measurable,
-        constraints: Constraints,
-    ): MeasureResult {
+    override fun MeasureScope.measure(measurable: Measurable, constraints: Constraints): MeasureResult {
         val placeable = measurable.measure(constraints)
         return layout(placeable.width, placeable.height) {
             placeable.placeWithLayer(0, 0) {
@@ -177,11 +168,7 @@ private class TactilePressScaleNode(
  * Low alpha keeps text legibility crisp while adding analog atmosphere.
  */
 @Composable
-fun CrtScanlineOverlay(
-    modifier: Modifier = Modifier,
-    lineAlpha: Float = 0.06f,
-    stepDp: Dp = 3.dp,
-) {
+fun CrtScanlineOverlay(modifier: Modifier = Modifier, lineAlpha: Float = 0.06f, stepDp: Dp = 3.dp) {
     if (!LocalCrtEffectsEnabled.current) return
     if (supportsRuntimeShaders()) {
         Box(
@@ -216,12 +203,7 @@ fun CrtScanlineOverlay(
  * Analog phosphor status LED indicator with a gentle breathing pulse.
  */
 @Composable
-fun TerminalStatusLed(
-    color: Color,
-    modifier: Modifier = Modifier,
-    size: Dp = 7.dp,
-    pulsing: Boolean = true,
-) {
+fun TerminalStatusLed(color: Color, modifier: Modifier = Modifier, size: Dp = 7.dp, pulsing: Boolean = true) {
     val alphaState: State<Float>? = if (pulsing) {
         val transition = rememberInfiniteTransition(label = "terminalLed")
         transition.animateFloat(
@@ -250,11 +232,7 @@ fun TerminalStatusLed(
  * or active blank cursors.
  */
 @Composable
-fun rememberBreathingPhase(
-    durationMillis: Int = 1400,
-    minValue: Float = 0.45f,
-    maxValue: Float = 1f,
-): State<Float> {
+fun rememberBreathingPhase(durationMillis: Int = 1400, minValue: Float = 0.45f, maxValue: Float = 1f): State<Float> {
     val transition = rememberInfiniteTransition(label = "breathingPhase")
     return transition.animateFloat(
         initialValue = minValue,
@@ -288,10 +266,7 @@ fun rememberRadarPulse(durationMillis: Int = 1800): State<Float> {
  * Damped horizontal shake offset (in px) triggered whenever [triggerKey] increments (> 0).
  */
 @Composable
-fun rememberShakeOffsetPx(
-    triggerKey: Int,
-    amplitudePx: Float = 14f,
-): State<Float> {
+fun rememberShakeOffsetPx(triggerKey: Int, amplitudePx: Float = 14f): State<Float> {
     val progress = remember { Animatable(1f) }
     LaunchedEffect(triggerKey) {
         if (triggerKey > 0) {
@@ -319,10 +294,7 @@ fun rememberShakeOffsetPx(
  * Spring pop scale (1f -> peakScale -> 1f) whenever [triggerKey] increments (> 0).
  */
 @Composable
-fun rememberPopScale(
-    triggerKey: Int,
-    peakScale: Float = 1.12f,
-): State<Float> {
+fun rememberPopScale(triggerKey: Int, peakScale: Float = 1.12f): State<Float> {
     val scale = remember { Animatable(1f) }
     LaunchedEffect(triggerKey) {
         if (triggerKey > 0) {

@@ -128,11 +128,7 @@ private fun TerminalIconButtonContent(
 
 /** Crisp angular back chevron (`‹`). */
 @Composable
-fun TerminalBackIcon(
-    tint: Color,
-    modifier: Modifier = Modifier,
-    size: Dp = 16.dp,
-) {
+fun TerminalBackIcon(tint: Color, modifier: Modifier = Modifier, size: Dp = 16.dp) {
     Canvas(modifier = modifier.size(size)) {
         val stroke = 1.8.dp.toPx()
         val path = Path().apply {
@@ -150,12 +146,7 @@ fun TerminalBackIcon(
 
 /** Speaker glyph with broadcast waves (unmuted) or diagonal slash (muted). */
 @Composable
-fun TerminalSoundIcon(
-    isMuted: Boolean,
-    tint: Color,
-    modifier: Modifier = Modifier,
-    size: Dp = 18.dp,
-) {
+fun TerminalSoundIcon(isMuted: Boolean, tint: Color, modifier: Modifier = Modifier, size: Dp = 18.dp) {
     Canvas(modifier = modifier.size(size)) {
         val w = this.size.width
         val h = this.size.height
@@ -214,11 +205,7 @@ fun TerminalSoundIcon(
 
 /** Field manual help glyph: crisp question mark inside subtle corner brackets. */
 @Composable
-fun TerminalManualIcon(
-    tint: Color,
-    modifier: Modifier = Modifier,
-    size: Dp = 18.dp,
-) {
+fun TerminalManualIcon(tint: Color, modifier: Modifier = Modifier, size: Dp = 18.dp) {
     Canvas(modifier = modifier.size(size)) {
         val w = this.size.width
         val h = this.size.height
@@ -258,11 +245,7 @@ fun TerminalManualIcon(
 
 /** Explore mode glyph: tactical optical reticle crosshair. */
 @Composable
-fun TerminalExploreIcon(
-    tint: Color,
-    modifier: Modifier = Modifier,
-    size: Dp = 18.dp,
-) {
+fun TerminalExploreIcon(tint: Color, modifier: Modifier = Modifier, size: Dp = 18.dp) {
     Canvas(modifier = modifier.size(size)) {
         val w = this.size.width
         val h = this.size.height
@@ -291,11 +274,7 @@ fun TerminalExploreIcon(
 
 /** Deduce mode glyph: redacted intelligence dossier sheet. */
 @Composable
-fun TerminalDeduceIcon(
-    tint: Color,
-    modifier: Modifier = Modifier,
-    size: Dp = 18.dp,
-) {
+fun TerminalDeduceIcon(tint: Color, modifier: Modifier = Modifier, size: Dp = 18.dp) {
     Canvas(modifier = modifier.size(size)) {
         val w = this.size.width
         val h = this.size.height
@@ -316,11 +295,7 @@ fun TerminalDeduceIcon(
 
 /** Case Notes glyph: field log clipboard with bulleted entries. */
 @Composable
-fun TerminalNotesIcon(
-    tint: Color,
-    modifier: Modifier = Modifier,
-    size: Dp = 18.dp,
-) {
+fun TerminalNotesIcon(tint: Color, modifier: Modifier = Modifier, size: Dp = 18.dp) {
     Canvas(modifier = modifier.size(size)) {
         val w = this.size.width
         val h = this.size.height
@@ -349,12 +324,7 @@ fun TerminalNotesIcon(
 
 /** Clue outlines toggle glyph: glowing diamond contour (solid when ON, dashed/crossed when OFF). */
 @Composable
-fun TerminalOutlinesIcon(
-    enabled: Boolean,
-    tint: Color,
-    modifier: Modifier = Modifier,
-    size: Dp = 16.dp,
-) {
+fun TerminalOutlinesIcon(enabled: Boolean, tint: Color, modifier: Modifier = Modifier, size: Dp = 16.dp) {
     Canvas(modifier = modifier.size(size)) {
         val w = this.size.width
         val h = this.size.height
@@ -392,12 +362,7 @@ fun TerminalOutlinesIcon(
 
 /** Optical loupe zoom glyph: magnifying glass with `+` (zoom in) or `-` (zoom out). */
 @Composable
-fun TerminalZoomIcon(
-    isZoomed: Boolean,
-    tint: Color,
-    modifier: Modifier = Modifier,
-    size: Dp = 16.dp,
-) {
+fun TerminalZoomIcon(isZoomed: Boolean, tint: Color, modifier: Modifier = Modifier, size: Dp = 16.dp) {
     Canvas(modifier = modifier.size(size)) {
         val w = this.size.width
         val h = this.size.height
@@ -428,12 +393,7 @@ fun TerminalZoomIcon(
 
 /** Compact up/down chevron for collapsing/expanding docked panels. */
 @Composable
-fun TerminalChevronIcon(
-    expanded: Boolean,
-    tint: Color,
-    modifier: Modifier = Modifier,
-    size: Dp = 14.dp,
-) {
+fun TerminalChevronIcon(expanded: Boolean, tint: Color, modifier: Modifier = Modifier, size: Dp = 14.dp) {
     Canvas(modifier = modifier.size(size)) {
         val w = this.size.width
         val h = this.size.height
@@ -459,11 +419,7 @@ fun TerminalChevronIcon(
 
 /** Mechanical calibration gear glyph for Terminal Settings. */
 @Composable
-fun TerminalSettingsIcon(
-    tint: Color,
-    modifier: Modifier = Modifier,
-    size: Dp = 18.dp,
-) {
+fun TerminalSettingsIcon(tint: Color, modifier: Modifier = Modifier, size: Dp = 18.dp) {
     Canvas(modifier = modifier.size(size)) {
         val w = this.size.width
         val h = this.size.height

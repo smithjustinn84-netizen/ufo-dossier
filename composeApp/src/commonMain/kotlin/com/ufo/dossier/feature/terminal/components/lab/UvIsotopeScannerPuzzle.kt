@@ -2,7 +2,6 @@ package com.ufo.dossier.feature.terminal.components.lab
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -29,9 +28,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.saveable.rememberSaveable
-import com.ufo.dossier.core.ui.IntSetSaver
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -53,6 +51,7 @@ import com.ufo.dossier.core.designsystem.components.rememberShakeOffsetPx
 import com.ufo.dossier.core.designsystem.shader.supportsRuntimeShaders
 import com.ufo.dossier.core.designsystem.shader.uvIsotopeLensEffect
 import com.ufo.dossier.core.designsystem.theme.FieldTerminalColors
+import com.ufo.dossier.core.ui.IntSetSaver
 import com.ufo.dossier.domain.model.BenchPuzzleSpec
 import com.ufo.dossier.domain.model.UvMarkerSpec
 import com.ufo.dossier.domain.puzzle.LabPuzzleLogic
@@ -65,7 +64,7 @@ internal fun UvIsotopeScannerPuzzle(
     title: String,
     assetKey: String,
     puzzle: BenchPuzzleSpec,
-    onSolved: () -> Unit,
+    onSolve: () -> Unit,
     onTokenTick: () -> Unit,
     onGeigerCue: () -> Unit,
     onErrorCue: () -> Unit,
@@ -159,7 +158,13 @@ internal fun UvIsotopeScannerPuzzle(
             Text(
                 text = "FALSE HITS: $contaminations/$maxContaminations",
                 style = MaterialTheme.typography.labelSmall,
-                color = if (contaminations > 0) FieldTerminalColors.RedactedCrimson else FieldTerminalColors.TerminalTextMuted,
+                color = if (contaminations >
+                    0
+                ) {
+                    FieldTerminalColors.RedactedCrimson
+                } else {
+                    FieldTerminalColors.TerminalTextMuted
+                },
             )
         }
 
@@ -185,8 +190,11 @@ internal fun UvIsotopeScannerPuzzle(
                         .weight(1f)
                         .clip(RoundedCornerShape(3.dp))
                         .background(
-                            if (isSelected) FieldTerminalColors.SkepticalTeal.copy(alpha = 0.22f)
-                            else FieldTerminalColors.MatteCharcoal,
+                            if (isSelected) {
+                                FieldTerminalColors.SkepticalTeal.copy(alpha = 0.22f)
+                            } else {
+                                FieldTerminalColors.MatteCharcoal
+                            },
                         )
                         .border(1.2.dp, tint, RoundedCornerShape(3.dp))
                         .clickable(role = Role.Tab) {
@@ -373,8 +381,18 @@ internal fun UvIsotopeScannerPuzzle(
 
                 val crossLen = 8.dp.toPx()
                 val crossColor = FieldTerminalColors.SkepticalTeal.copy(alpha = 0.75f)
-                drawLine(crossColor, Offset(center.x - crossLen, center.y), Offset(center.x + crossLen, center.y), 1.2.dp.toPx())
-                drawLine(crossColor, Offset(center.x, center.y - crossLen), Offset(center.x, center.y + crossLen), 1.2.dp.toPx())
+                drawLine(
+                    crossColor,
+                    Offset(center.x - crossLen, center.y),
+                    Offset(center.x + crossLen, center.y),
+                    1.2.dp.toPx(),
+                )
+                drawLine(
+                    crossColor,
+                    Offset(center.x, center.y - crossLen),
+                    Offset(center.x, center.y + crossLen),
+                    1.2.dp.toPx(),
+                )
 
                 lastFoundPos?.let { normPos ->
                     if (foundPing.value < 1f) {
@@ -458,7 +476,7 @@ internal fun UvIsotopeScannerPuzzle(
                 enabled = true,
                 activeText = "REVEAL UV ASSAY READOUT",
                 lockedText = "CAPTURE ALL ISOTOPE SIGNATURES",
-                onClick = onSolved,
+                onClick = onSolve,
             )
         }
     }

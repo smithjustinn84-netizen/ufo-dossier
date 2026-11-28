@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -87,10 +86,7 @@ import kotlinx.coroutines.delay
 import org.koin.compose.viewmodel.koinViewModel
 
 @Composable
-fun SettingsRoute(
-    onBack: () -> Unit,
-    viewModel: SettingsViewModel = koinViewModel(),
-) {
+fun SettingsRoute(onBack: () -> Unit, viewModel: SettingsViewModel = koinViewModel()) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
     SettingsScreen(
@@ -111,10 +107,13 @@ fun SettingsRoute(
     )
 }
 
+// The rule reads adjectives like "Muted"/"Enabled" in onSetSoundMuted etc. as past-tense verbs.
+@Suppress("ParameterNaming")
 @Composable
 fun SettingsScreen(
     uiState: SettingsUiState,
     onBack: () -> Unit,
+    modifier: Modifier = Modifier,
     onSetSoundMuted: (Boolean) -> Unit = {},
     onToggleSoundMuted: () -> Unit = {},
     onSetMusicMuted: (Boolean) -> Unit = {},
@@ -154,7 +153,7 @@ fun SettingsScreen(
     }
 
     Scaffold(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxSize()
             .background(FieldTerminalColors.MatteCharcoal)
             .windowInsetsPadding(WindowInsets.safeDrawing)
@@ -344,7 +343,9 @@ fun SettingsScreen(
                 SettingsPanelCard {
                     SettingsToggleRow(
                         title = "CLUE OUTLINES BY DEFAULT",
-                        description = "Show phosphor clue contours automatically when opening freeze-frame scenes. Can still be toggled anytime in Explore mode.",
+                        description =
+                            "Show phosphor clue contours automatically when opening freeze-frame scenes. Can still " +
+                                "be toggled anytime in Explore mode.",
                         checked = settings.showClueOutlinesByDefault,
                         accentColor = FieldTerminalColors.SkepticalTeal,
                         onCheckedChange = { enabled ->
@@ -408,7 +409,9 @@ fun SettingsScreen(
                         }
 
                         Text(
-                            text = "${uiState.activeCount} ACTIVE  •  ${uiState.unopenedCount} UNOPENED  •  AUTO-SAVED ON DEVICE",
+                            text =
+                                "${uiState.activeCount} ACTIVE  •  ${uiState.unopenedCount} UNOPENED  •  AUTO-SAVED " +
+                                    "ON DEVICE",
                             style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
                             color = FieldTerminalColors.TerminalTextMuted,
                         )
@@ -504,7 +507,9 @@ fun SettingsScreen(
                                 },
                             )
                             Text(
-                                text = "Resets audio, CRT display, haptics, and investigation toggles without touching saved cases.",
+                                text =
+                                    "Resets audio, CRT display, haptics, and investigation toggles without touching " +
+                                        "saved cases.",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = FieldTerminalColors.TerminalTextMuted,
                             )
@@ -577,11 +582,7 @@ fun SettingsScreen(
 }
 
 @Composable
-private fun SettingsTopBar(
-    isDefaultSettings: Boolean,
-    onBack: () -> Unit,
-    onRestoreDefaults: () -> Unit,
-) {
+private fun SettingsTopBar(isDefaultSettings: Boolean, onBack: () -> Unit, onRestoreDefaults: () -> Unit) {
     val backInteraction = remember { MutableInteractionSource() }
     Box(
         modifier = Modifier
@@ -686,10 +687,7 @@ private fun SettingsTopBar(
 }
 
 @Composable
-private fun SettingsSectionHeader(
-    code: String,
-    title: String,
-) {
+private fun SettingsSectionHeader(code: String, title: String) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -711,9 +709,7 @@ private fun SettingsSectionHeader(
 }
 
 @Composable
-private fun SettingsPanelCard(
-    content: @Composable () -> Unit,
-) {
+private fun SettingsPanelCard(content: @Composable () -> Unit) {
     Surface(
         modifier = Modifier.fillMaxWidth(),
         color = FieldTerminalColors.TerminalPanel,
@@ -793,10 +789,7 @@ private fun SettingsToggleRow(
 }
 
 @Composable
-private fun TerminalToggleSwitch(
-    checked: Boolean,
-    accentColor: Color,
-) {
+private fun TerminalToggleSwitch(checked: Boolean, accentColor: Color) {
     val trackWidth = 60.dp
     val trackHeight = 30.dp
     val thumbSize = 22.dp
@@ -910,7 +903,10 @@ private fun PurgeArchiveConfirmDialog(
                     HorizontalDivider(color = FieldTerminalColors.TerminalBorder)
 
                     Text(
-                        text = "This permanently wipes all investigation progress stored on this device, including $declassifiedCount declassified and $activeCount active case file(s), collected Word Bank terms, completed lab scans, and field logs.",
+                        text =
+                            "This permanently wipes all investigation progress stored on this device, " +
+                                "including $declassifiedCount declassified and $activeCount active case file(s), " +
+                                "collected Word Bank terms, completed lab scans, and field logs.",
                         style = MaterialTheme.typography.bodySmall,
                         color = FieldTerminalColors.TerminalText,
                     )

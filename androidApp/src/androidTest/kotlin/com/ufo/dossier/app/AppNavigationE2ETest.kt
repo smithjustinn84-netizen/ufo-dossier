@@ -10,9 +10,9 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import org.junit.Assert.assertEquals
 import org.junit.Before
 import org.junit.Rule
-import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.junit.runner.RunWith
 
@@ -37,8 +37,7 @@ class AppNavigationE2ETest {
         compose.mainClock.autoAdvance = false
     }
 
-    private fun exists(matcher: SemanticsMatcher) =
-        compose.onAllNodes(matcher).fetchSemanticsNodes().isNotEmpty()
+    private fun exists(matcher: SemanticsMatcher) = compose.onAllNodes(matcher).fetchSemanticsNodes().isNotEmpty()
 
     private fun waitUntil(description: String, condition: () -> Boolean) {
         val deadline = System.currentTimeMillis() + TIMEOUT
@@ -49,17 +48,14 @@ class AppNavigationE2ETest {
         }
     }
 
-    private fun count(matcher: SemanticsMatcher) =
-        compose.onAllNodes(matcher).fetchSemanticsNodes().size
+    private fun count(matcher: SemanticsMatcher) = compose.onAllNodes(matcher).fetchSemanticsNodes().size
 
     /** The archive is on screen once its "‹ TITLE" back label shows and the title screen is gone. */
-    private fun waitForArchive() =
-        waitUntil("case archive") {
-            exists(hasText("‹ TITLE")) && !exists(hasText("FREEZE-FRAME DEDUCTION ARCHIVE"))
-        }
+    private fun waitForArchive() = waitUntil("case archive") {
+        exists(hasText("‹ TITLE")) && !exists(hasText("FREEZE-FRAME DEDUCTION ARCHIVE"))
+    }
 
-    private fun waitFor(text: String) =
-        waitUntil("text '$text'") { exists(hasText(text, substring = true)) }
+    private fun waitFor(text: String) = waitUntil("text '$text'") { exists(hasText(text, substring = true)) }
 
     @Test
     fun titleToArchiveListsAllThreeCuratedCases() {

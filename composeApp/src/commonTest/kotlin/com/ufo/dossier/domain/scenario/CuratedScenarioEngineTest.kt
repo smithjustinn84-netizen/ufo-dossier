@@ -52,9 +52,18 @@ class CuratedScenarioEngineTest {
                         extractableAcrossScenes += wId
                     }
                     hs.wordMarks.forEach { mark ->
-                        assertTrue(mark.wordId in hs.extractableWordIds, "Mark ${mark.wordId} is not a word of ${hs.id}")
-                        assertTrue(mark.x >= 0f && mark.x + mark.width <= 1f, "Mark ${mark.wordId} leaves the image horizontally")
-                        assertTrue(mark.y >= 0f && mark.y + mark.height <= 1f, "Mark ${mark.wordId} leaves the image vertically")
+                        assertTrue(
+                            mark.wordId in hs.extractableWordIds,
+                            "Mark ${mark.wordId} is not a word of ${hs.id}",
+                        )
+                        assertTrue(
+                            mark.x >= 0f && mark.x + mark.width <= 1f,
+                            "Mark ${mark.wordId} leaves the image horizontally",
+                        )
+                        assertTrue(
+                            mark.y >= 0f && mark.y + mark.height <= 1f,
+                            "Mark ${mark.wordId} leaves the image vertically",
+                        )
                     }
                     assertTrue(hs.outlines.isNotEmpty(), "Hotspot ${hs.id} has no shaped clue outlines")
                     hs.outlines.forEachIndexed { outlineIdx, outline ->
@@ -93,7 +102,7 @@ class CuratedScenarioEngineTest {
                 val referencedBlanks = (
                     panel.identityCards.flatMap { it.segments } +
                         panel.proseLines.flatten()
-                    ).filterIsInstance<PanelSegment.Blank>().map { it.slotId }.toSet()
+                ).filterIsInstance<PanelSegment.Blank>().map { it.slotId }.toSet()
                 assertEquals(declaredBlanks, referencedBlanks, "Segment/blank mismatch in ${panel.id}")
             }
         }
@@ -134,7 +143,11 @@ class CuratedScenarioEngineTest {
 
         var state = scenario.initialState()
         state = reducer.reduce(scenario, state, CaseEvent.HotspotInspected(craftSpot.id)).newState
-        state = reducer.reduce(scenario, state, CaseEvent.WordsExtracted(craftSpot.id, craftSpot.extractableWordIds)).newState
+        state = reducer.reduce(
+            scenario,
+            state,
+            CaseEvent.WordsExtracted(craftSpot.id, craftSpot.extractableWordIds),
+        ).newState
         assertTrue("w_h18_oblate_craft" in state.collectedWordIds)
         assertTrue(scenario.isHotspotComplete(craftSpot, state))
     }
@@ -148,7 +161,11 @@ class CuratedScenarioEngineTest {
         // Fill all 6 blanks with the wrong word (6 mistakes >= 3 -> WRONG_THREE_PLUS)
         val wrongWord = "w_h18_weather_balloon"
         identities.blanks.forEach { blank ->
-            state = reducer.reduce(scenario, state, CaseEvent.BlankWordAssigned(identities.id, blank.id, wrongWord)).newState
+            state = reducer.reduce(
+                scenario,
+                state,
+                CaseEvent.BlankWordAssigned(identities.id, blank.id, wrongWord),
+            ).newState
         }
         val wrongSubmit = reducer.reduce(scenario, state, CaseEvent.PanelSubmitted(identities.id))
         state = wrongSubmit.newState
@@ -275,7 +292,11 @@ class CuratedScenarioEngineTest {
                     state = reducer.reduce(scenario, state, CaseEvent.HotspotScanCompleted(hs.id)).newState
                 }
                 if (hs.extractableWordIds.isNotEmpty()) {
-                    state = reducer.reduce(scenario, state, CaseEvent.WordsExtracted(hs.id, hs.extractableWordIds)).newState
+                    state = reducer.reduce(
+                        scenario,
+                        state,
+                        CaseEvent.WordsExtracted(hs.id, hs.extractableWordIds),
+                    ).newState
                 }
             }
         }

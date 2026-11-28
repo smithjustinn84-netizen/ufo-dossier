@@ -186,7 +186,7 @@ private fun LabBenchPreview(type: MiniPuzzleType) {
     PreviewFrame {
         LabBenchPuzzleDialog(
             hotspot = PreviewFixtures.hotspotWithPuzzle(type),
-            onCompleted = {},
+            onComplete = {},
             onDismiss = {},
             onTokenTick = {},
             onDirectiveTap = {},

@@ -44,10 +44,7 @@ import com.ufo.dossier.core.designsystem.theme.FieldTerminalColors
 import kotlin.math.roundToInt
 
 @Composable
-internal fun rememberShaderTimeState(
-    key: Any,
-    enabled: Boolean,
-): FloatState {
+internal fun rememberShaderTimeState(key: Any, enabled: Boolean): FloatState {
     val timeSec = remember(key) { mutableFloatStateOf(0f) }
     LaunchedEffect(key, enabled) {
         if (!enabled) return@LaunchedEffect
@@ -161,14 +158,24 @@ internal fun PrecisionSliderRow(
                             .size(7.dp)
                             .clip(CircleShape)
                             .background(
-                                if (isLocked) FieldTerminalColors.NominalPhosphor else FieldTerminalColors.AmberPhosphorMuted,
+                                if (isLocked) {
+                                    FieldTerminalColors.NominalPhosphor
+                                } else {
+                                    FieldTerminalColors.AmberPhosphorMuted
+                                },
                             ),
                     )
                 }
                 Text(
                     text = label,
                     style = MaterialTheme.typography.labelSmall,
-                    color = if (isLocked == true) FieldTerminalColors.NominalPhosphor else FieldTerminalColors.AgedManila,
+                    color = if (isLocked ==
+                        true
+                    ) {
+                        FieldTerminalColors.NominalPhosphor
+                    } else {
+                        FieldTerminalColors.AgedManila
+                    },
                 )
             }
             Text(
@@ -217,12 +224,7 @@ internal fun PrecisionSliderRow(
 }
 
 @Composable
-internal fun MicroStepButton(
-    symbol: String,
-    accentColor: Color,
-    enabled: Boolean = true,
-    onClick: () -> Unit,
-) {
+internal fun MicroStepButton(symbol: String, accentColor: Color, enabled: Boolean = true, onClick: () -> Unit) {
     Box(
         modifier = Modifier
             .size(30.dp)
@@ -246,12 +248,7 @@ internal fun MicroStepButton(
 }
 
 @Composable
-internal fun LabUnlockButton(
-    enabled: Boolean,
-    activeText: String,
-    lockedText: String,
-    onClick: () -> Unit,
-) {
+internal fun LabUnlockButton(enabled: Boolean, activeText: String, lockedText: String, onClick: () -> Unit) {
     val haptic = LocalHapticFeedback.current
     Button(
         onClick = {

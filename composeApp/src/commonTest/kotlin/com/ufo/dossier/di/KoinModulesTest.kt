@@ -43,14 +43,11 @@ internal class InMemoryCaseDao : CaseDao {
     private val history = MutableStateFlow<List<TurnHistoryEntity>>(emptyList())
     private var nextLogId = 1L
 
-    override fun observeAllCaseStates(): Flow<List<CaseStateEntity>> =
-        states.map { it.values.toList() }
+    override fun observeAllCaseStates(): Flow<List<CaseStateEntity>> = states.map { it.values.toList() }
 
-    override fun observeCaseState(caseId: String): Flow<CaseStateEntity?> =
-        states.map { it[caseId] }
+    override fun observeCaseState(caseId: String): Flow<CaseStateEntity?> = states.map { it[caseId] }
 
-    override suspend fun getCaseState(caseId: String): CaseStateEntity? =
-        states.value[caseId]
+    override suspend fun getCaseState(caseId: String): CaseStateEntity? = states.value[caseId]
 
     override suspend fun upsertCaseState(entity: CaseStateEntity) {
         states.update { it + (entity.caseId to entity) }

@@ -3,6 +3,7 @@ package com.ufo.dossier.domain.engine
 import com.ufo.dossier.domain.model.CaseRank
 import com.ufo.dossier.domain.model.CaseScenario
 import com.ufo.dossier.domain.model.CaseState
+import com.ufo.dossier.domain.model.DeductionPanelSpec
 import com.ufo.dossier.domain.model.PanelFeedbackStatus
 
 /**
@@ -16,11 +17,7 @@ import com.ufo.dossier.domain.model.PanelFeedbackStatus
  */
 class CaseReducer {
 
-    fun reduce(
-        scenario: CaseScenario,
-        current: CaseState,
-        event: CaseEvent,
-    ): ReductionResult {
+    fun reduce(scenario: CaseScenario, current: CaseState, event: CaseEvent): ReductionResult {
         if (current.caseClosed && event !is CaseEvent.SceneSelected && event !is CaseEvent.HotspotInspected) {
             return noop(current, "Case dossier is already declassified.")
         }
@@ -75,6 +72,7 @@ class CaseReducer {
         val note = when {
             hotspot.requiresScan && hotspot.id !in current.scannedHotspotIds ->
                 "INSPECTING [${hotspot.label}]: Run ${hotspot.benchPuzzle!!.type.toolName} to uncover forensic findings."
+
             else ->
                 "INSPECTING [${hotspot.label}]: Tap highlighted terms below to collect them into your Word Bank."
         }
@@ -112,7 +110,9 @@ class CaseReducer {
             turnNumber = current.turnNumber + 1,
             inspectedHotspotIds = current.inspectedHotspotIds + hotspot.id,
             scannedHotspotIds = current.scannedHotspotIds + hotspot.id,
-            lastDispatchNote = "SCAN COMPLETE [${hotspot.label}]: Forensic findings unlocked — tap glowing words to add to your Word Bank!",
+            lastDispatchNote =
+                "SCAN COMPLETE [${hotspot.label}]: Forensic findings unlocked — tap glowing words to add to your " +
+                    "Word Bank!",
         )
         return ReductionResult(
             newState = next,
@@ -152,7 +152,9 @@ class CaseReducer {
             turnNumber = current.turnNumber + 1,
             inspectedHotspotIds = current.inspectedHotspotIds + hotspot.id,
             collectedWordIds = updatedPool,
-            lastDispatchNote = "WORD BANK +${newlyAdded.size}: Collected ${labels.joinToString(", ")} (${updatedPool.size}/${scenario.totalExtractableWords}).",
+            lastDispatchNote = "WORD BANK +${newlyAdded.size}: Collected ${labels.joinToString(
+                ", ",
+            )} (${updatedPool.size}/${scenario.totalExtractableWords}).",
         )
         return ReductionResult(
             newState = next,
@@ -232,98 +234,90 @@ class CaseReducer {
             return noop(current, "Fill every blank in '${panel.title}' before verifying.")
         }
 
+        // Every verification counts as a turn and a submission, whatever the outcome.
+        val submitted = current.copy(
+            turnNumber = current.turnNumber + 1,
+            totalSubmissions = current.totalSubmissions + 1,
+        )
         val mistakes = scenario.countPanelMistakes(panel, current)
-        val nextSubmissions = current.totalSubmissions + 1
-        val nextTurn = current.turnNumber + 1
-
         return when {
-            mistakes == 0 -> {
-                val nextSolved = current.solvedPanelIds + panel.id
-                val allSolved = nextSolved.size >= scenario.panels.size
-                val updatedFeedback = current.panelFeedback + (panel.id to PanelFeedbackStatus.SOLVED)
+            mistakes == 0 -> panelSolved(scenario, submitted, panel)
 
-                if (allSolved) {
-                    val rank = when {
-                        nextSubmissions <= 4 -> CaseRank.S
-                        nextSubmissions <= 7 -> CaseRank.A
-                        else -> CaseRank.B
-                    }
-                    val verdict = buildString {
-                        appendLine("${rank.grade}-RANK // ${rank.codeName}")
-                        appendLine("ALL ${scenario.panels.size}/${scenario.panels.size} PANELS DECLASSIFIED IN $nextSubmissions VERIFICATIONS")
-                        scenario.panels.forEach { p ->
-                            appendLine("• ${p.title}: ${p.solvedSummary}")
-                        }
-                    }.trimEnd()
+            mistakes <= 2 -> ReductionResult(
+                newState = submitted.copy(
+                    panelFeedback = submitted.panelFeedback + (panel.id to PanelFeedbackStatus.CLOSE_TWO_OR_FEWER),
+                    lastDispatchNote =
+                        "CLOSE [${panel.title}]: 2 or fewer mistakes! Double-check your scene clues — no blank is " +
+                            "pinpointed.",
+                ),
+                logSummary = "Verified ${panel.title}: CLOSE (2 or fewer mistakes)",
+                actionId = "panel_close:${panel.id}",
+            )
 
-                    val closed = current.copy(
-                        turnNumber = nextTurn,
-                        totalSubmissions = nextSubmissions,
-                        solvedPanelIds = nextSolved,
-                        panelFeedback = updatedFeedback,
-                        caseClosed = true,
-                        finalRank = rank,
-                        finalScore = nextSolved.size,
-                        verdictSummary = verdict,
-                        lastDispatchNote = "CASE DECLASSIFIED — ${rank.grade}-RANK // ${rank.codeName}!",
-                    )
-                    ReductionResult(
-                        newState = closed,
-                        logSummary = "Declassified ${panel.title} -> CASE CLOSED (${rank.grade}-RANK)",
-                        actionId = "panel_solved_case_closed:${panel.id}",
-                    )
-                } else {
-                    val solved = current.copy(
-                        turnNumber = nextTurn,
-                        totalSubmissions = nextSubmissions,
-                        solvedPanelIds = nextSolved,
-                        panelFeedback = updatedFeedback,
-                        lastDispatchNote = "DECLASSIFIED ✓ [${panel.title}]: ${panel.solvedSummary}",
-                    )
-                    ReductionResult(
-                        newState = solved,
-                        logSummary = "Declassified ${panel.title} (${nextSolved.size}/${scenario.panels.size})",
-                        actionId = "panel_solved:${panel.id}",
-                    )
-                }
-            }
-
-            mistakes <= 2 -> {
-                val close = current.copy(
-                    turnNumber = nextTurn,
-                    totalSubmissions = nextSubmissions,
-                    panelFeedback = current.panelFeedback + (panel.id to PanelFeedbackStatus.CLOSE_TWO_OR_FEWER),
-                    lastDispatchNote = "CLOSE [${panel.title}]: 2 or fewer mistakes! Double-check your scene clues — no blank is pinpointed.",
-                )
-                ReductionResult(
-                    newState = close,
-                    logSummary = "Verified ${panel.title}: CLOSE (2 or fewer mistakes)",
-                    actionId = "panel_close:${panel.id}",
-                )
-            }
-
-            else -> {
-                val wrong = current.copy(
-                    turnNumber = nextTurn,
-                    totalSubmissions = nextSubmissions,
-                    panelFeedback = current.panelFeedback + (panel.id to PanelFeedbackStatus.WRONG_THREE_PLUS),
-                    lastDispatchNote = "REJECTED [${panel.title}]: 3 or more mistakes. Re-examine witness quotes and forensic scans.",
-                )
-                ReductionResult(
-                    newState = wrong,
-                    logSummary = "Verified ${panel.title}: REJECTED (3+ mistakes)",
-                    actionId = "panel_wrong:${panel.id}",
-                )
-            }
+            else -> ReductionResult(
+                newState = submitted.copy(
+                    panelFeedback = submitted.panelFeedback + (panel.id to PanelFeedbackStatus.WRONG_THREE_PLUS),
+                    lastDispatchNote =
+                        "REJECTED [${panel.title}]: 3 or more mistakes. Re-examine witness quotes and forensic scans.",
+                ),
+                logSummary = "Verified ${panel.title}: REJECTED (3+ mistakes)",
+                actionId = "panel_wrong:${panel.id}",
+            )
         }
     }
 
-    private fun noop(state: CaseState, message: String): ReductionResult =
-        ReductionResult(
-            newState = state.copy(lastDispatchNote = message),
-            logSummary = message,
-            actionId = "noop",
-            recordInLog = false,
-            stateMutated = false,
+    /** [submitted] already carries the incremented turn and submission counters. */
+    private fun panelSolved(scenario: CaseScenario, submitted: CaseState, panel: DeductionPanelSpec): ReductionResult {
+        val solvedState = submitted.copy(
+            solvedPanelIds = submitted.solvedPanelIds + panel.id,
+            panelFeedback = submitted.panelFeedback + (panel.id to PanelFeedbackStatus.SOLVED),
         )
+        val solvedCount = solvedState.solvedPanelIds.size
+        if (solvedCount < scenario.panels.size) {
+            return ReductionResult(
+                newState = solvedState.copy(
+                    lastDispatchNote = "DECLASSIFIED ✓ [${panel.title}]: ${panel.solvedSummary}",
+                ),
+                logSummary = "Declassified ${panel.title} ($solvedCount/${scenario.panels.size})",
+                actionId = "panel_solved:${panel.id}",
+            )
+        }
+
+        val rank = rankForSubmissions(solvedState.totalSubmissions)
+        return ReductionResult(
+            newState = solvedState.copy(
+                caseClosed = true,
+                finalRank = rank,
+                finalScore = solvedCount,
+                verdictSummary = verdictSummary(scenario, rank, solvedState.totalSubmissions),
+                lastDispatchNote = "CASE DECLASSIFIED — ${rank.grade}-RANK // ${rank.codeName}!",
+            ),
+            logSummary = "Declassified ${panel.title} -> CASE CLOSED (${rank.grade}-RANK)",
+            actionId = "panel_solved_case_closed:${panel.id}",
+        )
+    }
+
+    private fun rankForSubmissions(submissions: Int): CaseRank = when {
+        submissions <= 4 -> CaseRank.S
+        submissions <= 7 -> CaseRank.A
+        else -> CaseRank.B
+    }
+
+    private fun verdictSummary(scenario: CaseScenario, rank: CaseRank, submissions: Int): String = buildString {
+        appendLine("${rank.grade}-RANK // ${rank.codeName}")
+        appendLine(
+            "ALL ${scenario.panels.size}/${scenario.panels.size} PANELS DECLASSIFIED IN $submissions VERIFICATIONS",
+        )
+        scenario.panels.forEach { p ->
+            appendLine("• ${p.title}: ${p.solvedSummary}")
+        }
+    }.trimEnd()
+
+    private fun noop(state: CaseState, message: String): ReductionResult = ReductionResult(
+        newState = state.copy(lastDispatchNote = message),
+        logSummary = message,
+        actionId = "noop",
+        recordInLog = false,
+        stateMutated = false,
+    )
 }

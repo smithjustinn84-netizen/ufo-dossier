@@ -4,10 +4,12 @@ import android.content.Context
 import android.os.Handler
 import android.os.HandlerThread
 import android.os.Looper
+import androidx.annotation.OptIn
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
+import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
 import com.ufo.dossier.shared.R
 import java.util.concurrent.atomic.AtomicBoolean
@@ -24,9 +26,7 @@ import java.util.concurrent.atomic.AtomicBoolean
  * are serialized onto a dedicated [HandlerThread] looper rather than Android's main thread so
  * startup, scene transitions, and audio teardown never stall UI input or frame rendering.
  */
-class Media3AmbientAudioEngine(
-    context: Context,
-) : TerminalAmbientEngine {
+class Media3AmbientAudioEngine(context: Context) : TerminalAmbientEngine {
 
     private val appContext: Context = context.applicationContext
     private val playbackThread: HandlerThread = HandlerThread("ufo-ambient-audio").apply {
@@ -176,6 +176,8 @@ class Media3AmbientAudioEngine(
         }
     }
 
+    // ExoPlayer.Builder.setLooper is @UnstableApi in Media3.
+    @OptIn(UnstableApi::class)
     private fun playerFor(trackScene: TerminalAmbientScene): ExoPlayer {
         players[trackScene]?.let { player ->
             if (player.playbackState == Player.STATE_IDLE) player.prepare()
@@ -190,7 +192,8 @@ class Media3AmbientAudioEngine(
 
         return ExoPlayer.Builder(appContext)
             .setLooper(playbackLooper)
-            .setAudioAttributes(audioAttributes, /* handleAudioFocus = */ false)
+            // Second argument: handleAudioFocus = false.
+            .setAudioAttributes(audioAttributes, false)
             .build()
             .apply {
                 repeatMode = Player.REPEAT_MODE_ONE

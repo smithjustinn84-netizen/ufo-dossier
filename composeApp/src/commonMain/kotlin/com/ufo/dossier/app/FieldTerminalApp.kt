@@ -106,7 +106,7 @@ fun FieldTerminalApp() {
             entryProvider = entryProvider {
                 entry<TerminalNavKey.Splash> {
                     UfoSplashRoute(
-                        onSplashFinished = {
+                        onSplashFinish = {
                             if (backStack.lastOrNull() == TerminalNavKey.Splash) {
                                 backStack[backStack.lastIndex] = TerminalNavKey.Start
                             }

@@ -241,7 +241,9 @@ class ViewModelsTest {
             val afterRendlesham = awaitItem()
             assertEquals(1, afterRendlesham.savedStates[CaseIds.HANGAR_18]?.turnNumber)
             assertEquals(1, afterRendlesham.savedStates[CaseIds.RENDLESHAM_CORRIDOR]?.turnNumber)
-            assertTrue("hs_rc_geiger_scan" in afterRendlesham.savedStates[CaseIds.RENDLESHAM_CORRIDOR]!!.scannedHotspotIds)
+            assertTrue(
+                "hs_rc_geiger_scan" in afterRendlesham.savedStates[CaseIds.RENDLESHAM_CORRIDOR]!!.scannedHotspotIds,
+            )
 
             cancelAndIgnoreRemainingEvents()
         }
@@ -442,10 +444,7 @@ class ViewModelsTest {
         }
     }
 
-    private suspend fun <T> ReceiveTurbine<T>.awaitMatching(
-        maxSteps: Int = 8,
-        predicate: (T) -> Boolean,
-    ): T {
+    private suspend fun <T> ReceiveTurbine<T>.awaitMatching(maxSteps: Int = 8, predicate: (T) -> Boolean): T {
         repeat(maxSteps) {
             val item = awaitItem()
             if (predicate(item)) return item

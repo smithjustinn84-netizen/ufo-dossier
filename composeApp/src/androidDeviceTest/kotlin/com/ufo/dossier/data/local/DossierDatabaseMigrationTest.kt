@@ -53,7 +53,10 @@ class DossierDatabaseMigrationTest {
         }
 
         helper.runMigrationsAndValidate(2, listOf(DossierDatabase.MIGRATION_1_2)).use { v2 ->
-            assertEquals(7L, v2.singleLong("SELECT turnNumber FROM case_state WHERE caseId = 'incident_1994_hangar_18'"))
+            assertEquals(
+                7L,
+                v2.singleLong("SELECT turnNumber FROM case_state WHERE caseId = 'incident_1994_hangar_18'"),
+            )
             assertEquals(1L, v2.singleLong("SELECT COUNT(*) FROM turn_history"))
             assertEquals(0L, v2.singleLong("SELECT COUNT(*) FROM case_truth"))
         }
@@ -83,11 +86,10 @@ class DossierDatabaseMigrationTest {
         }
     }
 
-    private fun SQLiteConnection.singleLong(sql: String): Long =
-        prepare(sql).use { statement ->
-            check(statement.step()) { "No row for: $sql" }
-            statement.getLong(0)
-        }
+    private fun SQLiteConnection.singleLong(sql: String): Long = prepare(sql).use { statement ->
+        check(statement.step()) { "No row for: $sql" }
+        statement.getLong(0)
+    }
 
     private companion object {
         const val TEST_DB = "migration-test.db"

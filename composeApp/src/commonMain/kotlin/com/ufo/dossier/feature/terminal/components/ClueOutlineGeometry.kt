@@ -1,3 +1,5 @@
+@file:Suppress("MatchingDeclarationName")
+
 package com.ufo.dossier.feature.terminal.components
 
 import androidx.compose.ui.geometry.Offset
@@ -64,11 +66,7 @@ internal data class ViewportTransform(
  * Smooth contours use a C1 quadratic midpoint spline that hugs hand-traced silhouettes cleanly
  * without overshoot; sharp contours connect vertices directly for boards, memos, and hardware.
  */
-internal fun buildOutlinePath(
-    outline: ClueOutline,
-    transform: ViewportTransform,
-    outPath: Path = Path(),
-): Path {
+internal fun buildOutlinePath(outline: ClueOutline, transform: ViewportTransform, outPath: Path = Path()): Path {
     outPath.reset()
     val pts = outline.points
     if (pts.size < 2) return outPath
@@ -134,11 +132,7 @@ internal fun polygonAreaNormalized(points: List<NormalizedPoint>): Float {
 /**
  * Ray-casting point-in-polygon check in normalized image coordinates.
  */
-internal fun isPointInPolygon(
-    x: Float,
-    y: Float,
-    points: List<NormalizedPoint>,
-): Boolean {
+internal fun isPointInPolygon(x: Float, y: Float, points: List<NormalizedPoint>): Boolean {
     if (points.size < 3) return false
     var inside = false
     var j = points.size - 1
@@ -158,11 +152,7 @@ internal fun isPointInPolygon(
 /**
  * Minimum Euclidean distance in viewport pixels from [tap] to any segment of [outline].
  */
-internal fun distanceToOutlinePx(
-    tap: Offset,
-    outline: ClueOutline,
-    transform: ViewportTransform,
-): Float {
+internal fun distanceToOutlinePx(tap: Offset, outline: ClueOutline, transform: ViewportTransform): Float {
     val pts = outline.points
     if (pts.isEmpty()) return Float.POSITIVE_INFINITY
     if (pts.size == 1) {

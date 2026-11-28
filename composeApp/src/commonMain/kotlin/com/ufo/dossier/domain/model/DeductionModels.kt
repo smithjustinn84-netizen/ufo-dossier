@@ -6,45 +6,54 @@ import kotlinx.serialization.Serializable
  * Tactile Compose Canvas forensic tool integrated directly into Freeze-Frame scene hotspots.
  */
 @Serializable
-enum class MiniPuzzleType(
-    val toolName: String,
-    val shortLabel: String,
-    val instruction: String,
-) {
+enum class MiniPuzzleType(val toolName: String, val shortLabel: String, val instruction: String) {
     OSCILLOSCOPE(
         toolName = "HARMONIC OSCILLOSCOPE",
         shortLabel = "OSCILLOSCOPE",
-        instruction = "Match Frequency, Gain, and Harmonic Phase against signal drift, then hold lock until the capacitor charges.",
+        instruction =
+            "Match Frequency, Gain, and Harmonic Phase against signal drift, then hold lock until the capacitor " +
+                "charges.",
     ),
     UV_SCANNER(
         toolName = "MULTI-BAND UV ASSAY",
         shortLabel = "UV ASSAY",
-        instruction = "Switch UV wavelengths, center the reticle on high-SNR isotope signatures, and capture them while avoiding contaminant decoys.",
+        instruction =
+            "Switch UV wavelengths, center the reticle on high-SNR isotope signatures, and capture them while " +
+                "avoiding contaminant decoys.",
     ),
     CIPHER_TUMBLER(
         toolName = "CRYPTO ROTOR LOCK",
         shortLabel = "CIPHER LOCK",
-        instruction = "Use the intel constraints and Exact/Shift audit feedback to deduce the 4-rotor clearance key before lockout.",
+        instruction =
+            "Use the intel constraints and Exact/Shift audit feedback to deduce the 4-rotor clearance key before " +
+                "lockout.",
     ),
     FRAME_SCRUBBER(
         toolName = "OPTICAL GATE SCRUBBER",
         shortLabel = "OPTICAL GATE",
-        instruction = "Isolate the true subject frame from phantom peaks, balance Focus and Contrast, and hold sharp optical lock.",
+        instruction =
+            "Isolate the true subject frame from phantom peaks, balance Focus and Contrast, and hold sharp optical " +
+                "lock.",
     ),
     SPECTROMETER(
         toolName = "ISOTOPE MASS SPECTROMETER",
         shortLabel = "SPECTROMETER",
-        instruction = "Balance the 5 coupled emitter coils so every spectral channel locks onto its amber calibration gate.",
+        instruction =
+            "Balance the 5 coupled emitter coils so every spectral channel locks onto its amber calibration gate.",
     ),
     RADAR_TRIANGULATOR(
         toolName = "PPI RADAR TRIANGULATOR",
         shortLabel = "RADAR SCOPE",
-        instruction = "Compare station range telemetry against fading sweep blips and converge all 3 bearing rays onto the anomalous target.",
+        instruction =
+            "Compare station range telemetry against fading sweep blips and converge all 3 bearing rays onto the " +
+                "anomalous target.",
     ),
     SIGNAL_PATCHBAY(
         toolName = "CRYPTO SIGNAL PATCHBAY",
         shortLabel = "PATCHBAY",
-        instruction = "Rotate conduits to route both Amber and Teal buses through every relay checkpoint without crossing channels off a bridge.",
+        instruction =
+            "Rotate conduits to route both Amber and Teal buses through every relay checkpoint without crossing " +
+                "channels off a bridge.",
     ),
 }
 
@@ -75,11 +84,7 @@ data class SpectrometerSpec(
 /**
  * Ground radar receiver positioned around the circular PPI scope (normalized `[0, 1]` coordinates).
  */
-data class RadarStationSpec(
-    val label: String,
-    val x: Float,
-    val y: Float,
-)
+data class RadarStationSpec(val label: String, val x: Float, val y: Float)
 
 /**
  * Radar echo on the PPI scope; only blips with [isTarget] matching the active [stage] represent the UAP.
@@ -120,12 +125,7 @@ enum class PatchTileKind {
  * [side]: 0 = Top, 1 = Right, 2 = Bottom, 3 = Left.
  * [channel]: 0 = Amber bus, 1 = Teal bus.
  */
-data class PatchPortSpec(
-    val row: Int,
-    val col: Int,
-    val side: Int,
-    val channel: Int,
-)
+data class PatchPortSpec(val row: Int, val col: Int, val side: Int, val channel: Int)
 
 /**
  * One cell inside the [SignalPatchbaySpec] grid (row-major order).
@@ -177,10 +177,7 @@ data class BenchPuzzleSpec(
 )
 
 @Serializable
-enum class WordCategory(
-    val label: String,
-    val shortTag: String,
-) {
+enum class WordCategory(val label: String, val shortTag: String) {
     PERSON("WHO", "WHO"),
     ACTION("ACTION", "ACT"),
     DETAIL("CLUE / DATA", "DATA"),
@@ -189,17 +186,10 @@ enum class WordCategory(
 /**
  * An extractable name, verb, or forensic term collected from Freeze-Frame clues into the Word Bank.
  */
-data class WordTokenSpec(
-    val id: String,
-    val text: String,
-    val category: WordCategory,
-)
+data class WordTokenSpec(val id: String, val text: String, val category: WordCategory)
 
 @Serializable
-enum class HotspotKind(
-    val badge: String,
-    val shortCode: String,
-) {
+enum class HotspotKind(val badge: String, val shortCode: String) {
     SPEECH("SPEECH BUBBLE", "TALK"),
     POCKET("POCKET / GEAR", "ITEM"),
     NOTE("DOCUMENT / NOTE", "NOTE"),
@@ -212,21 +202,12 @@ enum class HotspotKind(
  * board). Tapping its box in the loupe-zoomed tableau collects the word straight from the picture.
  * Top-left corner and size, as fractions of the full 16:9 scene image.
  */
-data class SceneWordMark(
-    val wordId: String,
-    val x: Float,
-    val y: Float,
-    val width: Float,
-    val height: Float,
-)
+data class SceneWordMark(val wordId: String, val x: Float, val y: Float, val width: Float, val height: Float)
 
 /**
  * Normalized point in full scene-image coordinates (`0f..1f` left-to-right, top-to-bottom).
  */
-data class NormalizedPoint(
-    val x: Float,
-    val y: Float,
-)
+data class NormalizedPoint(val x: Float, val y: Float)
 
 /**
  * Hand-traced silhouette contour hugging a physical clue object in a Freeze-Frame illustration.
@@ -234,11 +215,7 @@ data class NormalizedPoint(
  * (ideal for organic shapes like saucers, craters, orbs, and people); when false, crisp polygonal
  * segments are used (ideal for boards, memos, monitors, and briefcases).
  */
-data class ClueOutline(
-    val points: List<NormalizedPoint>,
-    val closed: Boolean = true,
-    val smooth: Boolean = true,
-) {
+data class ClueOutline(val points: List<NormalizedPoint>, val closed: Boolean = true, val smooth: Boolean = true) {
     companion object {
         fun smooth(vararg xy: Float, closed: Boolean = true): ClueOutline =
             ClueOutline(points = pairs(xy), closed = closed, smooth = true)
@@ -278,8 +255,7 @@ data class SceneHotspotSpec(
 ) {
     val requiresScan: Boolean get() = benchPuzzle != null
 
-    fun isWordsUnlocked(state: CaseState): Boolean =
-        !requiresScan || id in state.scannedHotspotIds
+    fun isWordsUnlocked(state: CaseState): Boolean = !requiresScan || id in state.scannedHotspotIds
 
     fun activeClueText(state: CaseState): String =
         if (requiresScan && id in state.scannedHotspotIds && !scannedText.isNullOrBlank()) {
@@ -302,9 +278,7 @@ data class SceneTableauSpec(
 )
 
 @Serializable
-enum class DeductionPanelKind(
-    val tabLabel: String,
-) {
+enum class DeductionPanelKind(val tabLabel: String) {
     IDENTITIES("IDENTITIES"),
     FORENSICS("FORENSIC LOG"),
     SUMMARY("INCIDENT"),
@@ -313,11 +287,7 @@ enum class DeductionPanelKind(
 /**
  * A single fill-in-the-blank slot inside a [DeductionPanelSpec].
  */
-data class BlankSlotSpec(
-    val id: String,
-    val expectedWordIds: Set<String>,
-    val hintCategory: WordCategory? = null,
-)
+data class BlankSlotSpec(val id: String, val expectedWordIds: Set<String>, val hintCategory: WordCategory? = null)
 
 /**
  * Composable prose/identity layout unit mixing literal text and fillable blanks.
@@ -369,11 +339,7 @@ enum class PanelFeedbackStatus {
  * Clean final Case Rating based on total submissions across all 3 panels (zero game-over lockouts).
  */
 @Serializable
-enum class CaseRank(
-    val grade: String,
-    val codeName: String,
-    val numericScore: Int,
-) {
+enum class CaseRank(val grade: String, val codeName: String, val numericScore: Int) {
     S("S", "MASTER INVESTIGATOR", 4),
     A("A", "SENIOR ANALYST", 3),
     B("B", "FIELD AGENT", 2),

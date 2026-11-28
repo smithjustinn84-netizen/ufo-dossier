@@ -22,9 +22,7 @@ import org.koin.compose.getKoin
  * and no-ops in Compose inspection/preview mode so previews and unit-test compositions never crash.
  */
 @Composable
-fun TerminalAmbientLifecycleEffect(
-    scene: TerminalAmbientScene = TerminalAmbientScene.TITLE,
-) {
+fun TerminalAmbientLifecycleEffect(scene: TerminalAmbientScene = TerminalAmbientScene.TITLE) {
     if (LocalInspectionMode.current) return
 
     val koin = getKoin()
@@ -87,10 +85,7 @@ private class AppliedAmbientState(
     var scene: TerminalAmbientScene? = null,
 )
 
-internal fun handleAmbientLifecycleEvent(
-    ambientEngine: TerminalAmbientEngine,
-    event: Lifecycle.Event,
-) {
+internal fun handleAmbientLifecycleEvent(ambientEngine: TerminalAmbientEngine, event: Lifecycle.Event) {
     when (event) {
         Lifecycle.Event.ON_START -> ambientEngine.start()
         Lifecycle.Event.ON_STOP -> ambientEngine.pause()
@@ -104,9 +99,7 @@ internal fun handleAmbientLifecycleEvent(
  * leaves composition (for example, while a forensic lab scan dialog is open).
  */
 @Composable
-fun TerminalAmbientDuckEffect(
-    ducked: Boolean = true,
-) {
+fun TerminalAmbientDuckEffect(ducked: Boolean = true) {
     if (LocalInspectionMode.current) return
 
     val koin = getKoin()
@@ -120,10 +113,7 @@ fun TerminalAmbientDuckEffect(
 }
 
 @Composable
-fun TerminalAmbientDuckEffect(
-    ambientEngine: TerminalAmbientEngine,
-    ducked: Boolean = true,
-) {
+fun TerminalAmbientDuckEffect(ambientEngine: TerminalAmbientEngine, ducked: Boolean = true) {
     DisposableEffect(ambientEngine, ducked) {
         if (ducked) {
             ambientEngine.setDucked(true)

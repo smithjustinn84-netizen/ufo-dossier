@@ -214,10 +214,14 @@ internal fun hangar18Scenario(): CaseScenario {
                                 0.712f, 0.456f,
                             ),
                             ClueOutline.sharp(
-                                0.928f, 0.488f,
-                                0.958f, 0.490f,
-                                0.955f, 0.545f,
-                                0.926f, 0.542f,
+                                0.928f,
+                                0.488f,
+                                0.958f,
+                                0.490f,
+                                0.955f,
+                                0.545f,
+                                0.926f,
+                                0.542f,
                             ),
                         ),
                         summaryText = "Visual inspection on the canyon ridge: two unmarked military trucks rolling past the HWY 375 road marker with bright floodlights — federal containment arrived minutes after the drop to seal the road.",
@@ -371,10 +375,14 @@ internal fun hangar18Scenario(): CaseScenario {
                         zoomScale = 2.5f,
                         outlines = listOf(
                             ClueOutline.sharp(
-                                0.682f, 0.460f,
-                                0.784f, 0.452f,
-                                0.784f, 0.538f,
-                                0.682f, 0.544f,
+                                0.682f,
+                                0.460f,
+                                0.784f,
+                                0.452f,
+                                0.784f,
+                                0.538f,
+                                0.682f,
+                                0.544f,
                             ),
                         ),
                         // Flight and departure time are chalked in plain sight above the guard shack.
@@ -394,10 +402,14 @@ internal fun hangar18Scenario(): CaseScenario {
                         zoomScale = 2.4f,
                         outlines = listOf(
                             ClueOutline.sharp(
-                                0.678f, 0.612f,
-                                0.700f, 0.625f,
-                                0.690f, 0.676f,
-                                0.669f, 0.662f,
+                                0.678f,
+                                0.612f,
+                                0.700f,
+                                0.625f,
+                                0.690f,
+                                0.676f,
+                                0.669f,
+                                0.662f,
                             ),
                             ClueOutline.smooth(
                                 0.812f, 0.740f,
@@ -427,7 +439,12 @@ internal fun hangar18Scenario(): CaseScenario {
                                     // Row 1: TEAL enters (1,0) from S -> E into BRIDGE(1,1) -> CP(1,2) -> (1,3)N
                                     PatchCellSpec(PatchTileKind.ELBOW, initialRotation = 3, solvedRotation = 1),
                                     PatchCellSpec(PatchTileKind.BRIDGE, locked = true),
-                                    PatchCellSpec(PatchTileKind.STRAIGHT, initialRotation = 1, solvedRotation = 0, isCheckpoint = true),
+                                    PatchCellSpec(
+                                        PatchTileKind.STRAIGHT,
+                                        initialRotation = 1,
+                                        solvedRotation = 0,
+                                        isCheckpoint = true,
+                                    ),
                                     PatchCellSpec(PatchTileKind.ELBOW, initialRotation = 1, solvedRotation = 3),
                                     // Row 2: TEAL rises (2,0)N-S; AMBER drops (2,1)N-S; decoy (2,2); JAMMED(2,3)
                                     PatchCellSpec(PatchTileKind.STRAIGHT, initialRotation = 0, solvedRotation = 1),
@@ -437,7 +454,12 @@ internal fun hangar18Scenario(): CaseScenario {
                                     // Row 3: TEAL enters (3,0)W -> N; AMBER turns (3,1)N->E -> CP(3,2) -> OUT(3,3)E
                                     PatchCellSpec(PatchTileKind.ELBOW, initialRotation = 1, solvedRotation = 3),
                                     PatchCellSpec(PatchTileKind.ELBOW, initialRotation = 2, solvedRotation = 0),
-                                    PatchCellSpec(PatchTileKind.STRAIGHT, initialRotation = 1, solvedRotation = 0, isCheckpoint = true),
+                                    PatchCellSpec(
+                                        PatchTileKind.STRAIGHT,
+                                        initialRotation = 1,
+                                        solvedRotation = 0,
+                                        isCheckpoint = true,
+                                    ),
                                     PatchCellSpec(PatchTileKind.STRAIGHT, initialRotation = 1, solvedRotation = 0),
                                 ),
                                 inputs = listOf(
@@ -569,10 +591,14 @@ internal fun hangar18Scenario(): CaseScenario {
                         zoomScale = 2.4f,
                         outlines = listOf(
                             ClueOutline.sharp(
-                                0.864f, 0.400f,
-                                0.940f, 0.382f,
-                                0.938f, 0.596f,
-                                0.864f, 0.585f,
+                                0.864f,
+                                0.400f,
+                                0.940f,
+                                0.382f,
+                                0.938f,
+                                0.596f,
+                                0.864f,
+                                0.585f,
                             ),
                         ),
                         wordMarks = listOf(

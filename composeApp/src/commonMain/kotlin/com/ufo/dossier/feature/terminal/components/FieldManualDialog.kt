@@ -44,9 +44,7 @@ import com.ufo.dossier.core.designsystem.theme.FieldTerminalTheme
  * mechanics: Explore & Loupe, Red Herrings, and the Two-or-Fewer deduction verification rule.
  */
 @Composable
-internal fun FieldManualDialog(
-    onDismiss: () -> Unit,
-) {
+internal fun FieldManualDialog(onDismiss: () -> Unit) {
     val scrollState = rememberScrollState()
 
     Dialog(
@@ -127,12 +125,16 @@ internal fun FieldManualDialog(
                         )
                         ManualBullet(
                             lead = "Scene Labels:",
-                            body = "Tap highlighted in-scene labels (badges, stamps, timestamps, signs) and clue keywords to collect them into your Word Bank.",
+                            body =
+                                "Tap highlighted in-scene labels (badges, stamps, timestamps, signs) and clue " +
+                                    "keywords to collect them into your Word Bank.",
                             accent = FieldTerminalColors.AmberPhosphor,
                         )
                         ManualBullet(
                             lead = "Lab Scans:",
-                            body = "Run forensic Lab Scans on locked or obscured evidence to reveal hidden readings and extra words.",
+                            body =
+                                "Run forensic Lab Scans on locked or obscured evidence to reveal hidden readings and " +
+                                    "extra words.",
                             accent = FieldTerminalColors.SkepticalTeal,
                         )
                     }
@@ -144,12 +146,15 @@ internal fun FieldManualDialog(
                     ) {
                         ManualBullet(
                             lead = "Verify Testimony:",
-                            body = "Hostile or panicked witnesses lie and deflect. Never trust a statement at face value.",
+                            body =
+                                "Hostile or panicked witnesses lie and deflect. Never trust a statement at face value.",
                             accent = FieldTerminalColors.RedactedCrimson,
                         )
                         ManualBullet(
                             lead = "Cross-Check:",
-                            body = "Compare witness claims against physical artifacts and Lab Scan readouts—some banked words are decoys.",
+                            body =
+                                "Compare witness claims against physical artifacts and Lab Scan readouts—some banked " +
+                                    "words are decoys.",
                             accent = FieldTerminalColors.SkepticalTeal,
                         )
                     }
@@ -209,12 +214,7 @@ internal fun FieldManualDialog(
 }
 
 @Composable
-private fun ManualSectionCard(
-    index: String,
-    title: String,
-    accent: Color,
-    content: @Composable () -> Unit,
-) {
+private fun ManualSectionCard(index: String, title: String, accent: Color, content: @Composable () -> Unit) {
     Surface(
         modifier = Modifier.fillMaxWidth(),
         color = FieldTerminalColors.MatteCharcoal,
@@ -251,11 +251,7 @@ private fun ManualSectionCard(
 }
 
 @Composable
-private fun ManualBullet(
-    lead: String,
-    body: String,
-    accent: Color,
-) {
+private fun ManualBullet(lead: String, body: String, accent: Color) {
     Text(
         text = buildAnnotatedString {
             withStyle(SpanStyle(color = accent, fontWeight = FontWeight.Bold)) {
@@ -269,12 +265,7 @@ private fun ManualBullet(
 }
 
 @Composable
-private fun VerificationBadge(
-    label: String,
-    detail: String,
-    accent: Color,
-    modifier: Modifier = Modifier,
-) {
+private fun VerificationBadge(label: String, detail: String, accent: Color, modifier: Modifier = Modifier) {
     Surface(
         modifier = modifier,
         color = FieldTerminalColors.TerminalPanel,

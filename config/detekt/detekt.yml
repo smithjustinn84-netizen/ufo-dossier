@@ -1,0 +1,69 @@
+# Overrides on top of detekt's default config (buildUponDefaultConfig = true).
+# Docs: docs/linting.md
+
+complexity:
+  LongParameterList:
+    allowedFunctionParameters: 7
+    allowedConstructorParameters: 9
+    ignoreDefaultParameters: true
+    ignoreAnnotated: ['Composable']
+  LongMethod:
+    # Compose UI size is policed by review and screenshot tests; scenario builders are content tables.
+    ignoreAnnotated: ['Composable']
+    excludes: ['**/test/**', '**/commonTest/**', '**/androidHostTest/**', '**/androidDeviceTest/**', '**/androidTest/**', '**/screenshotTest/**', '**/domain/scenario/cases/**']
+  CyclomaticComplexMethod:
+    ignoreAnnotated: ['Composable']
+    ignoreSimpleWhenEntries: true
+    excludes: ['**/test/**', '**/commonTest/**', '**/androidHostTest/**', '**/androidDeviceTest/**', '**/androidTest/**', '**/screenshotTest/**']
+  NestedBlockDepth:
+    excludes: ['**/test/**', '**/commonTest/**', '**/androidHostTest/**', '**/androidDeviceTest/**', '**/androidTest/**', '**/screenshotTest/**']
+  TooManyFunctions:
+    ignorePrivate: true
+    ignoreOverridden: true
+    allowedFunctionsPerClass: 15
+    allowedFunctionsPerInterface: 20
+    allowedFunctionsPerObject: 20
+    allowedFunctionsPerFile: 15
+    # Preview and screenshot catalogues are one function per state by design.
+    excludes: ['**/test/**', '**/commonTest/**', '**/androidHostTest/**', '**/androidDeviceTest/**', '**/androidTest/**', '**/screenshotTest/**', '**/*Previews.kt', '**/preview/**']
+
+naming:
+  FunctionNaming:
+    ignoreAnnotated: ['Composable']
+    excludes: ['**/test/**', '**/commonTest/**', '**/androidHostTest/**', '**/androidDeviceTest/**', '**/androidTest/**', '**/screenshotTest/**']
+  TopLevelPropertyNaming:
+    # Compose design tokens (colors, dimens, CompositionLocals) are PascalCase.
+    constantPattern: '[A-Z][A-Za-z0-9_]*'
+    propertyPattern: '[A-Za-z][A-Za-z0-9_]*'
+
+style:
+  # Line length is enforced by ktlint (ktlint.MaximumLineLength); this would report the same lines twice.
+  MaxLineLength:
+    active: false
+  # Disabled: this is a graphics-heavy game. Geometry, animation timings, shader params and puzzle
+  # tuning values are clearer inline than as hundreds of one-use named constants.
+  MagicNumber:
+    active: false
+  ReturnCount:
+    max: 3
+    excludeGuardClauses: true
+  UnusedPrivateFunction:
+    ignoreAnnotated: ['Preview']
+
+Compose:
+  # Previews are wrapped by the screenshot tests in :androidApp and shared via PreviewFixtures, so many are public.
+  PreviewPublic:
+    active: false
+  # Project convention is @FormFactorPreviews / @FontScalePreview (documented in docs/testing.md).
+  PreviewAnnotationNaming:
+    active: false
+  CompositionLocalAllowlist:
+    allowedCompositionLocals:
+      - LocalCrtEffectsEnabled
+      - LocalClueOutlinesDefault
+
+ktlint:
+  code_style: 'ktlint_official'
+  # Scenario files are game content: long narrative strings and puzzle coordinates.
+  MaximumLineLength:
+    excludes: ['**/domain/scenario/cases/**']

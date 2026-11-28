@@ -180,12 +180,7 @@ class AndroidSoundPoolEngine(
         }
     }
 
-    private fun playIfReady(
-        cue: SoundCue,
-        volume: Float,
-        priority: Int,
-        pitchJitter: Float = 0f,
-    ) {
+    private fun playIfReady(cue: SoundCue, volume: Float, priority: Int, pitchJitter: Float = 0f) {
         if (muted.get() || released.get()) return
         executeIfActive {
             if (muted.get() || released.get()) return@executeIfActive

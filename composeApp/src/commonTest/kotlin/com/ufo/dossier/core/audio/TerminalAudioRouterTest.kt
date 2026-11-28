@@ -63,7 +63,11 @@ class TerminalAudioRouterTest {
 
         // 1) Wrong (3+ mistakes) -> credibility_drop + WARNING_ALERT
         panel.blanks.forEach { blank ->
-            state = reducer.reduce(scenario, state, CaseEvent.BlankWordAssigned(panel.id, blank.id, "w_h18_weather_balloon")).newState
+            state = reducer.reduce(
+                scenario,
+                state,
+                CaseEvent.BlankWordAssigned(panel.id, blank.id, "w_h18_weather_balloon"),
+            ).newState
         }
         val wrong = reducer.reduce(scenario, state, CaseEvent.PanelSubmitted(panel.id))
         val wrongCue = router.onDataModelUpdate(scenario, state, wrong.newState, wrong.actionId)
@@ -75,7 +79,11 @@ class TerminalAudioRouterTest {
         engine.events.clear()
         state = wrong.newState
         panel.blanks.dropLast(1).forEach { blank ->
-            state = reducer.reduce(scenario, state, CaseEvent.BlankWordAssigned(panel.id, blank.id, blank.expectedWordIds.first())).newState
+            state = reducer.reduce(
+                scenario,
+                state,
+                CaseEvent.BlankWordAssigned(panel.id, blank.id, blank.expectedWordIds.first()),
+            ).newState
         }
         val close = reducer.reduce(scenario, state, CaseEvent.PanelSubmitted(panel.id))
         val closeCue = router.onDataModelUpdate(scenario, state, close.newState, close.actionId)
@@ -87,7 +95,11 @@ class TerminalAudioRouterTest {
         engine.events.clear()
         state = close.newState
         val lastBlank = panel.blanks.last()
-        state = reducer.reduce(scenario, state, CaseEvent.BlankWordAssigned(panel.id, lastBlank.id, lastBlank.expectedWordIds.first())).newState
+        state = reducer.reduce(
+            scenario,
+            state,
+            CaseEvent.BlankWordAssigned(panel.id, lastBlank.id, lastBlank.expectedWordIds.first()),
+        ).newState
         val solved = reducer.reduce(scenario, state, CaseEvent.PanelSubmitted(panel.id))
         val solvedCue = router.onDataModelUpdate(scenario, state, solved.newState, solved.actionId)
         assertTrue(solvedCue.panelSolved)

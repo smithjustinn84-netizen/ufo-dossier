@@ -23,8 +23,8 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -52,7 +52,7 @@ import kotlin.math.sin
 internal fun OscilloscopeTunerPuzzle(
     id: String,
     puzzle: BenchPuzzleSpec,
-    onSolved: () -> Unit,
+    onSolve: () -> Unit,
     onTokenTick: () -> Unit,
     onGeigerCue: () -> Unit,
 ) {
@@ -136,9 +136,10 @@ internal fun OscilloscopeTunerPuzzle(
     }
 
     val lockFlash = remember(id) { Animatable(0f) }
+    val currentOnGeigerCue by rememberUpdatedState(onGeigerCue)
     LaunchedEffect(lockLatched) {
         if (lockLatched) {
-            onGeigerCue()
+            currentOnGeigerCue()
             haptic.performHapticFeedback(HapticFeedbackType.Confirm)
             lockFlash.snapTo(0.32f)
             lockFlash.animateTo(0f, animationSpec = tween(460))
@@ -287,7 +288,13 @@ internal fun OscilloscopeTunerPuzzle(
                 Text(
                     text = if (driftRate > 0f) "RF DRIFT ACTIVE · H$harmonicOrder" else "HARMONIC H$harmonicOrder",
                     style = MaterialTheme.typography.labelSmall,
-                    color = if (driftRate > 0.02f) FieldTerminalColors.RedactedCrimson else FieldTerminalColors.TerminalTextMuted,
+                    color = if (driftRate >
+                        0.02f
+                    ) {
+                        FieldTerminalColors.RedactedCrimson
+                    } else {
+                        FieldTerminalColors.TerminalTextMuted
+                    },
                     modifier = Modifier
                         .background(Color(0xBB000000), RoundedCornerShape(2.dp))
                         .padding(horizontal = 5.dp, vertical = 2.dp),
@@ -299,7 +306,11 @@ internal fun OscilloscopeTunerPuzzle(
             label = if (lockLatched) "SIGNAL CAPACITOR CHARGED" else "HOLD ALL 3 AXES IN BAND (${holdSec}s)",
             progressProvider = { if (lockLatched) 1f else lockCharge },
             isComplete = lockLatched,
-            activeColor = if (eval.allLocked) FieldTerminalColors.NominalPhosphor else FieldTerminalColors.SkepticalTeal,
+            activeColor = if (eval.allLocked) {
+                FieldTerminalColors.NominalPhosphor
+            } else {
+                FieldTerminalColors.SkepticalTeal
+            },
         )
 
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -339,7 +350,7 @@ internal fun OscilloscopeTunerPuzzle(
             enabled = lockLatched,
             activeText = "REVEAL TELEMETRY READOUT",
             lockedText = "HOLD ALL 3 HARMONIC AXES TO LOCK",
-            onClick = onSolved,
+            onClick = onSolve,
         )
     }
 }

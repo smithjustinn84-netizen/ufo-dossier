@@ -38,12 +38,11 @@ data class CaseState(
 ) {
     fun isPanelSolved(panelId: String): Boolean = panelId in solvedPanelIds
 
-    fun feedbackFor(panelId: String): PanelFeedbackStatus =
-        if (isPanelSolved(panelId)) {
-            PanelFeedbackStatus.SOLVED
-        } else {
-            panelFeedback[panelId] ?: PanelFeedbackStatus.UNCHECKED
-        }
+    fun feedbackFor(panelId: String): PanelFeedbackStatus = if (isPanelSolved(panelId)) {
+        PanelFeedbackStatus.SOLVED
+    } else {
+        panelFeedback[panelId] ?: PanelFeedbackStatus.UNCHECKED
+    }
 
     companion object {
         const val CURRENT_SCHEMA_VERSION = 4

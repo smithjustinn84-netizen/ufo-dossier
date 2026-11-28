@@ -1,7 +1,7 @@
 package com.ufo.dossier.feature.archive
 
-import com.ufo.dossier.domain.engine.CaseReducer
 import com.ufo.dossier.domain.engine.CaseEvent
+import com.ufo.dossier.domain.engine.CaseReducer
 import com.ufo.dossier.domain.scenario.CaseIds
 import com.ufo.dossier.domain.scenario.CuratedScenarioCatalog
 import com.ufo.dossier.feature.archive.components.mostRecentInProgress

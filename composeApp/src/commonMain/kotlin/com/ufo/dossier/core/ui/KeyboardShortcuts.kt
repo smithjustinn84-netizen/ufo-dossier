@@ -34,10 +34,7 @@ data class TerminalShortcut(
     val alternateKeys: Set<Key> = emptySet(),
 )
 
-data class TerminalShortcutGroup(
-    val title: String,
-    val shortcuts: List<TerminalShortcut>,
-)
+data class TerminalShortcutGroup(val title: String, val shortcuts: List<TerminalShortcut>)
 
 object TerminalShortcuts {
     val ToggleSound = TerminalShortcut("Toggle sound effects", Key.M, ctrl = true)
@@ -69,12 +66,11 @@ object PublishedKeyboardShortcuts {
     private var currentOwner: Any? = null
 }
 
-fun KeyEvent.matches(shortcut: TerminalShortcut): Boolean =
-    (key == shortcut.key || key in shortcut.alternateKeys) &&
-        isCtrlPressed == shortcut.ctrl &&
-        isShiftPressed == shortcut.shift &&
-        !isAltPressed &&
-        !isMetaPressed
+fun KeyEvent.matches(shortcut: TerminalShortcut): Boolean = (key == shortcut.key || key in shortcut.alternateKeys) &&
+    isCtrlPressed == shortcut.ctrl &&
+    isShiftPressed == shortcut.shift &&
+    !isAltPressed &&
+    !isMetaPressed
 
 /** True while a key is held down and the platform is sending auto-repeat events. */
 expect val KeyEvent.isAutoRepeat: Boolean
@@ -88,10 +84,7 @@ expect val KeyEvent.isAutoRepeat: Boolean
  * when it acted, so unhandled keys still reach focused children and focus traversal.
  */
 @Composable
-fun Modifier.keyboardShortcutHost(
-    groups: List<TerminalShortcutGroup>,
-    onShortcut: (KeyEvent) -> Boolean,
-): Modifier {
+fun Modifier.keyboardShortcutHost(groups: List<TerminalShortcutGroup>, onShortcut: (KeyEvent) -> Boolean): Modifier {
     val focusRequester = remember { FocusRequester() }
     val currentOnShortcut by rememberUpdatedState(onShortcut)
     val owner = remember { Any() }

@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Android Lint severity overrides, shared by :androidApp and :composeApp. See docs/linting.md. -->
+<lint>
+    <!-- Dependency upgrades are done on purpose, not as lint failures. -->
+    <issue id="GradleDependency" severity="ignore" />
+    <issue id="NewerVersionAvailable" severity="ignore" />
+    <issue id="AndroidGradlePluginVersion" severity="ignore" />
+
+    <!-- Room's KSP-generated DAO code uses Room-internal APIs; that is Room's contract, not ours. -->
+    <issue id="RestrictedApi">
+        <ignore regexp=".*/build/generated/.*" />
+    </issue>
+</lint>

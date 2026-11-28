@@ -116,6 +116,7 @@ fun UfoStartScreen(
     uiState: StartScreenUiState,
     onEnterArchive: () -> Unit,
     onResumeCase: (CaseScenario) -> Unit,
+    modifier: Modifier = Modifier,
     onOpenSettings: () -> Unit = {},
     onToggleMute: () -> Unit = {},
     onRadarPing: () -> Unit = {},
@@ -161,7 +162,7 @@ fun UfoStartScreen(
     }
 
     Box(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxSize()
             .background(FieldTerminalColors.MatteCharcoal)
             .keyboardShortcutHost(groups = StartShortcutGroups) { event ->
@@ -401,10 +402,7 @@ fun UfoStartScreen(
 }
 
 @Composable
-private fun ArchiveProgressStrip(
-    uiState: StartScreenUiState,
-    modifier: Modifier = Modifier,
-) {
+private fun ArchiveProgressStrip(uiState: StartScreenUiState, modifier: Modifier = Modifier) {
     Column(
         modifier = modifier.padding(horizontal = 4.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -513,11 +511,7 @@ private fun StartPrimaryButton(
 }
 
 @Composable
-private fun StartSecondaryButton(
-    label: String,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
+private fun StartSecondaryButton(label: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val interactionSource = remember { MutableInteractionSource() }
     val shape = RoundedCornerShape(4.dp)
     Box(
@@ -547,10 +541,7 @@ private fun StartSecondaryButton(
 }
 
 @Composable
-private fun FieldProtocolDialog(
-    onDismiss: () -> Unit,
-    onProceed: () -> Unit,
-) {
+private fun FieldProtocolDialog(onDismiss: () -> Unit, onProceed: () -> Unit) {
     Dialog(onDismissRequest = onDismiss) {
         Surface(
             color = FieldTerminalColors.TerminalPanel,
@@ -590,19 +581,25 @@ private fun FieldProtocolDialog(
                     stepCode = "01",
                     title = "EXPLORE FREEZE-FRAMES",
                     tint = FieldTerminalColors.AmberPhosphor,
-                    body = "Tap outlined clues across 3 incident scenes to zoom in and extract WHO, ACT, and DATA terms into your Word Bank.",
+                    body =
+                        "Tap outlined clues across 3 incident scenes to zoom in and extract WHO, ACT, and DATA terms " +
+                            "into your Word Bank.",
                 )
                 ProtocolStepRow(
                     stepCode = "02",
                     title = "SCAN PHYSICAL EXHIBITS",
                     tint = FieldTerminalColors.SkepticalTeal,
-                    body = "Calibrate the Oscilloscope, UV Scanner, Cipher Tumbler, and 16mm Scrubber to uncover readings that expose cover stories.",
+                    body =
+                        "Calibrate the Oscilloscope, UV Scanner, Cipher Tumbler, and 16mm Scrubber to uncover " +
+                            "readings that expose cover stories.",
                 )
                 ProtocolStepRow(
                     stepCode = "03",
                     title = "DEDUCE & DECLASSIFY",
                     tint = FieldTerminalColors.NominalPhosphor,
-                    body = "Fill redacted dossier blanks by tapping or dragging words. No timers or lockouts — verify until all 3 panels are DECLASSIFIED.",
+                    body =
+                        "Fill redacted dossier blanks by tapping or dragging words. No timers or lockouts — verify " +
+                            "until all 3 panels are DECLASSIFIED.",
                 )
 
                 HorizontalDivider(color = FieldTerminalColors.TerminalBorder)
@@ -619,12 +616,7 @@ private fun FieldProtocolDialog(
 }
 
 @Composable
-private fun ProtocolStepRow(
-    stepCode: String,
-    title: String,
-    tint: Color,
-    body: String,
-) {
+private fun ProtocolStepRow(stepCode: String, title: String, tint: Color, body: String) {
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(10.dp),

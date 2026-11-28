@@ -5,4 +5,6 @@
   how to list and render previews with the `android` CLI is in `docs/previews.md`.
   Render through `"?:androidApp" --all`; `:composeApp` alone is rejected by the CLI.
 - Tests and screenshot references: `docs/testing.md`.
+- Lint: run `./gradlew lintAll` (detekt + ktlint + Compose rules + Android Lint) before finishing a change;
+  `./gradlew detekt -PdetektAutoCorrect=true` fixes formatting. Details in `docs/linting.md`.
 - Game design and content: `docs/GAME_DESIGN_DOCUMENT.md`, assets in `docs/ASSETS.md`.

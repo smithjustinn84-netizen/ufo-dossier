@@ -54,18 +54,17 @@ class RoomCaseRepository(
         caseDaoProvider()
     }
 
-    override fun observeAllCaseStates(): Flow<Map<String, CaseState>> =
-        flow { emitAll(caseDao.observeAllCaseStates()) }
-            .map { entities ->
-                entities.sortedByDescending { it.updatedAtMillis }.mapNotNull { entity ->
-                    val scenario = scenarioCatalog.findById(entity.caseId) ?: run {
-                        TerminalLogger.w("Skipping persisted state for unknown case '${entity.caseId}'")
-                        return@mapNotNull null
-                    }
-                    entity.caseId to entity.decodeOrFallback(scenario)
-                }.toMap()
-            }
-            .applyWorkDispatcher()
+    override fun observeAllCaseStates(): Flow<Map<String, CaseState>> = flow { emitAll(caseDao.observeAllCaseStates()) }
+        .map { entities ->
+            entities.sortedByDescending { it.updatedAtMillis }.mapNotNull { entity ->
+                val scenario = scenarioCatalog.findById(entity.caseId) ?: run {
+                    TerminalLogger.w("Skipping persisted state for unknown case '${entity.caseId}'")
+                    return@mapNotNull null
+                }
+                entity.caseId to entity.decodeOrFallback(scenario)
+            }.toMap()
+        }
+        .applyWorkDispatcher()
 
     override fun observeCaseState(scenario: CaseScenario): Flow<CaseState> =
         flow { emitAll(caseDao.observeCaseState(scenario.id)) }
@@ -158,26 +157,25 @@ class RoomCaseRepository(
         decodeUsableOrNull(scenario) ?: scenario.initialState()
 
     /** The saved state, or null when it is corrupt or from an incompatible schema. */
-    private fun CaseStateEntity.decodeUsableOrNull(scenario: CaseScenario): CaseState? =
-        runCatching {
-            val decoded = json.decodeFromString(CaseState.serializer(), stateJson)
-            if (decoded.schemaVersion < CaseState.CURRENT_SCHEMA_VERSION ||
-                decoded.activeSceneId.isBlank()
-            ) {
-                TerminalLogger.w(
-                    "Persisted case '${scenario.id}' incompatible " +
-                        "(schemaVersion=${decoded.schemaVersion}, activeSceneId='${decoded.activeSceneId}'); " +
-                        "falling back to initial state",
-                )
-                null
-            } else {
-                decoded
-            }
-        }.getOrElse { error ->
-            TerminalLogger.e(
-                "Failed to decode persisted case '${scenario.id}'; falling back to initial state",
-                error,
+    private fun CaseStateEntity.decodeUsableOrNull(scenario: CaseScenario): CaseState? = runCatching {
+        val decoded = json.decodeFromString(CaseState.serializer(), stateJson)
+        if (decoded.schemaVersion < CaseState.CURRENT_SCHEMA_VERSION ||
+            decoded.activeSceneId.isBlank()
+        ) {
+            TerminalLogger.w(
+                "Persisted case '${scenario.id}' incompatible " +
+                    "(schemaVersion=${decoded.schemaVersion}, activeSceneId='${decoded.activeSceneId}'); " +
+                    "falling back to initial state",
             )
             null
+        } else {
+            decoded
         }
+    }.getOrElse { error ->
+        TerminalLogger.e(
+            "Failed to decode persisted case '${scenario.id}'; falling back to initial state",
+            error,
+        )
+        null
+    }
 }

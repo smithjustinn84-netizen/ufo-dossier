@@ -20,10 +20,7 @@ private object NoOpHapticFeedback : HapticFeedback {
 }
 
 @Composable
-fun FieldTerminalTheme(
-    settings: TerminalSettings = TerminalSettings.Default,
-    content: @Composable () -> Unit,
-) {
+fun FieldTerminalTheme(settings: TerminalSettings = TerminalSettings.Default, content: @Composable () -> Unit) {
     val platformHaptic = LocalHapticFeedback.current
     val effectiveHaptic = if (settings.isHapticsEnabled) platformHaptic else NoOpHapticFeedback
 

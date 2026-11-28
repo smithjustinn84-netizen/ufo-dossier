@@ -1,3 +1,5 @@
+@file:Suppress("MatchingDeclarationName")
+
 package com.ufo.dossier.di
 
 import com.ufo.dossier.data.local.CaseDao

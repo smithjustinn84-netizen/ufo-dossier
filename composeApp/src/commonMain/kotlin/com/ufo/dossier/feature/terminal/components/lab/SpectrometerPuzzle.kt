@@ -25,9 +25,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
-import com.ufo.dossier.core.ui.IntListSaver
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -44,6 +44,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.ufo.dossier.core.designsystem.components.CrtScanlineOverlay
 import com.ufo.dossier.core.designsystem.theme.FieldTerminalColors
+import com.ufo.dossier.core.ui.IntListSaver
 import com.ufo.dossier.domain.model.BenchPuzzleSpec
 import com.ufo.dossier.domain.model.SpectrometerSpec
 import com.ufo.dossier.domain.puzzle.LabPuzzleLogic
@@ -66,7 +67,7 @@ private val FALLBACK_SPECTROMETER = SpectrometerSpec(
 internal fun SpectrometerPuzzle(
     id: String,
     puzzle: BenchPuzzleSpec,
-    onSolved: () -> Unit,
+    onSolve: () -> Unit,
     onTokenTick: () -> Unit,
     onGeigerCue: () -> Unit,
 ) {
@@ -80,9 +81,10 @@ internal fun SpectrometerPuzzle(
     val eval = LabPuzzleLogic.evaluateSpectrometer(coilSteps, spec)
 
     val solveFlash = remember(id) { Animatable(0f) }
+    val currentOnGeigerCue by rememberUpdatedState(onGeigerCue)
     LaunchedEffect(eval.isSolved) {
         if (eval.isSolved) {
-            onGeigerCue()
+            currentOnGeigerCue()
             haptic.performHapticFeedback(HapticFeedbackType.Confirm)
             solveFlash.snapTo(0.28f)
             solveFlash.animateTo(0f, animationSpec = tween(420))
@@ -99,7 +101,11 @@ internal fun SpectrometerPuzzle(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
-                text = if (eval.isSolved) "ISOTOPE SPECTRUM LOCKED ✓" else "RESIDUAL DELTA: ΣΔ = ${eval.totalResidualError}",
+                text = if (eval.isSolved) {
+                    "ISOTOPE SPECTRUM LOCKED ✓"
+                } else {
+                    "RESIDUAL DELTA: ΣΔ = ${eval.totalResidualError}"
+                },
                 style = MaterialTheme.typography.labelSmall,
                 color = if (eval.isSolved) FieldTerminalColors.NominalPhosphor else FieldTerminalColors.AmberPhosphor,
             )
@@ -212,7 +218,13 @@ internal fun SpectrometerPuzzle(
 
                                 // Amber target calibration gate line
                                 val targetY = topPad + chartH * (1f - target / maxLevel)
-                                val gateColor = if (delta == 0) FieldTerminalColors.NominalPhosphor else FieldTerminalColors.AmberPhosphor
+                                val gateColor = if (delta ==
+                                    0
+                                ) {
+                                    FieldTerminalColors.NominalPhosphor
+                                } else {
+                                    FieldTerminalColors.AmberPhosphor
+                                }
                                 drawLine(
                                     color = gateColor,
                                     start = Offset(barX - 6f, targetY),
@@ -221,8 +233,18 @@ internal fun SpectrometerPuzzle(
                                     pathEffect = if (delta == 0) null else dashEffect,
                                 )
                                 // Gate end caps
-                                drawLine(gateColor, Offset(barX - 6f, targetY - 4f), Offset(barX - 6f, targetY + 4f), 2.dp.toPx())
-                                drawLine(gateColor, Offset(barX + barW + 6f, targetY - 4f), Offset(barX + barW + 6f, targetY + 4f), 2.dp.toPx())
+                                drawLine(
+                                    gateColor,
+                                    Offset(barX - 6f, targetY - 4f),
+                                    Offset(barX - 6f, targetY + 4f),
+                                    2.dp.toPx(),
+                                )
+                                drawLine(
+                                    gateColor,
+                                    Offset(barX + barW + 6f, targetY - 4f),
+                                    Offset(barX + barW + 6f, targetY + 4f),
+                                    2.dp.toPx(),
+                                )
                             }
                         }
                     },
@@ -287,8 +309,9 @@ internal fun SpectrometerPuzzle(
                 val hasNegative = effects.any { it < 0 }
                 val accent = if (hasNegative) FieldTerminalColors.RedactedCrimson else FieldTerminalColors.AmberPhosphor
                 val effectDesc = effects.mapIndexedNotNull { chIdx, w ->
-                    if (w == 0) null
-                    else {
+                    if (w == 0) {
+                        null
+                    } else {
                         val sign = if (w > 0) "+$w" else "$w"
                         val tag = spec.channelLabels.getOrElse(chIdx) { "C${chIdx + 1}" }
                         "$tag($sign)"
@@ -299,7 +322,11 @@ internal fun SpectrometerPuzzle(
                     modifier = Modifier
                         .fillMaxWidth()
                         .clickable(role = Role.Button) { activeCoilIdx = coilIdx },
-                    color = if (isSelected) FieldTerminalColors.TerminalPanelRaised else FieldTerminalColors.MatteCharcoal,
+                    color = if (isSelected) {
+                        FieldTerminalColors.TerminalPanelRaised
+                    } else {
+                        FieldTerminalColors.MatteCharcoal
+                    },
                     shape = RoundedCornerShape(3.dp),
                     border = BorderStroke(
                         1.dp,
@@ -337,13 +364,23 @@ internal fun SpectrometerPuzzle(
                                     activeCoilIdx = coilIdx
                                     haptic.performHapticFeedback(HapticFeedbackType.VirtualKey)
                                     onTokenTick()
-                                    coilSteps = coilSteps.toMutableList().also { it[coilIdx] = (step - 1).coerceAtLeast(0) }
+                                    coilSteps = coilSteps.toMutableList().also {
+                                        it[coilIdx] = (step - 1).coerceAtLeast(
+                                            0,
+                                        )
+                                    }
                                 },
                             )
                             Text(
                                 text = "$step/${spec.maxCoilStep}",
                                 style = MaterialTheme.typography.labelLarge,
-                                color = if (step > 0) FieldTerminalColors.AgedManila else FieldTerminalColors.TerminalTextMuted,
+                                color = if (step >
+                                    0
+                                ) {
+                                    FieldTerminalColors.AgedManila
+                                } else {
+                                    FieldTerminalColors.TerminalTextMuted
+                                },
                             )
                             MicroStepButton(
                                 symbol = "+",
@@ -368,7 +405,7 @@ internal fun SpectrometerPuzzle(
             enabled = eval.isSolved,
             activeText = "LOCK SPECTRUM & EXTRACT ASSAY",
             lockedText = "MATCH ALL 5 ISOTOPE GATES (Δ = ${eval.totalResidualError})",
-            onClick = onSolved,
+            onClick = onSolve,
         )
     }
 }

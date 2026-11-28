@@ -37,7 +37,7 @@ class FieldTerminalViewModel(
 
     private val scenario: CaseScenario = scenarioCatalog.byId(caseId)
 
-    private val _scrollToTopEpoch = MutableStateFlow(0)
+    private val scrollToTopRequests = MutableStateFlow(0)
     private val eventMutex = Mutex()
 
     private val _hapticCues = MutableSharedFlow<TerminalHapticCue>(extraBufferCapacity = 8)
@@ -46,7 +46,7 @@ class FieldTerminalViewModel(
     val uiState: StateFlow<FieldTerminalUiState> = combine(
         caseRepository.observeCaseState(scenario),
         caseRepository.observeTurnLogs(scenario.id),
-        _scrollToTopEpoch,
+        scrollToTopRequests,
         audioRouter.isMuted,
     ) { caseState, turnLogs, scrollToTopEpoch, isMuted ->
         FieldTerminalUiState(
@@ -115,7 +115,9 @@ class FieldTerminalViewModel(
             -> audioRouter.onDirectiveTap()
 
             is CaseEvent.BlankWordAssigned -> audioRouter.onTokenTick()
+
             is CaseEvent.HotspotScanCompleted -> audioRouter.onArtifactInspectTap()
+
             is CaseEvent.WordsExtracted,
             is CaseEvent.PanelSubmitted,
             -> Unit // Handled cleanly via state-diff cues
@@ -177,7 +179,7 @@ class FieldTerminalViewModel(
         audioRouter.onDirectiveTap()
         viewModelScope.launch {
             caseRepository.resetCase(scenario)
-            _scrollToTopEpoch.update { it + 1 }
+            scrollToTopRequests.update { it + 1 }
         }
     }
 }

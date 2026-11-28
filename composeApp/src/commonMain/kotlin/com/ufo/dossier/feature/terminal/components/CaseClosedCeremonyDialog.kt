@@ -27,8 +27,8 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -205,10 +205,7 @@ internal fun CaseClosedCeremonyDialog(
 }
 
 @Composable
-private fun ManilaFolder(
-    scenario: CaseScenario,
-    showStamp: Boolean,
-) {
+private fun ManilaFolder(scenario: CaseScenario, showStamp: Boolean) {
     // Folder drops onto the glass: starts oversized and settles with a slight tilt.
     val landing = remember { Animatable(0f) }
     LaunchedEffect(Unit) {
@@ -287,7 +284,9 @@ private fun ManilaFolder(
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(14.dp)
-                            .background(FieldTerminalColors.CensorBarBlack.copy(alpha = if (showStamp) 0.12f else 0.85f)),
+                            .background(
+                                FieldTerminalColors.CensorBarBlack.copy(alpha = if (showStamp) 0.12f else 0.85f),
+                            ),
                     )
                     if (showStamp) {
                         RubberStampBadge(
@@ -309,11 +308,7 @@ private fun ManilaFolder(
 }
 
 @Composable
-private fun RankReveal(
-    rank: CaseRank,
-    tint: Color,
-    visible: Boolean,
-) {
+private fun RankReveal(rank: CaseRank, tint: Color, visible: Boolean) {
     val reveal by animateFloatAsState(
         targetValue = if (visible) 1f else 0f,
         animationSpec = spring(
@@ -361,12 +356,7 @@ private fun RankReveal(
 }
 
 @Composable
-private fun CeremonyStat(
-    label: String,
-    value: String,
-    tint: Color,
-    modifier: Modifier = Modifier,
-) {
+private fun CeremonyStat(label: String, value: String, tint: Color, modifier: Modifier = Modifier) {
     Surface(
         modifier = modifier.heightIn(min = 52.dp),
         color = FieldTerminalColors.MatteCharcoal,

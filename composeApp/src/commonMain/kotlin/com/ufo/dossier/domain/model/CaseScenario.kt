@@ -33,8 +33,7 @@ data class CaseScenario(
         )
     }
 
-    fun sceneById(sceneId: String): SceneTableauSpec? =
-        scenes.firstOrNull { it.id == sceneId }
+    fun sceneById(sceneId: String): SceneTableauSpec? = scenes.firstOrNull { it.id == sceneId }
 
     fun hotspotById(hotspotId: String): Pair<SceneTableauSpec, SceneHotspotSpec>? {
         for (scene in scenes) {
@@ -44,14 +43,11 @@ data class CaseScenario(
         return null
     }
 
-    fun wordById(wordId: String): WordTokenSpec? =
-        wordPool.firstOrNull { it.id == wordId }
+    fun wordById(wordId: String): WordTokenSpec? = wordPool.firstOrNull { it.id == wordId }
 
-    fun panelById(panelId: String): DeductionPanelSpec? =
-        panels.firstOrNull { it.id == panelId }
+    fun panelById(panelId: String): DeductionPanelSpec? = panels.firstOrNull { it.id == panelId }
 
-    fun collectedWords(state: CaseState): List<WordTokenSpec> =
-        state.collectedWordIds.mapNotNull { wordById(it) }
+    fun collectedWords(state: CaseState): List<WordTokenSpec> = state.collectedWordIds.mapNotNull { wordById(it) }
 
     fun uncollectedWordsFor(hotspot: SceneHotspotSpec, state: CaseState): List<WordTokenSpec> {
         if (!hotspot.isWordsUnlocked(state)) return emptyList()
@@ -71,9 +67,8 @@ data class CaseScenario(
     /**
      * Counts exact mistakes in a filled [DeductionPanelSpec] without revealing which blanks failed.
      */
-    fun countPanelMistakes(panel: DeductionPanelSpec, state: CaseState): Int =
-        panel.blanks.count { blank ->
-            val placed = state.placedWords[blank.id]
-            placed == null || placed !in blank.expectedWordIds
-        }
+    fun countPanelMistakes(panel: DeductionPanelSpec, state: CaseState): Int = panel.blanks.count { blank ->
+        val placed = state.placedWords[blank.id]
+        placed == null || placed !in blank.expectedWordIds
+    }
 }

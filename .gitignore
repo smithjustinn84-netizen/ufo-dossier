@@ -48,3 +48,8 @@ Thumbs.db
 *.tmp
 *.swp
 *~
+
+# Claude Code (personal files; jj would snapshot them otherwise)
+.claude/settings.local.json
+.claude/worktrees/
+CLAUDE.local.md

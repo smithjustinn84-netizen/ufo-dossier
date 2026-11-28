@@ -23,4 +23,8 @@
   classpath, so don't duplicate it into composeResources.
 - Lint: run `./gradlew lintAll` (detekt + ktlint + Compose rules + Android Lint) before finishing a change;
   `./gradlew detekt -PdetektAutoCorrect=true` fixes formatting. Details in `docs/linting.md`.
+- Before finishing a change: `./gradlew testAndroidHostTest lintAll` (or `/verify-change`).
+- VCS is jj, colocated with git: HEAD is detached and `git status` can look clean while work exists.
+  Commit with `jj describe -m "..."` then `jj new` (or `/jj-commit`), not `git commit`; check `jj st` lists
+  every new file, since jj skips large ones (screenshot PNGs) with only a warning.
 - Game design and content: `docs/GAME_DESIGN_DOCUMENT.md`, assets in `docs/ASSETS.md`.

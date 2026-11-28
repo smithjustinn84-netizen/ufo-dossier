@@ -6,8 +6,8 @@ This document tracks all bundled visual, audio, launcher, and UI assets in *UFO 
 
 ## 1. Currently Bundled Assets
 
-### 1.1 Visual Assets (`composeApp/src/commonMain/composeResources/drawable/`)
-34 WebP illustrations are registered in [`DossierAssetRegistry.kt`](../composeApp/src/commonMain/kotlin/com/ufo/dossier/core/assets/DossierAssetRegistry.kt) and validated by [`CuratedScenarioEngineTest.kt`](../composeApp/src/commonTest/kotlin/com/ufo/dossier/domain/scenario/CuratedScenarioEngineTest.kt) (which asserts that every registered asset is used across the curated 4-case anthology):
+### 1.1 Visual Assets (`core/ui/src/commonMain/composeResources/drawable/`)
+34 WebP illustrations are registered in [`DossierAssetRegistry.kt`](../core/ui/src/commonMain/kotlin/com/ufo/dossier/core/assets/DossierAssetRegistry.kt) and validated by [`ScenarioAssetIntegrityTest.kt`](../core/ui/src/commonTest/kotlin/com/ufo/dossier/core/assets/ScenarioAssetIntegrityTest.kt) (which asserts that every registered asset is used across the curated 4-case anthology):
 
 * **Staged Freeze-Frame Tableaux (9 WebP — Cases 01–03):**
   * `scene_arroyo_freeze_frame.webp` *(Case 01 Scene 1 — Arroyo Seco Crash Ring)*
@@ -48,8 +48,8 @@ This document tracks all bundled visual, audio, launcher, and UI assets in *UFO 
   * `artifact_radar_tape.webp`
   * `artifact_redacted_memo.webp`
 
-### 1.2 Audio Assets (`composeApp/src/androidMain/res/raw/`)
-12 procedurally synthesized 16-bit PCM, 44.1 kHz stereo `.wav` files normalized to -3 dBFS via [`scripts/synthesize_sfx.py`](../scripts/synthesize_sfx.py) and wired through [`TerminalAudioRouter.kt`](../composeApp/src/commonMain/kotlin/com/ufo/dossier/core/audio/TerminalAudioRouter.kt) and [`AndroidSoundPoolEngine.kt`](../composeApp/src/androidMain/kotlin/com/ufo/dossier/core/audio/AndroidSoundPoolEngine.kt):
+### 1.2 Audio Assets (`core/audio/src/androidMain/res/raw/`)
+12 procedurally synthesized 16-bit PCM, 44.1 kHz stereo `.wav` files normalized to -3 dBFS via [`scripts/synthesize_sfx.py`](../scripts/synthesize_sfx.py) and wired through [`TerminalAudioRouter.kt`](../core/audio/src/commonMain/kotlin/com/ufo/dossier/core/audio/TerminalAudioRouter.kt) and [`AndroidSoundPoolEngine.kt`](../core/audio/src/androidMain/kotlin/com/ufo/dossier/core/audio/AndroidSoundPoolEngine.kt):
 
 * `sfx_directive_tap.wav` — Mode/scene/panel tabs, hotspot taps, archive navigation, and cipher rotor detents
 * `sfx_token_tick.wav` — Word Bank blank assignment, teletype dispatch streaming ticks, UV sweep, and 16mm frame steps
@@ -64,15 +64,15 @@ This document tracks all bundled visual, audio, launcher, and UI assets in *UFO 
 * `sfx_anomaly_alert.wav` — Lab-bench error / decoy rejection
 * `sfx_case_closed.wav` — All 3 panels declassified and final case rank sealed
 
-2 procedurally composed, seamless-looping 48 kHz stereo Ogg/Opus score tracks via [`scripts/synthesize_music.py`](../scripts/synthesize_music.py), played by [`Media3AmbientAudioEngine.kt`](../composeApp/src/androidMain/kotlin/com/ufo/dossier/core/audio/Media3AmbientAudioEngine.kt) and crossfaded by `TerminalAmbientScene`:
+2 procedurally composed, seamless-looping 48 kHz stereo Ogg/Opus score tracks via [`scripts/synthesize_music.py`](../scripts/synthesize_music.py), played by [`Media3AmbientAudioEngine.kt`](../core/audio/src/androidMain/kotlin/com/ufo/dossier/core/audio/Media3AmbientAudioEngine.kt) and crossfaded by `TerminalAmbientScene`:
 
 * `mus_title_theme.ogg` — 64 s title / Case Archive theme (`TerminalAmbientScene.TITLE`)
 * `mus_investigation.ogg` — 96 s in-case underscore (`TerminalAmbientScene.INVESTIGATION`)
 
 ### 1.3 App Packaging & Procedural UI Graphics
 * **Adaptive Android Launcher Icons (`androidApp/src/main/res/`):** Bundled `ic_launcher` and `ic_launcher_round` across `mipmap-mdpi` through `mipmap-xxxhdpi`, plus `mipmap-anydpi-v26` adaptive XMLs (`ic_launcher_foreground.xml`, `ic_launcher_background.xml`, `ic_launcher_monochrome.xml`) wired in [`AndroidManifest.xml`](../androidApp/src/main/AndroidManifest.xml).
-* **Compose `Canvas` Forensic Instruments ([`LabBenchPuzzleDialog.kt`](../composeApp/src/commonMain/kotlin/com/ufo/dossier/feature/terminal/components/LabBenchPuzzleDialog.kt)):** All 4 lab tools (*Oscilloscope Tuner*, *UV / Isotope Scanner*, *Cipher Tumbler*, *16mm / X-Ray Scrubber*) are rendered procedurally in Compose `Canvas` layered over the existing `artifact_*.webp` images.
-* **Tactile Terminal Components ([`TerminalJuice.kt`](../composeApp/src/commonMain/kotlin/com/ufo/dossier/core/designsystem/components/TerminalJuice.kt)):** Procedural CRT scanline overlay, breathing phosphor status LEDs, expanding radar pin pulses, and animated rubber-stamp badges.
+* **Compose `Canvas` Forensic Instruments ([`LabBenchPuzzleDialog.kt`](../feature/terminal/src/commonMain/kotlin/com/ufo/dossier/feature/terminal/components/LabBenchPuzzleDialog.kt)):** All 4 lab tools (*Oscilloscope Tuner*, *UV / Isotope Scanner*, *Cipher Tumbler*, *16mm / X-Ray Scrubber*) are rendered procedurally in Compose `Canvas` layered over the existing `artifact_*.webp` images.
+* **Tactile Terminal Components ([`TerminalJuice.kt`](../core/designsystem/src/commonMain/kotlin/com/ufo/dossier/core/designsystem/components/TerminalJuice.kt)):** Procedural CRT scanline overlay, breathing phosphor status LEDs, expanding radar pin pulses, and animated rubber-stamp badges.
 
 ---
 
@@ -80,10 +80,10 @@ This document tracks all bundled visual, audio, launcher, and UI assets in *UFO 
 
 | Asset | Current State | How to Create / Wire | Target Location |
 | :--- | :--- | :--- | :--- |
-| **Staged Freeze-Frames for Case 03 Scenes 2 & 3** | Case 03 Scene 2 (`scene_motel_war_room`) and Scene 3 (`scene_desert_hangar`) currently use establishing art without in-scene `SceneWordMark` lettering. | Illustrate staged 16:9 freeze-frames with legible in-scene props, convert to `.webp`, register in `DossierAssetRegistry.kt`, and add `SceneWordMark` coordinates in `HighPlainsMesaScenario.kt`. | `composeApp/src/commonMain/composeResources/drawable/` |
-| **Custom Monospace / Typewriter Font** | [`FieldTerminalTypography.kt`](../composeApp/src/commonMain/kotlin/com/ufo/dossier/core/designsystem/theme/FieldTerminalTypography.kt) uses system `FontFamily.Monospace`. | Add a permissively licensed `.ttf` (e.g., *IBM Plex Mono* or *JetBrains Mono* for CRT telemetry, *Special Elite* for dossier stamps) and load via `Font(Res.font.*)`. | `composeApp/src/commonMain/composeResources/font/` |
-| **Per-Case Score Variations** | All 3 cases share `mus_investigation.ogg`. | Add a `compose_*` function to [`scripts/synthesize_music.py`](../scripts/synthesize_music.py), a `TerminalAmbientScene` entry, and its `rawRes` mapping in `Media3AmbientAudioEngine.kt`. | `composeApp/src/androidMain/res/raw/` |
-| **Custom Art Upgrade for Case 04 (Point Pleasant)** | Case 04 (*Incident 1967: Point Pleasant*) is currently powered by bundled scenes (`scene_forest_clearing`, `scene_radar_bunker`, `scene_motel_war_room`), portraits, and artifacts. | Generate matching vintage ink-and-manila `.webp` art using the prompts below (`1376x768` freeze-frames with diegetic lettering, `1024x576` cover, `512x512` portraits/artifacts), register in `DossierAssetRegistry.kt`, re-measure `ClueOutline` / `SceneWordMark` bounds in `PointPleasantScenario.kt`, and run `CuratedScenarioEngineTest`. | `composeApp/src/commonMain/composeResources/drawable/` |
+| **Staged Freeze-Frames for Case 03 Scenes 2 & 3** | Case 03 Scene 2 (`scene_motel_war_room`) and Scene 3 (`scene_desert_hangar`) currently use establishing art without in-scene `SceneWordMark` lettering. | Illustrate staged 16:9 freeze-frames with legible in-scene props, convert to `.webp`, register in `DossierAssetRegistry.kt`, and add `SceneWordMark` coordinates in `HighPlainsMesaScenario.kt`. | `core/ui/src/commonMain/composeResources/drawable/` |
+| **Custom Monospace / Typewriter Font** | [`FieldTerminalTypography.kt`](../core/designsystem/src/commonMain/kotlin/com/ufo/dossier/core/designsystem/theme/FieldTerminalTypography.kt) uses system `FontFamily.Monospace`. | Add a permissively licensed `.ttf` (e.g., *IBM Plex Mono* or *JetBrains Mono* for CRT telemetry, *Special Elite* for dossier stamps) and load via `Font(Res.font.*)`. | `core/ui/src/commonMain/composeResources/font/` |
+| **Per-Case Score Variations** | All 3 cases share `mus_investigation.ogg`. | Add a `compose_*` function to [`scripts/synthesize_music.py`](../scripts/synthesize_music.py), a `TerminalAmbientScene` entry, and its `rawRes` mapping in `Media3AmbientAudioEngine.kt`. | `core/audio/src/androidMain/res/raw/` |
+| **Custom Art Upgrade for Case 04 (Point Pleasant)** | Case 04 (*Incident 1967: Point Pleasant*) is currently powered by bundled scenes (`scene_forest_clearing`, `scene_radar_bunker`, `scene_motel_war_room`), portraits, and artifacts. | Generate matching vintage ink-and-manila `.webp` art using the prompts below (`1376x768` freeze-frames with diegetic lettering, `1024x576` cover, `512x512` portraits/artifacts), register in `DossierAssetRegistry.kt`, re-measure `ClueOutline` / `SceneWordMark` bounds in `PointPleasantScenario.kt`, and run `CuratedScenarioEngineTest` and `ScenarioAssetIntegrityTest`. | `core/ui/src/commonMain/composeResources/drawable/` |
 
 ### 2.1 Case 04 (*Incident 1967: Point Pleasant*) Custom Art Prompts
 

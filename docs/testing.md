@@ -7,17 +7,17 @@ the save format, so most of the tests sit at the bottom of the pyramid.
 ```
           journeys/*.xml        Android CLI agent journeys (manual / agent-run)
         androidApp androidTest  E2E Compose smoke tests against the real app
-     composeApp androidDeviceTest  Real SQLite: Room DAO + schema migrations
+     data androidDeviceTest        Real SQLite: Room DAO + schema migrations
     androidApp screenshotTest     Layoutlib renders of each screen at several sizes
-   composeApp commonTest (host)    Reducer, repository, ViewModels, puzzles, formatters
+   <module> commonTest (host)      Reducer, repository, ViewModels, puzzles, formatters
 ```
 
-## 1. Host tests: `composeApp/src/commonTest`
+## 1. Host tests: `<module>/src/commonTest`
 
 These are fast and need no device. Run them on every change.
 
 ```bash
-./gradlew :composeApp:testAndroidHostTest
+./gradlew testAndroidHostTest            # every module; or e.g. :domain:testAndroidHostTest
 ```
 
 | Area | Tests |
@@ -25,31 +25,31 @@ These are fast and need no device. Run them on every change.
 | Game engine (`CaseReducer`) | `CuratedScenarioEngineTest` (scenario integrity, clean S-rank solves, Wrong/Close/Solved feedback, scan gating) and `CaseReducerTest` (unknown ids, re-inspect/re-scan, extraction filtering, placement and clearing, locked panels, partial submits, S/A/B rank boundaries, closed-case guard) |
 | Lab puzzles | `LabPuzzleLogicTest` |
 | Persistence boundary | `RoomCaseRepositoryTest` (JSON round-trip, unknown keys, corrupt/legacy/old-schema fallback, recency ordering, reset scoping) |
-| DAO fake | `InMemoryCaseDaoContractTest` holds `InMemoryCaseDao` to the same contract as the device `CaseDaoTest` |
-| ViewModels / DI | `ViewModelsTest` (Turbine flows over the real repository + fake DAO), `KoinModulesTest` |
-| Core | preferences, audio router/ambient engine, shaders, clue outline geometry, `RedactedTextFormatterTest` |
+| DAO fake | `InMemoryCaseDaoContractTest` (`:core:testing`) holds `InMemoryCaseDao` to the same contract as the device `CaseDaoTest` |
+| ViewModels / DI | one `*ViewModelTest` per feature module (Turbine flows over the real repository + fake DAO), `CrossFeatureViewModelsTest` and `KoinModulesTest` in `:composeApp` |
+| Core | preferences + audio router/ambient engine (`:core:audio`), shaders, `RedactedTextFormatterTest`, `ScenarioAssetIntegrityTest` (`:core:ui`: every scenario asset key is bundled and every bundled asset is used), clue outline geometry |
 
 ### Coverage
 
-Host tests collect JaCoCo coverage through AGP's built-in support (`withHostTest { enableCoverage = true }` in `composeApp/build.gradle.kts`). It covers `commonMain` and `androidMain` classes.
+Host tests collect JaCoCo coverage through AGP's built-in support (`withHostTest { enableCoverage = true }`, set for every module by the `ufo.kmp.library` convention plugin in `build-logic/`). Each module reports on its own `commonMain` and `androidMain` classes.
 
 ```bash
-./gradlew :composeApp:testAndroidHostTest :composeApp:createAndroidHostTestCoverageReport
+./gradlew :domain:testAndroidHostTest :domain:createAndroidHostTestCoverageReport
 ```
 
-The report is at `composeApp/build/reports/coverage/test/index.html`, with XML for tooling at `composeApp/build/reports/coverage/test/report.xml`. No minimum is enforced. Compose UI code shows up as uncovered: it is checked by the screenshot and E2E tests, which aren't counted here.
+The report is at `<module>/build/reports/coverage/test/index.html` (here `domain/...`), with XML for tooling at `<module>/build/reports/coverage/test/report.xml`. No minimum is enforced. Compose UI code shows up as uncovered: it is checked by the screenshot and E2E tests, which aren't counted here.
 
 Conventions:
-- Use fakes, not mocks: `InMemoryCaseDao`, `InMemoryTerminalPreferences`, `FakeSoundEngine`, and a fake `ClockProvider`.
+- Use fakes, not mocks: `InMemoryCaseDao` and `FakeSoundEngine` (shared from `:core:testing`, added as a `commonTest` dependency), `InMemoryTerminalPreferences`, and a fake `ClockProvider`.
 - Real Room/SQLite does **not** run on the host, because `sqlite-bundled` ships Android `.so` files only. SQL belongs in device tests.
 - When `CaseDao` changes, update `InMemoryCaseDao`, `CaseDaoTest` and `InMemoryCaseDaoContractTest` together.
 
-## 2. Device tests: `composeApp/src/androidDeviceTest`
+## 2. Device tests: `data/src/androidDeviceTest`
 
 These run against real SQLite through the bundled driver on an emulator or device.
 
 - `CaseDaoTest`: REPLACE upsert, first-write-wins `case_truth`, newest-first turn history, per-case deletes, Flow emissions.
-- `DossierDatabaseMigrationTest`: `MigrationTestHelper` validates `MIGRATION_1_2` against the exported schemas in `composeApp/schemas/`, and checks that a v1 database opens through the production builder.
+- `DossierDatabaseMigrationTest`: `MigrationTestHelper` validates `MIGRATION_1_2` against the exported schemas in `data/schemas/`, and checks that a v1 database opens through the production builder.
 
 **Every schema change** must bump `DATABASE_VERSION`, add a migration, commit the new `schemas/.../N.json`, and add a `migrateXToY` test.
 
@@ -57,7 +57,7 @@ These run against real SQLite through the bundled driver on an emulator or devic
 
 These use Compose Preview Screenshot Testing as an AGP test suite (`testOptions { screenshotTests.create("screenshotTest") }` in `androidApp/build.gradle.kts`, enabled by the two `android.experimental.*` flags in `gradle.properties`). They render on the host through layoutlib and need no device.
 
-The suite lives in `:androidApp` because the `:composeApp` KMP library DSL has no `screenshotTests`. `ScreenScreenshots.kt` wraps the existing `:composeApp` previews (`UfoStartScreenResumePreview`, `CaseArchivePreview`, `SettingsScreenPreview`, `Incident1994Turn0Preview`) and renders each one with:
+The suite lives in `:androidApp` because the KMP library DSL (`:feature:*`, `:core:*`) has no `screenshotTests`; `:androidApp` depends on those modules directly so it can call their previews. `ScreenScreenshots.kt` wraps the existing screen previews (`UfoStartScreenResumePreview`, `CaseArchivePreview`, `SettingsScreenPreview`, `Incident1994Turn0Preview`) and renders each one with:
 - `@FormFactorPreviews`: Phone 412dp (compact), Foldable 673dp (medium), Phone landscape 892dp, Tablet 1280dp and Desktop 1920dp (expanded).
 - `@FontScalePreview`: 400×500dp at font scale 1.5.
 
@@ -79,7 +79,7 @@ Record or update the reference images after an intended UI change, then review t
 - **Report**: `androidApp/build/reports/tests/testDebugScreenshotTestDefaultTestSuite/index.html`.
 - **Rendered and diff images** from the last run: `androidApp/build/intermediates/debug/testDebugScreenshotTestDefaultTestSuite/results/` (`rendered/`, `diffs/`).
 
-`ComponentScreenshots.kt` wraps the component and game-state previews from `docs/previews.md` (design-system gallery, archive cards, top/bottom bars, EXPLORE and DEDUCE panels at each stage, all seven lab benches, the notes sheet, intro dialogs and whole-terminal states for every case), each once at the size its preview declares. Their states come from `PreviewFixtures`, so a change to a fixture changes these references. To add one, write the preview in `:composeApp`, make it public, and add a `@PreviewTest` wrapper there.
+`ComponentScreenshots.kt` wraps the component and game-state previews from `docs/previews.md` (design-system gallery, archive cards, top/bottom bars, EXPLORE and DEDUCE panels at each stage, all seven lab benches, the notes sheet, intro dialogs and whole-terminal states for every case), each once at the size its preview declares. Their states come from `PreviewFixtures`, so a change to a fixture changes these references. To add one, write the preview in its feature or core module, make it public, and add a `@PreviewTest` wrapper there.
 
 Rules for screenshot previews:
 - Make previews deterministic. Layoutlib captures a single frame, so anything driven by a `delay` or a one-shot tween may be caught mid-way and fail at random. Use `previewSettled` (start screen) or `LocalInspectionMode` (e.g. the freeze-frame clue-outline reveal) to start in the settled state.
@@ -99,7 +99,7 @@ The app runs endless animations, so Compose never goes idle on its own. These te
 These two commands run everything on the device and wipe the app's data afterwards:
 
 ```bash
-ANDROID_SERIAL=emulator-5554 ./gradlew :composeApp:connectedAndroidDeviceTest
+ANDROID_SERIAL=emulator-5554 ./gradlew :data:connectedAndroidDeviceTest
 ```
 
 ```bash
@@ -109,11 +109,11 @@ ANDROID_SERIAL=emulator-5554 ./gradlew :androidApp:connectedDebugAndroidTest
 To keep the app's data, install the APKs and run the instrumentation directly:
 
 ```bash
-ANDROID_SERIAL=emulator-5554 ./gradlew :composeApp:installAndroidDeviceTest :androidApp:installDebug :androidApp:installDebugAndroidTest
+ANDROID_SERIAL=emulator-5554 ./gradlew :data:installAndroidDeviceTest :androidApp:installDebug :androidApp:installDebugAndroidTest
 ```
 
 ```bash
-adb -s emulator-5554 shell am instrument -w com.ufo.dossier.shared.test/androidx.test.runner.AndroidJUnitRunner
+adb -s emulator-5554 shell am instrument -w com.ufo.dossier.data.test/androidx.test.runner.AndroidJUnitRunner
 ```
 
 ```bash

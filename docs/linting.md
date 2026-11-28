@@ -6,8 +6,8 @@ Two tools run over the code, and one task runs both:
 ./gradlew lintAll
 ```
 
-`lintAll` runs detekt on every project, plus Android Lint on `:androidApp` (`lintDebug`) and
-`:composeApp` (`lintAndroidMain`). Run it before finishing a change. `./gradlew check` also runs detekt.
+`lintAll` runs detekt on every project, plus Android Lint on `:androidApp` (`lintDebug`) and on
+every KMP module (`lintAndroidMain`, applied by the `ufo.kmp.library` convention plugin). Run it before finishing a change. `./gradlew check` also runs detekt.
 
 ## detekt
 
@@ -21,7 +21,7 @@ Two tools run over the code, and one task runs both:
 
 ```bash
 ./gradlew detekt                            # check every project
-./gradlew :composeApp:detekt                # one module
+./gradlew :feature:terminal:detekt          # one module
 ./gradlew detekt -PdetektAutoCorrect=true   # apply auto-fixes (formatting, imports, trailing commas)
 ```
 
@@ -51,12 +51,12 @@ When a rule fights the project's style, change `detekt.yml`. For a one-off, put
 
 ```bash
 ./gradlew :androidApp:lintDebug
-./gradlew :composeApp:lintAndroidMain     # needs the com.android.lint plugin applied in composeApp
+./gradlew :feature:terminal:lintAndroidMain   # any KMP module; ufo.kmp.library applies com.android.lint
 ```
 
-Both modules share `config/lint/lint.xml`. It ignores dependency-version warnings (upgrades are done
+All modules share `config/lint/lint.xml`. It ignores dependency-version warnings (upgrades are done
 deliberately) and `RestrictedApi` in Room's KSP-generated code. Builds fail on lint errors
 (`abortOnError = true`). There is no baseline.
 
 Reports: `androidApp/build/reports/lint-results-debug.html` and
-`composeApp/build/reports/lint-results-androidMain.html`.
+`<module>/build/reports/lint-results-androidMain.html` (e.g. `feature/terminal/build/...`).

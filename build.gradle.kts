@@ -50,11 +50,16 @@ allprojects {
     }
 }
 
-// One entry point for every static check: detekt on all projects + Android Lint
-// on both Android modules.
+// One entry point for every static check: detekt on all projects + Android Lint on the app and
+// every KMP module (each applies com.android.lint through the ufo.kmp.library convention).
 tasks.register("lintAll") {
     group = "verification"
-    description = "Runs detekt on every project and Android Lint on :androidApp and :composeApp."
+    description = "Runs detekt on every project and Android Lint on :androidApp and every KMP module."
     dependsOn(allprojects.map { "${it.path}:detekt".replace("::", ":") })
-    dependsOn(":androidApp:lintDebug", ":composeApp:lintAndroidMain")
+    dependsOn(":androidApp:lintDebug")
+    subprojects.forEach { sub ->
+        sub.pluginManager.withPlugin("com.android.kotlin.multiplatform.library") {
+            dependsOn("${sub.path}:lintAndroidMain")
+        }
+    }
 }

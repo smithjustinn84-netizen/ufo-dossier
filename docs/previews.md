@@ -1,7 +1,7 @@
 # Compose previews
 
 Previews are the fastest way to see a UI change: no emulator, no save file, no playing through a
-case. They live next to the code in `:composeApp` `commonMain` and use shared, deterministic game
+case. They live next to the code in each feature/core module's `commonMain` and use shared, deterministic game
 states, so a developer in Android Studio and an agent on the command line see the same pixels.
 
 ## Where they are
@@ -15,9 +15,10 @@ states, so a developer in Android Studio and an agent on the command line see th
 | `feature/terminal/FieldTerminalStatePreviews.kt` | Whole terminal screen across progression, tablet layout, all four cases |
 | Screen files (`UfoStartScreen.kt`, `UfoSplashScreen.kt`, `SettingsScreen.kt`, `CaseArchiveScreen.kt`, `FieldTerminalScreen.kt`, dialog files) | The original previews. Four of them back the screenshot tests: don't change their output without updating the references (see `docs/testing.md`). |
 
-Paths are relative to `composeApp/src/commonMain/kotlin/com/ufo/dossier/`.
+Paths are relative to `<module>/src/commonMain/kotlin/com/ufo/dossier/`: `core/designsystem/...` is in
+`:core:designsystem`, `feature/<name>/...` in `:feature:<name>`.
 
-## Fixtures: `core/ui/preview/PreviewFixtures.kt`
+## Fixtures: `core/ui/preview/PreviewFixtures.kt` (`:core:ui`)
 
 Build preview state from `PreviewFixtures`, not from hand-written `CaseState.copy(...)`. Every
 builder derives its state from the real curated scenario, so it is one the game can reach (the
@@ -39,9 +40,10 @@ Scenarios: `PreviewFixtures.hangar18`, `.rendlesham`, `.highPlains`, `.pointPlea
 
 ## Rendering from the command line (agents, CI, no IDE)
 
-The `android` CLI renders previews through layoutlib. Point it at `:androidApp`: `:composeApp`
-is a KMP library and the CLI rejects it ("not an Android application or library project").
-`--all` includes previews from `:composeApp`.
+The `android` CLI renders previews through layoutlib. Point it at `:androidApp`: the feature and core modules
+are KMP libraries and the CLI rejects them ("not an Android application or library project").
+`--all` includes previews from the modules `:androidApp` depends on (every feature module,
+`:core:designsystem` and `:core:ui`).
 
 ```bash
 android preview list "?:androidApp" --all

@@ -42,7 +42,8 @@ android {
 
     testOptions {
         // Compose Preview Screenshot Testing (src/screenshotTest). The screens live in the
-        // :composeApp KMP library, whose DSL has no screenshotTests, so the suite renders them here.
+        // KMP library modules (:feature:*, :core:*), whose DSL has no screenshotTests, so the
+        // suite renders them here.
         screenshotTests.create("screenshotTest") {
             engineVersion = libs.versions.screenshot.get()
             targetVariants.add("debug")
@@ -57,7 +58,7 @@ android {
         }
     }
 
-    // Android Lint for the app module; :composeApp has its own (lintAndroidMain). See docs/linting.md.
+    // Android Lint for the app module; each KMP module has its own (lintAndroidMain). See docs/linting.md.
     lint {
         abortOnError = true
         lintConfig = rootProject.file("config/lint/lint.xml")
@@ -80,6 +81,15 @@ kotlin {
 
 dependencies {
     implementation(projects.composeApp)
+    // Screens and components whose previews the screenshot suite (src/screenshotTest) wraps, and
+    // that `android preview list "?:androidApp" --all` picks up.
+    implementation(projects.core.common)
+    implementation(projects.core.designsystem)
+    implementation(projects.core.ui)
+    implementation(projects.feature.start)
+    implementation(projects.feature.archive)
+    implementation(projects.feature.terminal)
+    implementation(projects.feature.settings)
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.core.splashscreen)
     implementation(libs.androidx.profileinstaller)

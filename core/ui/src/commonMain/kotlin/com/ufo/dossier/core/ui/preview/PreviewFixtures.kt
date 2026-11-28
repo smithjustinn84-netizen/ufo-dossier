@@ -29,6 +29,7 @@ object PreviewFixtures {
     val rendlesham: CaseScenario get() = catalog.all[1]
     val highPlains: CaseScenario get() = catalog.all[2]
     val pointPleasant: CaseScenario get() = catalog.all[3]
+    val nimitz: CaseScenario get() = catalog.all[4]
 
     /** A case as it is first opened, intro already read. */
     fun fresh(scenario: CaseScenario = hangar18): CaseState = scenario.initialState().copy(introAcknowledged = true)

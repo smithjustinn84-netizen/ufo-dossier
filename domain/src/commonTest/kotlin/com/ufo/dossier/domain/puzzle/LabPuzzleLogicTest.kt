@@ -49,7 +49,7 @@ class LabPuzzleLogicTest {
             .flatMap { it.allHotspots }
             .filter { it.benchPuzzle?.type == MiniPuzzleType.SPECTROMETER }
 
-        assertEquals(2, spectrometers.size)
+        assertEquals(3, spectrometers.size)
 
         spectrometers.forEach { hs ->
             val spec = assertNotNull(hs.benchPuzzle?.spectrometer, "Missing SpectrometerSpec on ${hs.id}")
@@ -89,7 +89,7 @@ class LabPuzzleLogicTest {
             .flatMap { it.allHotspots }
             .filter { it.benchPuzzle?.type == MiniPuzzleType.SIGNAL_PATCHBAY }
 
-        assertEquals(2, patchbays.size)
+        assertEquals(3, patchbays.size)
 
         patchbays.forEach { hs ->
             val spec = assertNotNull(hs.benchPuzzle?.patchbay, "Missing SignalPatchbaySpec on ${hs.id}")
@@ -158,7 +158,7 @@ class LabPuzzleLogicTest {
             .flatMap { it.allHotspots }
             .filter { it.benchPuzzle?.type == MiniPuzzleType.RADAR_TRIANGULATOR }
 
-        assertEquals(3, radars.size)
+        assertEquals(4, radars.size)
 
         radars.forEach { hs ->
             val spec = assertNotNull(hs.benchPuzzle?.radar, "Missing RadarTriangulationSpec on ${hs.id}")
@@ -212,7 +212,7 @@ class LabPuzzleLogicTest {
             .flatMap { it.allHotspots }
             .filter { it.benchPuzzle?.type == MiniPuzzleType.FRAME_SCRUBBER }
 
-        assertEquals(3, scrubbers.size)
+        assertEquals(4, scrubbers.size)
 
         scrubbers.forEach { hs ->
             val p = assertNotNull(hs.benchPuzzle)

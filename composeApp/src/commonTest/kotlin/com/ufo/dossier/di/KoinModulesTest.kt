@@ -66,7 +66,7 @@ class KoinModulesTest {
         val preferences = koin.get<TerminalPreferences>()
         val audioRouter = koin.get<TerminalAudioRouter>()
 
-        assertEquals(4, catalog.all.size)
+        assertEquals(5, catalog.all.size)
         assertNotNull(reducer)
         assertNotNull(repository)
         assertNotNull(preferences)
@@ -77,9 +77,9 @@ class KoinModulesTest {
         val settingsVm = koin.get<SettingsViewModel>()
         val terminalVm = koin.get<FieldTerminalViewModel> { parametersOf(CaseIds.HANGAR_18) }
 
-        assertEquals(4, startVm.uiState.value.totalCases)
-        assertEquals(4, archiveVm.uiState.value.scenarios.size)
-        assertEquals(4, settingsVm.uiState.value.totalCases)
+        assertEquals(5, startVm.uiState.value.totalCases)
+        assertEquals(5, archiveVm.uiState.value.scenarios.size)
+        assertEquals(5, settingsVm.uiState.value.totalCases)
         assertEquals(CaseIds.HANGAR_18, terminalVm.uiState.value.scenario.id)
 
         koinApp.close()

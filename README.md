@@ -49,7 +49,7 @@ Explore declassified UAP and cryptid incident tableaux through an optical loupe,
 
 ---
 
-## Curated 4-Case Anthology
+## Curated 5-Case Anthology
 
 | Case | Code | Date & Location | Focus |
 | :--- | :--- | :--- | :--- |
@@ -57,6 +57,7 @@ Explore declassified UAP and cryptid incident tableaux through an optical loupe,
 | **02. Incident 1980: Rendlesham Corridor** | `80-RC2` | 1980-12-27 · Suffolk, UK | RAF Woodbridge clearing, East Gate checkpoint, Bentwaters nuclear bunker |
 | **03. Incident 1991: High Plains Mesa** | `91-DM4` | 1991-10-14 · Archuleta Mesa, NM | Boone Ranch north pasture, Chama Motel war room, Sandia Annex Hangar 9 |
 | **04. Incident 1967: Point Pleasant** | `67-PP4` | 1967-12-15 · Mason County TNT Area, WV | TNT Igloo 4 roost, Silver Bridge north tower, Point Pleasant Register newsroom |
+| **05. Incident 2004: Nimitz Strike Group** | `04-CSG11` | 2004-11-14 · SOCAL OPAREA / USS Nimitz CVN-68 | Flight Deck Catapult 2, USS Princeton Aegis CIC, Intel Ready Room (Tic Tac, Gimbal & Go Fast) |
 
 ---
 
@@ -76,7 +77,7 @@ Explore declassified UAP and cryptid incident tableaux through an optical loupe,
 ├── composeApp/                 # App shell (navigation in app/, Koin graph in di/)
 ├── feature/
 │   ├── start/                  # Splash & title screen
-│   ├── archive/                # 4-case archive & progress cards
+│   ├── archive/                # 5-case archive & progress cards
 │   ├── terminal/               # Freeze-frame explorer, deduction workbench & 7 lab benches
 │   └── settings/               # Audio, CRT shaders & reset controls
 ├── core/
@@ -86,7 +87,7 @@ Explore declassified UAP and cryptid incident tableaux through an optical loupe,
 │   ├── preferences/            # DataStore settings
 │   ├── common/                 # Clock, logging & platform paths
 │   └── testing/                # Shared fakes for commonTest
-├── domain/                     # Pure models, CaseReducer, lab puzzle logic & 4 curated scenarios
+├── domain/                     # Pure models, CaseReducer, lab puzzle logic & 5 curated scenarios
 ├── data/                       # Room entities, DAO, DossierDatabase & exported schemas
 ├── docs/                       # GDD, asset inventory, previews, testing, linting & CI guides
 └── scripts/                    # Procedural WAV SFX & Ogg/Opus score synthesizers

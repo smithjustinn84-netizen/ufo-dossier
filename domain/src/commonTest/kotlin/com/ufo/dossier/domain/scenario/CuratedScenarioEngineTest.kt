@@ -22,7 +22,7 @@ class CuratedScenarioEngineTest {
     @Test
     fun allScenariosHaveConsistentHotspotsWordPoolsPanelsAndSpoilerFreeText() {
         val scenarios = catalog.all
-        assertEquals(4, scenarios.size)
+        assertEquals(5, scenarios.size)
         assertEquals(scenarios.size, scenarios.map { it.id }.toSet().size)
 
         scenarios.forEach { scenario ->
@@ -256,6 +256,36 @@ class CuratedScenarioEngineTest {
         ).newState
         assertTrue("w_pp_phosphor_scales" in state.collectedWordIds)
         assertTrue("w_pp_barred_owl" in state.collectedWordIds)
+    }
+
+    @Test
+    fun nimitzStrikeGroupScenarioGatesCarrierTelemetryScansAndIncludesRealElements() {
+        val scenario = catalog.byId(CaseIds.NIMITZ_STRIKE_GROUP)
+        assertEquals("04-CSG11", scenario.caseCode)
+
+        val wordTexts = scenario.wordPool.map { it.text }.toSet()
+        assertTrue("40-FT TIC TAC" in wordTexts)
+        assertTrue("GIMBAL ROTATION" in wordTexts)
+        assertTrue("GO FAST TRACK" in wordTexts)
+        assertTrue("USS NIMITZ" in wordTexts)
+        assertTrue("AATIP VAULT" in wordTexts)
+
+        var state = scenario.initialState()
+        val gimbalSpot = scenario.hotspotById("hs_nm_atflir_scan")!!.second
+        val blocked = reducer.reduce(
+            scenario,
+            state,
+            CaseEvent.WordsExtracted(gimbalSpot.id, gimbalSpot.extractableWordIds),
+        )
+        assertFalse(blocked.stateMutated)
+
+        state = reducer.reduce(scenario, state, CaseEvent.HotspotScanCompleted(gimbalSpot.id)).newState
+        state = reducer.reduce(
+            scenario,
+            state,
+            CaseEvent.WordsExtracted(gimbalSpot.id, gimbalSpot.extractableWordIds),
+        ).newState
+        assertTrue("w_nm_gimbal_rotation" in state.collectedWordIds)
     }
 
     @Test

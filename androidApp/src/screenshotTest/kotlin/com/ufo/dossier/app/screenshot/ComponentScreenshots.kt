@@ -17,6 +17,7 @@ import com.ufo.dossier.feature.terminal.TerminalDeduceClosePreview
 import com.ufo.dossier.feature.terminal.TerminalHighPlainsPreview
 import com.ufo.dossier.feature.terminal.TerminalMidInvestigationPreview
 import com.ufo.dossier.feature.terminal.TerminalMidInvestigationTabletPreview
+import com.ufo.dossier.feature.terminal.TerminalNimitzPreview
 import com.ufo.dossier.feature.terminal.TerminalPointPleasantPreview
 import com.ufo.dossier.feature.terminal.TerminalReadyToDeducePreview
 import com.ufo.dossier.feature.terminal.TerminalRendleshamPreview
@@ -32,9 +33,11 @@ import com.ufo.dossier.feature.terminal.components.DeduceWrongPreview
 import com.ufo.dossier.feature.terminal.components.ExploreFreshPreview
 import com.ufo.dossier.feature.terminal.components.ExploreHighPlainsPreview
 import com.ufo.dossier.feature.terminal.components.ExploreMidPreview
+import com.ufo.dossier.feature.terminal.components.ExploreNimitzPreview
 import com.ufo.dossier.feature.terminal.components.ExplorePointPleasantPreview
 import com.ufo.dossier.feature.terminal.components.ExploreRendleshamPreview
 import com.ufo.dossier.feature.terminal.components.IntroHighPlainsPreview
+import com.ufo.dossier.feature.terminal.components.IntroNimitzPreview
 import com.ufo.dossier.feature.terminal.components.IntroPointPleasantPreview
 import com.ufo.dossier.feature.terminal.components.IntroRendleshamPreview
 import com.ufo.dossier.feature.terminal.components.LabCipherTumblerPreview
@@ -138,6 +141,11 @@ fun ExplorePointPleasantScreenshot() = ExplorePointPleasantPreview()
 @PreviewTest
 @Preview(showBackground = true, widthDp = 412, heightDp = 892)
 @Composable
+fun ExploreNimitzScreenshot() = ExploreNimitzPreview()
+
+@PreviewTest
+@Preview(showBackground = true, widthDp = 412, heightDp = 892)
+@Composable
 fun DeduceEmptyScreenshot() = DeduceEmptyPreview()
 
 @PreviewTest
@@ -223,6 +231,11 @@ fun IntroPointPleasantScreenshot() = IntroPointPleasantPreview()
 @PreviewTest
 @Preview(showBackground = true, widthDp = 412, heightDp = 892)
 @Composable
+fun IntroNimitzScreenshot() = IntroNimitzPreview()
+
+@PreviewTest
+@Preview(showBackground = true, widthDp = 412, heightDp = 892)
+@Composable
 fun TerminalMidInvestigationScreenshot() = TerminalMidInvestigationPreview()
 
 @PreviewTest
@@ -259,3 +272,8 @@ fun TerminalHighPlainsScreenshot() = TerminalHighPlainsPreview()
 @Preview(showBackground = true, widthDp = 412, heightDp = 892)
 @Composable
 fun TerminalPointPleasantScreenshot() = TerminalPointPleasantPreview()
+
+@PreviewTest
+@Preview(showBackground = true, widthDp = 412, heightDp = 892)
+@Composable
+fun TerminalNimitzScreenshot() = TerminalNimitzPreview()

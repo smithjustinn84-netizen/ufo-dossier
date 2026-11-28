@@ -98,6 +98,10 @@ fun ExploreHighPlainsPreview() =
 fun ExplorePointPleasantPreview() =
     ExplorePreview(PreviewFixtures.fresh(PreviewFixtures.pointPleasant), PreviewFixtures.pointPleasant)
 
+@Preview(name = "Explore Nimitz", widthDp = 412, heightDp = 892)
+@Composable
+fun ExploreNimitzPreview() = ExplorePreview(PreviewFixtures.fresh(PreviewFixtures.nimitz), PreviewFixtures.nimitz)
+
 @Composable
 private fun ExplorePreview(
     state: CaseState,
@@ -256,4 +260,10 @@ fun IntroHighPlainsPreview() = PreviewFrame {
 @Composable
 fun IntroPointPleasantPreview() = PreviewFrame {
     CaseIntroDialog(scenario = PreviewFixtures.pointPleasant, onBegin = {}, skipTyping = true)
+}
+
+@Preview(name = "Intro Nimitz", widthDp = 412, heightDp = 892)
+@Composable
+fun IntroNimitzPreview() = PreviewFrame {
+    CaseIntroDialog(scenario = PreviewFixtures.nimitz, onBegin = {}, skipTyping = true)
 }

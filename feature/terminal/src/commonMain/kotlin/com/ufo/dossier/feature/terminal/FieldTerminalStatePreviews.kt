@@ -46,6 +46,10 @@ fun TerminalHighPlainsPreview() =
 fun TerminalPointPleasantPreview() =
     TerminalPreview(PreviewFixtures.fresh(PreviewFixtures.pointPleasant), PreviewFixtures.pointPleasant)
 
+@Preview(name = "Terminal Nimitz", showBackground = true, widthDp = 412, heightDp = 892)
+@Composable
+fun TerminalNimitzPreview() = TerminalPreview(PreviewFixtures.fresh(PreviewFixtures.nimitz), PreviewFixtures.nimitz)
+
 @Composable
 private fun TerminalPreview(
     state: CaseState,

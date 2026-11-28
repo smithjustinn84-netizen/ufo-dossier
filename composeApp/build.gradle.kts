@@ -49,6 +49,13 @@ kotlin {
         }
     }
 
+    // Desktop (macOS/Windows/Linux) target; the launcher lives in :desktopApp.
+    jvm {
+        compilerOptions {
+            jvmTarget.set(JvmTarget.JVM_17)
+        }
+    }
+
     compilerOptions {
         freeCompilerArgs.add("-Xexpect-actual-classes")
     }
@@ -62,14 +69,14 @@ kotlin {
             implementation(libs.jetbrains.compose.ui)
             implementation(libs.jetbrains.compose.resources)
             implementation(libs.jetbrains.compose.ui.tooling.preview)
+            // Publishes androidx.compose.ui.tooling.preview.Preview for every target (not only Android).
+            implementation(libs.jetbrains.compose.ui.tooling.preview.mpp)
 
             implementation(libs.jetbrains.lifecycle.viewmodel.compose)
             implementation(libs.jetbrains.lifecycle.runtime.compose)
 
             implementation(libs.jetbrains.navigation3.ui)
             implementation(libs.androidx.navigation3.runtime)
-            implementation(libs.androidx.navigationevent)
-            implementation(libs.androidx.navigationevent.compose)
 
             implementation(libs.koin.core)
             implementation(libs.koin.compose)
@@ -97,8 +104,27 @@ kotlin {
             implementation(libs.androidx.compose.ui)
             implementation(libs.androidx.compose.ui.tooling.preview)
             implementation(libs.androidx.media3.exoplayer)
+            // Android-only: on desktop, navigation3-ui brings JetBrains' navigationevent-compose fork,
+            // which matches CMP's window. Google's desktop artifact needs a newer compose-ui host.
+            implementation(libs.androidx.navigationevent)
+            implementation(libs.androidx.navigationevent.compose)
             implementation(libs.kotlinx.coroutines.android)
             implementation(libs.koin.android)
+        }
+
+        jvmMain {
+            // Desktop reads the same SFX/music files as Android straight off the classpath, so the
+            // APK doesn't ship them twice (commonMain composeResources would be packaged into it).
+            resources.srcDir("src/androidMain/res/raw")
+            dependencies {
+                implementation(libs.kotlinx.coroutines.swing)
+                implementation(libs.concentus)
+            }
+        }
+
+        jvmTest.dependencies {
+            // Skia natives, so shader tests can compile and render SkSL off-screen.
+            implementation(compose.desktop.currentOs)
         }
 
         getByName("androidHostTest").dependencies {
@@ -133,5 +159,6 @@ room {
 
 dependencies {
     add("kspAndroid", libs.androidx.room.compiler)
+    add("kspJvm", libs.androidx.room.compiler)
     androidRuntimeClasspath(libs.androidx.compose.ui.tooling)
 }

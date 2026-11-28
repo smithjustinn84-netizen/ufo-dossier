@@ -28,7 +28,7 @@ jobs:
           distribution: temurin
           java-version: 21
       - uses: android-actions/setup-android@v3
-      - uses: gradle/actions/setup-gradle@v4
+      - uses: gradle/actions/setup-gradle@v6
         with:
           cache-read-only: ${{ github.event_name == 'pull_request' }}
       - run: ./gradlew testAndroidHostTest lintAll --continue
@@ -55,7 +55,7 @@ jobs:
           distribution: temurin
           java-version: 21
       - uses: android-actions/setup-android@v3
-      - uses: gradle/actions/setup-gradle@v4
+      - uses: gradle/actions/setup-gradle@v6
         with:
           cache-read-only: ${{ github.event_name == 'pull_request' }}
       - run: ./gradlew jvmTest :desktopApp:compileKotlin :androidApp:assembleDebug --continue
@@ -87,7 +87,7 @@ jobs:
           distribution: temurin
           java-version: 21
       - uses: android-actions/setup-android@v3
-      - uses: gradle/actions/setup-gradle@v4
+      - uses: gradle/actions/setup-gradle@v6
         with:
           cache-read-only: ${{ github.event_name == 'pull_request' }}
       - run: ./gradlew :androidApp:testDebugScreenshotTestDefaultTestSuite
@@ -120,7 +120,7 @@ jobs:
           distribution: temurin
           java-version: 21
       - uses: android-actions/setup-android@v3
-      - uses: gradle/actions/setup-gradle@v4
+      - uses: gradle/actions/setup-gradle@v6
       - name: Build device test APKs
         run: ./gradlew :data:assembleAndroidDeviceTest
       - uses: reactivecircus/android-emulator-runner@v2

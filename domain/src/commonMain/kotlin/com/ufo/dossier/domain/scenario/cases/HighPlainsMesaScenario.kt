@@ -27,11 +27,15 @@ internal fun highPlainsMesaScenario(): CaseScenario {
     val wBoone = "w_dm_boone"
     val wVasquez = "w_dm_vasquez"
     val wSato = "w_dm_sato"
+    val wPell = "w_dm_pell" // Decoy: clinic doctor who misdiagnosed the cases
+    val wKelso = "w_dm_kelso" // Decoy: copied on the memo, not its author
 
     val wWitnessed = "w_dm_witnessed"
     val wUncovered = "w_dm_uncovered"
     val wPlanted = "w_dm_planted"
     val wTracked = "w_dm_tracked"
+    val wDiagnosed = "w_dm_diagnosed" // Decoy
+    val wShredded = "w_dm_shredded" // Decoy
 
     val w0112 = "w_dm_0112z"
     val wBlueBeam = "w_dm_blue_beam"
@@ -39,6 +43,7 @@ internal fun highPlainsMesaScenario(): CaseScenario {
     val wZeroAnthrax = "w_dm_zero_anthrax"
     val wAnthrax = "w_dm_seasonal_anthrax" // Red herring / cover story
     val wBalloons = "w_dm_weather_balloons" // Red herring
+    val wRustlers = "w_dm_cattle_rustlers" // Red herring / cover story
     val wImplant = "w_dm_subdermal_implant"
     val wUsdaDecoy = "w_dm_forged_usda_memo"
     val wDarpa = "w_dm_darpa_division"
@@ -287,8 +292,8 @@ internal fun highPlainsMesaScenario(): CaseScenario {
                         portraitAssetKey = "portrait_local_journalist",
                         speakerName = "Nadia Vasquez",
                         speakerRole = "SANTA FE CHRONICLE",
-                        summaryText = "\"I'm NADIA VASQUEZ. Through clinic records I UNCOVERED three ranchers admitted with identical metallic traces behind the ear after the 01:12Z flash.\"",
-                        extractableWordIds = listOf(wVasquez, wUncovered),
+                        summaryText = "\"I'm NADIA VASQUEZ. DR. PELL DIAGNOSED them all as tick bites, but through clinic records I UNCOVERED three ranchers admitted with identical metallic traces behind the ear after the 01:12Z flash.\"",
+                        extractableWordIds = listOf(wVasquez, wUncovered, wPell, wDiagnosed),
                     ),
                     SceneHotspotSpec(
                         id = "hs_dm_xray_scan",
@@ -424,8 +429,8 @@ internal fun highPlainsMesaScenario(): CaseScenario {
                         portraitAssetKey = "portrait_aerospace_engineer",
                         speakerName = "Dr. Kenji Sato",
                         speakerRole = "SANDIA ACOUSTIC LAB",
-                        summaryText = "\"DR. SATO, Sandia Labs. Boone's herd died of routine SEASONAL ANTHRAX—and our Bell-412 choppers only haul WEATHER BALLOONS for White Sands.\"",
-                        extractableWordIds = listOf(wSato, wAnthrax, wBalloons),
+                        summaryText = "\"DR. SATO, Sandia Labs. Boone's herd died of routine SEASONAL ANTHRAX, any cut hides were CATTLE RUSTLERS—and our Bell-412 choppers only haul WEATHER BALLOONS for White Sands.\"",
+                        extractableWordIds = listOf(wSato, wAnthrax, wBalloons, wRustlers),
                     ),
                     SceneHotspotSpec(
                         id = "hs_dm_decoy_pocket",
@@ -451,8 +456,8 @@ internal fun highPlainsMesaScenario(): CaseScenario {
                             SceneWordMark(wUsdaDecoy, x = 0.498f, y = 0.566f, width = 0.088f, height = 0.105f),
                         ),
                         artifactAssetKey = "artifact_redacted_memo",
-                        summaryText = "Backdated Sandia printer proof left in Sato's briefcase: \"Ensure the FORGED USDA MEMO is PLANTED with local radio stations before sunrise.\"",
-                        extractableWordIds = listOf(wUsdaDecoy, wPlanted),
+                        summaryText = "Backdated Sandia printer proof left in Sato's briefcase: \"Ensure the FORGED USDA MEMO is PLANTED with local radio stations before sunrise. MAJ. KELSO has SHREDDED all other drafts.\"",
+                        extractableWordIds = listOf(wUsdaDecoy, wPlanted, wKelso, wShredded),
                     ),
                     SceneHotspotSpec(
                         id = "hs_dm_manifest_scan",
@@ -505,16 +510,21 @@ internal fun highPlainsMesaScenario(): CaseScenario {
             WordTokenSpec(wBoone, "HARLAN BOONE", WordCategory.PERSON),
             WordTokenSpec(wVasquez, "NADIA VASQUEZ", WordCategory.PERSON),
             WordTokenSpec(wSato, "DR. SATO", WordCategory.PERSON),
+            WordTokenSpec(wPell, "DR. PELL", WordCategory.PERSON),
+            WordTokenSpec(wKelso, "MAJ. KELSO", WordCategory.PERSON),
             WordTokenSpec(wWitnessed, "WITNESSED", WordCategory.ACTION),
             WordTokenSpec(wUncovered, "UNCOVERED", WordCategory.ACTION),
             WordTokenSpec(wPlanted, "PLANTED", WordCategory.ACTION),
             WordTokenSpec(wTracked, "TRACKED", WordCategory.ACTION),
+            WordTokenSpec(wDiagnosed, "DIAGNOSED", WordCategory.ACTION),
+            WordTokenSpec(wShredded, "SHREDDED", WordCategory.ACTION),
             WordTokenSpec(w0112, "01:12Z", WordCategory.DETAIL),
             WordTokenSpec(wBlueBeam, "BLUE BEAM", WordCategory.DETAIL),
             WordTokenSpec(wFreq42, "4.2 GHZ BURST", WordCategory.DETAIL),
             WordTokenSpec(wZeroAnthrax, "ZERO ANTHRAX", WordCategory.DETAIL),
             WordTokenSpec(wAnthrax, "SEASONAL ANTHRAX", WordCategory.DETAIL),
             WordTokenSpec(wBalloons, "WEATHER BALLOONS", WordCategory.DETAIL),
+            WordTokenSpec(wRustlers, "CATTLE RUSTLERS", WordCategory.DETAIL),
             WordTokenSpec(wImplant, "SUBDERMAL IMPLANT", WordCategory.DETAIL),
             WordTokenSpec(wUsdaDecoy, "FORGED USDA MEMO", WordCategory.DETAIL),
             WordTokenSpec(wDarpa, "DARPA BIO-ACOUSTIC", WordCategory.DETAIL),

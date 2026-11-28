@@ -258,6 +258,38 @@ class CuratedScenarioEngineTest {
         assertTrue("w_pp_barred_owl" in state.collectedWordIds)
     }
 
+    @Test
+    fun everyCategoryOffersAtLeastTwoDecoysBeyondItsAnswers() {
+        val shortfalls = catalog.all.flatMap { scenario ->
+            val extractable = scenario.allHotspots.flatMap { it.extractableWordIds }.toSet()
+            val blanks = scenario.panels.flatMap { it.blanks }
+            blanks.mapNotNull { it.hintCategory }.toSet().mapNotNull { category ->
+                val answers = blanks.filter { it.hintCategory == category }.flatMap { it.expectedWordIds }.toSet()
+                val offered = scenario.wordPool.count { it.category == category && it.id in extractable }
+                "${scenario.id} ${category.shortTag}: $offered words for ${answers.size} answers"
+                    .takeIf { offered < answers.size + 2 }
+            }
+        }
+        assertTrue(shortfalls.isEmpty(), "Categories need at least 2 decoys:\n${shortfalls.joinToString("\n")}")
+    }
+
+    @Test
+    fun everyExtractableWordCanBeTappedInClueTextOrScene() {
+        catalog.all.forEach { scenario ->
+            scenario.allHotspots.forEach { hs ->
+                val text = listOfNotNull(hs.summaryText, hs.scannedText).joinToString(" ").uppercase()
+                val marked = hs.wordMarks.map { it.wordId }.toSet()
+                hs.extractableWordIds.forEach { wId ->
+                    val word = scenario.wordById(wId)!!.text.uppercase()
+                    assertTrue(
+                        word in text || wId in marked,
+                        "${hs.id}: '$word' appears neither in its clue text nor as a scene mark",
+                    )
+                }
+            }
+        }
+    }
+
     private fun collectAllWordsInScenario(scenario: CaseScenario): CaseState {
         var state = scenario.initialState()
         scenario.scenes.forEach { scene ->

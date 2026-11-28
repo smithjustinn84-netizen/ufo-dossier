@@ -63,7 +63,7 @@ Extracted terms populate a categorized Word Bank:
 * **`ACT`** (`WordCategory.ACTION`) — Key verbs distinguishing testimony from cover-up (`SURVEYED`, `FABRICATED`, `IMPOUNDED`, `PLANTED`, etc.).
 * **`DATA`** (`WordCategory.DETAIL`) — Timestamps, craft profiles, telemetry readings, program codenames, and plausible cover-story red herrings (`AURORA DRONE`, `WEATHER BALLOON`, `JP-7 JET FUEL`, `ORFORD LIGHTHOUSE`, `SOVIET PAYLOAD`, `SEASONAL ANTHRAX`).
 
-Red herrings are collected alongside genuine facts from hostile witnesses and forged memos; only cross-referencing physical scans against testimony separates truth from disinformation.
+Red herrings are collected alongside genuine facts from hostile witnesses and forged memos; only cross-referencing physical scans against testimony separates truth from disinformation. Every category a case asks for offers at least two decoys beyond its answers (bystanders who were present but did not act, cover-story verbs, forged timestamps), so no blank can be filled by elimination alone (`CuratedScenarioEngineTest`).
 
 ### 3.4 Fill-in-the-Blank Deduction & "Two or Fewer" Verification
 Each case has **3 Redacted Dossier Panels**:
@@ -117,10 +117,10 @@ All 41 registered visual assets in `DossierAssetRegistry` are actively used acro
 
 | Case | Code | Date & Location | Scenes (3) | Hotspots | Lab Scans | Word Pool | Blanks |
 | :--- | :--- | :--- | :--- | :---: | :---: | :---: | :---: |
-| **01. Incident 1994: Hangar 18** | `94-H18` | 1994-07-19 · Nevada Test Range | Arroyo Seco Crash Ring · Hangar 18 Tarmac · Sub-Level 3 Command Bunker | 13 | 5 | 20 | 17 |
-| **02. Incident 1980: Rendlesham Corridor** | `80-RC2` | 1980-12-27 · Suffolk Pine Corridor, UK | RAF Woodbridge Forest Clearing · East Gate Whitehall Checkpoint · Bentwaters Nuclear Radar Bunker | 8 | 4 | 16 | 15 |
-| **03. Incident 1991: High Plains Mesa** | `91-DM4` | 1991-10-14 · Archuleta Mesa, NM | Boone Ranch North Pasture · Chama Motel Press War Room · Sandia Annex Hangar 9 | 10 | 5 | 16 | 15 |
-| **04. Incident 1967: Point Pleasant** | `67-PP4` | 1967-12-15 · Mason County TNT Area, WV | TNT Area Munitions Igloo 4 · Silver Bridge North Tower · Point Pleasant Register Newsroom | 10 | 5 | 19 | 17 |
+| **01. Incident 1994: Hangar 18** | `94-H18` | 1994-07-19 · Nevada Test Range | Arroyo Seco Crash Ring · Hangar 18 Tarmac · Sub-Level 3 Command Bunker | 13 | 5 | 23 | 17 |
+| **02. Incident 1980: Rendlesham Corridor** | `80-RC2` | 1980-12-27 · Suffolk Pine Corridor, UK | RAF Woodbridge Forest Clearing · East Gate Whitehall Checkpoint · Bentwaters Nuclear Radar Bunker | 8 | 4 | 21 | 15 |
+| **03. Incident 1991: High Plains Mesa** | `91-DM4` | 1991-10-14 · Archuleta Mesa, NM | Boone Ranch North Pasture · Chama Motel Press War Room · Sandia Annex Hangar 9 | 10 | 5 | 21 | 15 |
+| **04. Incident 1967: Point Pleasant** | `67-PP4` | 1967-12-15 · Mason County TNT Area, WV | TNT Area Munitions Igloo 4 · Silver Bridge North Tower · Point Pleasant Register Newsroom | 10 | 5 | 23 | 17 |
 
 ### Case Briefs
 1. **Case 01 — *Incident 1994: Hangar 18* (`94-H18`):** At 02:11Z an unidentified craft dropped beside Groom Lake and the perimeter was sealed by dawn. Inspect the Arroyo Seco crash ring, Hangar 18 tarmac, and Sub-Level 3 bunker to test the official cover story against soil, radar, and encrypted disk evidence.

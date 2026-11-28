@@ -36,6 +36,8 @@ internal fun hangar18Scenario(): CaseScenario {
     val wMorales = "w_h18_morales"
     val wRostova = "w_h18_rostova"
     val wGray = "w_h18_gray"
+    val wHollis = "w_h18_hollis" // Decoy: ordered the wipe, never touched the reel
+    val wPruitt = "w_h18_pruitt" // Decoy: reached the ring after Morales
 
     // Word IDs — ACTIONS
     val wSmuggled = "w_h18_smuggled"
@@ -43,6 +45,7 @@ internal fun hangar18Scenario(): CaseScenario {
     val wFabricated = "w_h18_fabricated"
     val wEvacuated = "w_h18_evacuated"
     val wSealed = "w_h18_sealed"
+    val wErased = "w_h18_erased" // Decoy: what happened to the primary tape
 
     // Word IDs — DATA & CLUES (including plausible red herrings!)
     val w0211 = "w_h18_0211z"
@@ -135,8 +138,8 @@ internal fun hangar18Scenario(): CaseScenario {
                         portraitAssetKey = "portrait_sheriff",
                         speakerName = "Sheriff Walt Morales",
                         speakerRole = "LINCOLN COUNTY PATROL",
-                        summaryText = "\"Dispatch, this is SHERIFF MORALES. At 02:11Z my cruiser headlights and radio died flat. I SURVEYED the scorched sand ring by flashlight before those unmarked trucks crested the ridge.\"",
-                        extractableWordIds = listOf(wMorales, w0211, wSurveyed),
+                        summaryText = "\"Dispatch, this is SHERIFF MORALES. At 02:11Z my cruiser headlights and radio died flat. I SURVEYED the scorched sand ring by flashlight alone. DEPUTY PRUITT only rolled up after those unmarked trucks crested the ridge.\"",
+                        extractableWordIds = listOf(wMorales, w0211, wSurveyed, wPruitt),
                     ),
                     SceneHotspotSpec(
                         id = "hs_h18_soil_scan",
@@ -278,8 +281,8 @@ internal fun hangar18Scenario(): CaseScenario {
                         portraitAssetKey = "portrait_radar_operator",
                         speakerName = "Capt. Marcus Vance",
                         speakerRole = "NORAD TRACKING DESK",
-                        summaryText = "\"Keep your voice down—I'm CAPT. VANCE. Command ordered an immediate tape wipe at 02:15Z, so I SMUGGLED the backup 9-track reel out in my flight bag before security locked the tower.\"",
-                        extractableWordIds = listOf(wVance, wSmuggled),
+                        summaryText = "\"Keep your voice down—I'm CAPT. VANCE. MAJ. HOLLIS ERASED the primary radar tape at 02:15Z, but I SMUGGLED the backup 9-track reel out in my flight bag before security locked the tower.\"",
+                        extractableWordIds = listOf(wVance, wSmuggled, wHollis, wErased),
                     ),
                     SceneHotspotSpec(
                         id = "hs_h18_radar_scan",
@@ -619,11 +622,14 @@ internal fun hangar18Scenario(): CaseScenario {
             WordTokenSpec(wMorales, "SHERIFF MORALES", WordCategory.PERSON),
             WordTokenSpec(wRostova, "DR. ROSTOVA", WordCategory.PERSON),
             WordTokenSpec(wGray, "MR. GRAY", WordCategory.PERSON),
+            WordTokenSpec(wHollis, "MAJ. HOLLIS", WordCategory.PERSON),
+            WordTokenSpec(wPruitt, "DEPUTY PRUITT", WordCategory.PERSON),
             WordTokenSpec(wSmuggled, "SMUGGLED", WordCategory.ACTION),
             WordTokenSpec(wSurveyed, "SURVEYED", WordCategory.ACTION),
             WordTokenSpec(wFabricated, "FABRICATED", WordCategory.ACTION),
             WordTokenSpec(wEvacuated, "EVACUATED", WordCategory.ACTION),
             WordTokenSpec(wSealed, "SEALED", WordCategory.ACTION),
+            WordTokenSpec(wErased, "ERASED", WordCategory.ACTION),
             WordTokenSpec(w0211, "02:11Z", WordCategory.DETAIL),
             WordTokenSpec(w0315, "03:15Z", WordCategory.DETAIL),
             WordTokenSpec(wDrop14, "1.4 SECONDS", WordCategory.DETAIL),

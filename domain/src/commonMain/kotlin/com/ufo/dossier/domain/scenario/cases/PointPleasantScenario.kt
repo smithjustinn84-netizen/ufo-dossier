@@ -30,6 +30,8 @@ internal fun pointPleasantScenario(): CaseScenario {
     val wCalloway = "w_pp_calloway"
     val wThornton = "w_pp_thornton"
     val wCole = "w_pp_cole"
+    val wDrake = "w_pp_drake" // Decoy: the sheriff stayed at the station
+    val wHolt = "w_pp_holt" // Decoy: the foreman heard the surge, recorded nothing
 
     // Word IDs — ACTIONS
     val wPursued = "w_pp_pursued"
@@ -37,6 +39,8 @@ internal fun pointPleasantScenario(): CaseScenario {
     val wConfiscated = "w_pp_confiscated"
     val wDismissed = "w_pp_dismissed"
     val wEmitted = "w_pp_emitted"
+    val wRadioed = "w_pp_radioed" // Decoy
+    val wIgnored = "w_pp_ignored" // Decoy
 
     // Word IDs — DATA & CLUES (including plausible cover-story red herrings)
     val w2240 = "w_pp_2240z"
@@ -127,8 +131,8 @@ internal fun pointPleasantScenario(): CaseScenario {
                         portraitAssetKey = "portrait_sheriff",
                         speakerName = "Deputy Ray Calloway",
                         speakerRole = "MASON COUNTY SHERIFF",
-                        summaryText = "\"I'm DEPUTY CALLOWAY. At 22:40Z a towering shadow dropped straight onto my cruiser hood along Route 62—I PURSUED it for three miles at highway speed without seeing a single wingbeat.\"",
-                        extractableWordIds = listOf(wCalloway, w2240, wPursued),
+                        summaryText = "\"I'm DEPUTY CALLOWAY. At 22:40Z a towering shadow dropped straight onto my cruiser hood along Route 62—I PURSUED it for three miles at highway speed without seeing a single wingbeat. SHERIFF DRAKE only RADIOED it in from the station.\"",
+                        extractableWordIds = listOf(wCalloway, w2240, wPursued, wDrake, wRadioed),
                     ),
                     SceneHotspotSpec(
                         id = "hs_pp_entity_visual",
@@ -292,8 +296,8 @@ internal fun pointPleasantScenario(): CaseScenario {
                         portraitAssetKey = "portrait_bridge_inspector",
                         speakerName = "Maeve Thornton",
                         speakerRole = "WV BRIDGE TELEMETRY ENGINEER",
-                        summaryText = "\"MAEVE THORNTON, State Bridge Engineering. Minutes before the suspension chains groaned, I saw two crimson eyes atop the north tower—and I RECORDED the full vibration surge on our catwalk seismograph.\"",
-                        extractableWordIds = listOf(wThornton, wRecorded),
+                        summaryText = "\"MAEVE THORNTON, State Bridge Engineering. Minutes before the suspension chains groaned, I saw two crimson eyes atop the north tower. FOREMAN HOLT IGNORED the shudder, but I RECORDED the full vibration surge on our catwalk seismograph.\"",
+                        extractableWordIds = listOf(wThornton, wRecorded, wHolt, wIgnored),
                     ),
                     SceneHotspotSpec(
                         id = "hs_pp_vibro_scan",
@@ -503,11 +507,15 @@ internal fun pointPleasantScenario(): CaseScenario {
             WordTokenSpec(wCalloway, "DEPUTY CALLOWAY", WordCategory.PERSON),
             WordTokenSpec(wThornton, "MAEVE THORNTON", WordCategory.PERSON),
             WordTokenSpec(wCole, "AGENT COLE", WordCategory.PERSON),
+            WordTokenSpec(wDrake, "SHERIFF DRAKE", WordCategory.PERSON),
+            WordTokenSpec(wHolt, "FOREMAN HOLT", WordCategory.PERSON),
             WordTokenSpec(wPursued, "PURSUED", WordCategory.ACTION),
             WordTokenSpec(wRecorded, "RECORDED", WordCategory.ACTION),
             WordTokenSpec(wConfiscated, "CONFISCATED", WordCategory.ACTION),
             WordTokenSpec(wDismissed, "DISMISSED", WordCategory.ACTION),
             WordTokenSpec(wEmitted, "EMITTED", WordCategory.ACTION),
+            WordTokenSpec(wRadioed, "RADIOED", WordCategory.ACTION),
+            WordTokenSpec(wIgnored, "IGNORED", WordCategory.ACTION),
             WordTokenSpec(w2240, "22:40Z", WordCategory.DETAIL),
             WordTokenSpec(wTntIgloo, "TNT IGLOO 4", WordCategory.DETAIL),
             WordTokenSpec(wWingedEntity, "WINGED ENTITY", WordCategory.DETAIL),

@@ -32,13 +32,18 @@ internal fun rendleshamCorridorScenario(): CaseScenario {
     val wHale = "w_rc_hale"
     val wAshford = "w_rc_ashford"
     val wMercer = "w_rc_mercer"
+    val wBryce = "w_rc_bryce" // Decoy: wingman who broke off the intercept
+    val wHarte = "w_rc_harte" // Decoy: dismissed the spike, never measured it
 
     val wIntercepted = "w_rc_intercepted"
     val wImpounded = "w_rc_impounded"
     val wMeasured = "w_rc_measured"
     val wBlamed = "w_rc_blamed"
+    val wAborted = "w_rc_aborted" // Decoy
+    val wDismissed = "w_rc_dismissed" // Decoy
 
     val w0118 = "w_rc_0118z"
+    val w0300 = "w_rc_0300z" // Decoy: Whitehall's cover-story timestamp
     val wDelta = "w_rc_obsidian_delta"
     val wRad10x = "w_rc_10x_radiation"
     val wTurn1800 = "w_rc_1800_knots"
@@ -106,8 +111,8 @@ internal fun rendleshamCorridorScenario(): CaseScenario {
                         portraitAssetKey = "portrait_fighter_pilot",
                         speakerName = "Wing Cmdr. Alistair Hale",
                         speakerRole = "SQUADRON 56 • RAF LIGHTNING",
-                        summaryText = "\"I'm CMDR. HALE. At 01:18Z I INTERCEPTED a silent bogey diving over the pine canopy. My gyro spun 360 degrees before the gun-camera snapped a clean frame.\"",
-                        extractableWordIds = listOf(wHale, w0118, wIntercepted),
+                        summaryText = "\"I'm CMDR. HALE. At 01:18Z I INTERCEPTED a silent bogey diving over the pine canopy. My wingman FLT. LT. BRYCE ABORTED his run over the coast, so mine was the only gun-camera that snapped a clean frame.\"",
+                        extractableWordIds = listOf(wHale, w0118, wIntercepted, wBryce, wAborted),
                     ),
                     SceneHotspotSpec(
                         id = "hs_rc_guncam_scan",
@@ -257,8 +262,8 @@ internal fun rendleshamCorridorScenario(): CaseScenario {
                         portraitAssetKey = "portrait_mi6_liaison",
                         speakerName = "Claire Ashford",
                         speakerRole = "MI6 • WHITEHALL SPECIAL DESK",
-                        summaryText = "\"CLAIRE ASHFORD, Whitehall Special Desk. I've already BLAMED the patrol sightings on the ORFORD LIGHTHOUSE—and if radar saw anything, log it as a stray SOVIET PAYLOAD.\"",
-                        extractableWordIds = listOf(wAshford, wBlamed, wLighthouse, wSoviet),
+                        summaryText = "\"CLAIRE ASHFORD, Whitehall Special Desk. I've already BLAMED the patrol sightings on the ORFORD LIGHTHOUSE—and if radar saw anything, log it as a stray SOVIET PAYLOAD re-entering at 03:00Z.\"",
+                        extractableWordIds = listOf(wAshford, wBlamed, wLighthouse, wSoviet, w0300),
                     ),
                     SceneHotspotSpec(
                         id = "hs_rc_cable_pocket",
@@ -386,8 +391,8 @@ internal fun rendleshamCorridorScenario(): CaseScenario {
                         portraitAssetKey = "portrait_whistleblower",
                         speakerName = "Tech Sgt. Owen Mercer",
                         speakerRole = "USAF SECURITY POLICE",
-                        summaryText = "\"I'm SGT. MERCER. After the beam swept across the NUCLEAR BUNKERS, I walked into the clearing and MEASURED the radiation spike myself before MI6 took our notebooks.\"",
-                        extractableWordIds = listOf(wMercer, wNuclear, wMeasured),
+                        summaryText = "\"I'm SGT. MERCER. After the beam swept across the NUCLEAR BUNKERS, I walked into the clearing and MEASURED the radiation spike myself. LT. COL. HARTE DISMISSED my readings as background before MI6 took our notebooks.\"",
+                        extractableWordIds = listOf(wMercer, wNuclear, wMeasured, wHarte, wDismissed),
                     ),
                     SceneHotspotSpec(
                         id = "hs_rc_telex_scan",
@@ -500,11 +505,16 @@ internal fun rendleshamCorridorScenario(): CaseScenario {
             WordTokenSpec(wHale, "CMDR. HALE", WordCategory.PERSON),
             WordTokenSpec(wAshford, "CLAIRE ASHFORD", WordCategory.PERSON),
             WordTokenSpec(wMercer, "SGT. MERCER", WordCategory.PERSON),
+            WordTokenSpec(wBryce, "FLT. LT. BRYCE", WordCategory.PERSON),
+            WordTokenSpec(wHarte, "LT. COL. HARTE", WordCategory.PERSON),
             WordTokenSpec(wIntercepted, "INTERCEPTED", WordCategory.ACTION),
             WordTokenSpec(wImpounded, "IMPOUNDED", WordCategory.ACTION),
             WordTokenSpec(wMeasured, "MEASURED", WordCategory.ACTION),
             WordTokenSpec(wBlamed, "BLAMED", WordCategory.ACTION),
+            WordTokenSpec(wAborted, "ABORTED", WordCategory.ACTION),
+            WordTokenSpec(wDismissed, "DISMISSED", WordCategory.ACTION),
             WordTokenSpec(w0118, "01:18Z", WordCategory.DETAIL),
+            WordTokenSpec(w0300, "03:00Z", WordCategory.DETAIL),
             WordTokenSpec(wDelta, "OBSIDIAN DELTA", WordCategory.DETAIL),
             WordTokenSpec(wRad10x, "10X RADIATION", WordCategory.DETAIL),
             WordTokenSpec(wTurn1800, "1,800 KNOTS", WordCategory.DETAIL),

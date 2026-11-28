@@ -43,6 +43,7 @@ data class DataModelAudioCueResult(
     val geigerTriggered: Boolean = false,
     val scanCompleted: Boolean = false,
     val caseClosed: Boolean = false,
+    val slotsConfirmed: Boolean = false,
 ) {
     val primaryHapticCue: TerminalHapticCue?
         get() = when {
@@ -190,6 +191,7 @@ class TerminalAudioRouter(
         val panelClose = actionId.startsWith("panel_close:")
         val panelWrong = actionId.startsWith("panel_wrong:")
         val wordsExtracted = updated.collectedWordIds.size > previous.collectedWordIds.size
+        val slotsConfirmed = updated.lockedSlotIds.size > previous.lockedSlotIds.size
 
         val newlyScannedIds = updated.scannedHotspotIds.filter { it !in previous.scannedHotspotIds }
         val scanCompleted = newlyScannedIds.isNotEmpty()
@@ -219,6 +221,10 @@ class TerminalAudioRouter(
         } else if (wordsExtracted) {
             soundEngine.playWordExtract()
         }
+        // A partial lock lands after the verdict cue, with the lab "locked in" clunk.
+        if (slotsConfirmed && !panelSolved) {
+            scheduleDelayed(CONFIRM_CUE_DELAY_MS) { soundEngine.playInstrumentLock() }
+        }
 
         return DataModelAudioCueResult(
             panelSolved = panelSolved,
@@ -228,10 +234,12 @@ class TerminalAudioRouter(
             geigerTriggered = geigerTriggered,
             scanCompleted = scanCompleted,
             caseClosed = false,
+            slotsConfirmed = slotsConfirmed,
         )
     }
 
     companion object {
+        private const val CONFIRM_CUE_DELAY_MS = 420L
         private val GEIGER_KEYWORDS = listOf("geiger", "burn_ring", "metamaterial", "soil", "radiation")
 
         fun isGeigerSensitiveArtifact(id: String, assetKey: String): Boolean {

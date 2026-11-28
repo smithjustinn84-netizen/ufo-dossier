@@ -52,8 +52,11 @@ internal fun ColumnScope.PanelFeedbackCallout(
     nextUnsolvedPanel: DeductionPanelSpec?,
     onSelectPanel: (panelId: String) -> Unit,
     onOpenNotes: () -> Unit,
+    hasConfirmedBlanks: Boolean = false,
 ) {
     val haptic = LocalHapticFeedback.current
+    // Partial locks change what "wrong" can mean: only the blanks still open can hold the mistakes.
+    val confirmedSuffix = if (hasConfirmedBlanks) " Green ✓ blanks are confirmed; the mistakes are elsewhere." else ""
     when (feedback) {
         PanelFeedbackStatus.SOLVED -> {
             Surface(
@@ -107,7 +110,7 @@ internal fun ColumnScope.PanelFeedbackCallout(
                     Text(
                         text =
                             "SO CLOSE — only 1 or 2 blanks are wrong. Re-read your clues, swap a " +
-                                "word and verify again.",
+                                "word and verify again." + confirmedSuffix,
                         style = MaterialTheme.typography.bodySmall,
                         color = FieldTerminalColors.CautionInk,
                     )
@@ -140,7 +143,7 @@ internal fun ColumnScope.PanelFeedbackCallout(
                     Text(
                         text =
                             "NOT YET — 3 or more blanks are wrong. Check witness quotes and lab " +
-                                "readouts in your notes.",
+                                "readouts in your notes." + confirmedSuffix,
                         style = MaterialTheme.typography.bodySmall,
                         color = FieldTerminalColors.ClassifiedStamp,
                     )
@@ -179,11 +182,8 @@ internal fun PanelActionRow(
 ) {
     val haptic = LocalHapticFeedback.current
     val isFilled = scenario.isPanelFilled(panel, caseState)
-    val filledSlotsInPanel = panel.blanks
-        .mapNotNull { blank ->
-            caseState.placedWords[blank.id]?.let { wordId -> blank.id to wordId }
-        }
-        .toMap()
+    // Confirmed blanks are not CLEAR's to empty.
+    val filledSlotsInPanel = DeductionSlotCursor.filledSlots(panel, caseState.placedWords, caseState.lockedSlotIds)
     val verifyPulseState = if (isFilled) {
         rememberBreathingPhase(durationMillis = 1200, minValue = 0.55f, maxValue = 1f)
     } else {

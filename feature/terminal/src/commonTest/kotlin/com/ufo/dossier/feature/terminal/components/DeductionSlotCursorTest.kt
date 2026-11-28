@@ -128,4 +128,44 @@ class DeductionSlotCursorTest {
         cursor.reset(panel, mapOf(b[0] to "w0"))
         assertEquals(b[1], cursor.selectedSlotId)
     }
+
+    // ---- Confirmed (partially locked) blanks ----
+
+    @Test
+    fun lockedBlanksAreNeverWrittenClearedOrSelected() {
+        val board = Board()
+        board.placed[b[0]] = "right0"
+        board.placed[b[1]] = "right1"
+        val locked = setOf(b[0], b[1])
+        val cursor = DeductionSlotCursor(b[2])
+
+        cursor.assign(panel, board.placed.toMap(), b[0], "other", board.sink, locked)
+        assertEquals("right0", board.placed[b[0]], "a drop on a confirmed blank is ignored")
+
+        cursor.clickSlot(board.placed.toMap(), b[1], board.sink, locked)
+        assertEquals(b[2], cursor.selectedSlotId, "a confirmed blank cannot take the cursor")
+
+        board.placed[b[2]] = "guess"
+        cursor.clear(panel, board.placed.toMap(), board.sink, locked)
+        assertEquals(mapOf(b[0] to "right0", b[1] to "right1"), board.placed.toMap(), "CLEAR keeps confirmed blanks")
+        assertEquals(mapOf(b[2] to "guess"), cursor.clearedSnapshot)
+        assertEquals(b[2], cursor.selectedSlotId)
+    }
+
+    @Test
+    fun aCursorLeftOnALockedBlankPlacesIntoTheFirstOpenOneInstead() {
+        val board = Board()
+        board.placed[b[0]] = "right0"
+        board.placed[b[1]] = "right1"
+        val locked = setOf(b[0], b[1])
+        val cursor = DeductionSlotCursor(b[0])
+
+        assertTrue(cursor.assignAtCursor(panel, board.placed.toMap(), "w", board.sink, locked))
+        assertEquals("right0", board.placed[b[0]])
+        assertEquals("w", board.placed[b[2]])
+        assertEquals(b[3], cursor.selectedSlotId)
+
+        val full = panel.blanks.associate { it.id to "w" }
+        assertEquals(b[2], DeductionSlotCursor.firstOpenSlot(panel, full, locked), "full panel falls back past locks")
+    }
 }

@@ -84,13 +84,16 @@ internal fun SegmentFlowLine(
                     val slotSpec = panel.blanks.firstOrNull { it.id == seg.slotId }
                     val placedWordId = caseState.placedWords[seg.slotId]
                     val placedToken = placedWordId?.let { scenario.wordById(it) }
-                    val isSelected = selectedSlotId == seg.slotId && !isPanelSolved
-                    val isHovered = hoveredSlotId == seg.slotId && !isPanelSolved
+                    // A partial lock confirms single blanks before the whole panel is solved.
+                    val isConfirmed = !isPanelSolved && caseState.isSlotLocked(seg.slotId)
+                    val isFixed = isPanelSolved || isConfirmed
+                    val isSelected = selectedSlotId == seg.slotId && !isFixed
+                    val isHovered = hoveredSlotId == seg.slotId && !isFixed
 
                     // Four clearly different states: empty (light, recessed), filled (solid ink),
-                    // cursor (amber), drag-hover (teal). Solved panels lock to green.
+                    // cursor (amber), drag-hover (teal). Solved panels and confirmed blanks lock to green.
                     val targetBg = when {
-                        isPanelSolved -> FieldTerminalColors.SolvedInk
+                        isFixed -> FieldTerminalColors.SolvedInk
                         isHovered -> FieldTerminalColors.SkepticalTeal
                         isSelected -> FieldTerminalColors.AmberPhosphor
                         placedToken != null -> FieldTerminalColors.DossierInk
@@ -102,13 +105,13 @@ internal fun SegmentFlowLine(
                         label = "blankBg",
                     )
                     val fg = when {
-                        isPanelSolved -> Color.White
+                        isFixed -> Color.White
                         isHovered || isSelected -> FieldTerminalColors.DossierInk
                         placedToken != null -> FieldTerminalColors.AgedManila
                         else -> FieldTerminalColors.DossierInkMuted
                     }
                     val borderTint = when {
-                        isPanelSolved -> FieldTerminalColors.SolvedInk
+                        isFixed -> FieldTerminalColors.SolvedInk
                         isHovered -> FieldTerminalColors.SkepticalTeal
                         isSelected -> FieldTerminalColors.DossierInk
                         placedToken != null -> FieldTerminalColors.DossierInk
@@ -177,7 +180,7 @@ internal fun SegmentFlowLine(
                                     Modifier
                                 },
                             )
-                            .clickable(enabled = !isPanelSolved, role = Role.Button) {
+                            .clickable(enabled = !isFixed, role = Role.Button) {
                                 onClickSlot(seg.slotId)
                             }
                             .padding(horizontal = 9.dp, vertical = 4.dp),
@@ -209,6 +212,8 @@ internal fun SegmentFlowLine(
                                 text = when {
                                     // The cursor on a filled blank shows the tap-again-to-clear control.
                                     placedToken != null && isSelected -> "${placedToken.text}  ✕"
+
+                                    placedToken != null && isConfirmed -> "${placedToken.text} ✓"
 
                                     placedToken != null -> placedToken.text
 

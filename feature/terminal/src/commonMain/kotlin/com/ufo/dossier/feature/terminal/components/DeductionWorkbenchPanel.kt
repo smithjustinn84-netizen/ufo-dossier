@@ -60,7 +60,12 @@ internal fun DeductionWorkbenchPanel(
     val placed = caseState.placedWords
     val assign: AssignBlank = { slotId, wordId -> onAssignWord(activePanel.id, slotId, wordId) }
 
-    val cursor = rememberDeductionSlotCursor(activePanel, placed)
+    val locked = caseState.lockedSlotIds
+    val cursor = rememberDeductionSlotCursor(activePanel, placed, locked)
+    // A submit that confirms the cursor's blank moves the cursor on to one that can still change.
+    LaunchedEffect(activePanel.id, locked) {
+        if (cursor.selectedSlotId in locked) cursor.reset(activePanel, placed, locked)
+    }
     val drag = remember(activePanel.id) { WordDragController() }
     var categoryFilterName by rememberSaveable(scenario.id) { mutableStateOf<String?>(null) }
     var isBankCollapsed by rememberSaveable(scenario.id) { mutableStateOf(false) }
@@ -95,7 +100,7 @@ internal fun DeductionWorkbenchPanel(
                     haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                     onSelectPanel(panelId)
                     // A new panel gets its own cursor; re-tapping this one sends it to the first gap.
-                    if (panelId == activePanel.id) cursor.reset(activePanel, placed)
+                    if (panelId == activePanel.id) cursor.reset(activePanel, placed, locked)
                 },
             )
 
@@ -129,10 +134,10 @@ internal fun DeductionWorkbenchPanel(
                     hoveredSlotId = drag.hoveredSlotId,
                     onRegisterSlotBounds = { slotId, rect -> drag.registerSlot(slotId, rect) },
                     onClickSlot = { slotId ->
-                        if (!isPanelSolved) {
+                        if (!isPanelSolved && slotId !in locked) {
                             haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                             isBankCollapsed = false
-                            cursor.clickSlot(placed, slotId, assign)
+                            cursor.clickSlot(placed, slotId, assign, locked)
                         }
                     },
                     clearedSnapshot = cursor.clearedSnapshot,
@@ -142,7 +147,7 @@ internal fun DeductionWorkbenchPanel(
                         cursor.onSubmitted()
                         onSubmitPanel(activePanel.id)
                     },
-                    onClear = { cursor.clear(activePanel, placed, assign) },
+                    onClear = { cursor.clear(activePanel, placed, assign, locked) },
                     onUndo = { cursor.undo(activePanel, placed, assign) },
                 )
             }
@@ -161,11 +166,13 @@ internal fun DeductionWorkbenchPanel(
                     chipMaxHeight = bankChipMaxHeight,
                     dragController = drag,
                     onTapWord = { word ->
-                        if (cursor.assignAtCursor(activePanel, placed, word.id, assign)) {
+                        if (cursor.assignAtCursor(activePanel, placed, word.id, assign, locked)) {
                             haptic.performHapticFeedback(HapticFeedbackType.VirtualKey)
                         }
                     },
-                    onDropWord = { slotId, word -> cursor.assign(activePanel, placed, slotId, word.id, assign) },
+                    onDropWord = { slotId, word ->
+                        cursor.assign(activePanel, placed, slotId, word.id, assign, locked)
+                    },
                     onJumpToExplore = onJumpToExplore,
                 )
             }

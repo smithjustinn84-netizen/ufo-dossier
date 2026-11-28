@@ -65,6 +65,25 @@ data class CaseScenario(
         panel.blanks.all { !state.placedWords[it.id].isNullOrBlank() }
 
     /**
+     * The blanks of [panel] split into the groups a partial lock confirms together: one per identity
+     * card, or one per prose line.
+     */
+    fun slotGroups(panel: DeductionPanelSpec): List<List<String>> {
+        val segmentGroups = panel.identityCards.map { it.segments } + panel.proseLines
+        return segmentGroups
+            .map { segments -> segments.filterIsInstance<PanelSegment.Blank>().map { it.slotId } }
+            .filter { it.isNotEmpty() }
+    }
+
+    /** The groups of [panel] whose every blank holds an expected word. */
+    fun correctGroups(panel: DeductionPanelSpec, state: CaseState): List<List<String>> {
+        val expected = panel.blanks.associate { it.id to it.expectedWordIds }
+        return slotGroups(panel).filter { group ->
+            group.all { slotId -> state.placedWords[slotId]?.let { it in expected[slotId].orEmpty() } == true }
+        }
+    }
+
+    /**
      * Counts exact mistakes in a filled [DeductionPanelSpec] without revealing which blanks failed.
      */
     fun countPanelMistakes(panel: DeductionPanelSpec, state: CaseState): Int = panel.blanks.count { blank ->

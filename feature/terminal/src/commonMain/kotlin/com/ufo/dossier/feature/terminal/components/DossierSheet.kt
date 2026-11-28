@@ -154,6 +154,7 @@ internal fun DossierSheet(
                 feedback = panelFeedback,
                 activePanel = panel,
                 nextUnsolvedPanel = nextUnsolvedPanel,
+                hasConfirmedBlanks = panel.blanks.any { caseState.isSlotLocked(it.id) },
                 onSelectPanel = onSelectPanel,
                 onOpenNotes = onOpenNotes,
             )

@@ -203,6 +203,66 @@ class CaseReducerTest {
         assertEquals(PanelFeedbackStatus.UNCHECKED, result.newState.feedbackFor(panel.id))
     }
 
+    // ---- Partial locks: two or more fully correct groups confirm together ----
+
+    @Test
+    fun twoCorrectProseLinesLockWhileTheWrongLineStaysEditable() {
+        val panel = scenario.panels.first { it.proseLines.size >= 3 }
+        val groups = scenario.slotGroups(panel)
+        var state = collectEverything()
+        state = fillWithWrongSlots(state, panel, wrongSlots = groups.last())
+
+        val result = reduce(state, CaseEvent.PanelSubmitted(panel.id))
+        val locked = result.newState
+        assertEquals(groups.dropLast(1).flatten().toSet(), locked.lockedSlotIds)
+        assertFalse(locked.isPanelSolved(panel.id))
+        assertTrue(locked.lastDispatchNote.startsWith("CONFIRMED ✓"), locked.lastDispatchNote)
+        assertTrue("+2 confirmed" in result.logSummary, result.logSummary)
+
+        val lockedSlot = groups.first().first()
+        val edit = reduce(locked, CaseEvent.BlankWordAssigned(panel.id, lockedSlot, null))
+        assertFalse(edit.stateMutated, "Confirmed blanks cannot be cleared")
+        assertEquals(locked.placedWords[lockedSlot], edit.newState.placedWords[lockedSlot])
+
+        val openSlot = groups.last().first()
+        val fix = reduce(locked, CaseEvent.BlankWordAssigned(panel.id, openSlot, null))
+        assertTrue(fix.stateMutated, "Unconfirmed blanks stay editable")
+    }
+
+    @Test
+    fun aSingleCorrectGroupIsNotConfirmed() {
+        val panel = scenario.panels.first { it.identityCards.size >= 3 }
+        val groups = scenario.slotGroups(panel)
+        var state = collectEverything()
+        state = fillWithWrongSlots(state, panel, wrongSlots = groups.drop(1).map { it.first() })
+
+        val result = reduce(state, CaseEvent.PanelSubmitted(panel.id))
+        assertTrue(result.newState.lockedSlotIds.isEmpty())
+        assertEquals(PanelFeedbackStatus.CLOSE_TWO_OR_FEWER, result.newState.feedbackFor(panel.id))
+        assertFalse(result.newState.lastDispatchNote.startsWith("CONFIRMED"))
+    }
+
+    @Test
+    fun alreadyLockedGroupsAreNotAnnouncedAgainAndTheCaseStillRanks() {
+        val panel = scenario.panels.first { it.proseLines.size >= 3 }
+        val groups = scenario.slotGroups(panel)
+        var state = collectEverything()
+        state = fillWithWrongSlots(state, panel, wrongSlots = groups.last())
+        state = reduce(state, CaseEvent.PanelSubmitted(panel.id)).newState
+
+        val again = reduce(state, CaseEvent.PanelSubmitted(panel.id)).newState
+        assertFalse(again.lastDispatchNote.startsWith("CONFIRMED"), "Nothing new was confirmed")
+        assertEquals(state.lockedSlotIds, again.lockedSlotIds)
+
+        val fixed = groups.last().fold(again) { acc, slotId ->
+            val blank = panel.blanks.first { it.id == slotId }
+            reduce(acc, CaseEvent.BlankWordAssigned(panel.id, slotId, blank.expectedWordIds.first())).newState
+        }
+        val solved = reduce(fixed, CaseEvent.PanelSubmitted(panel.id)).newState
+        assertTrue(solved.isPanelSolved(panel.id))
+        assertEquals(3, solved.totalSubmissions)
+    }
+
     // ---- Rank thresholds: S <= 4 verifications, A <= 7, B otherwise ----
 
     @Test
@@ -294,6 +354,16 @@ class CaseReducerTest {
     private fun fillCorrectly(start: CaseState, panel: DeductionPanelSpec): CaseState =
         panel.blanks.fold(start) { state, blank ->
             reduce(state, CaseEvent.BlankWordAssigned(panel.id, blank.id, blank.expectedWordIds.first())).newState
+        }
+
+    /** Fills [panel] correctly, then puts a wrong word of the right category into each of [wrongSlots]. */
+    private fun fillWithWrongSlots(start: CaseState, panel: DeductionPanelSpec, wrongSlots: List<String>): CaseState =
+        wrongSlots.fold(fillCorrectly(start, panel)) { state, slotId ->
+            val blank = panel.blanks.first { it.id == slotId }
+            val wrong = state.collectedWordIds.first { wordId ->
+                wordId !in blank.expectedWordIds && scenario.wordById(wordId)?.category == blank.hintCategory
+            }
+            reduce(state, CaseEvent.BlankWordAssigned(panel.id, slotId, wrong)).newState
         }
 
     /** Solves the case so the final verification count equals [total] (minimum = panel count). */

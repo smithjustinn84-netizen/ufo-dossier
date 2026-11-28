@@ -133,6 +133,15 @@ fun DeducePartFilledPreview() = DeducePreview(PreviewFixtures.firstPanelPartFill
 @Composable
 fun DeduceClosePreview() = DeducePreview(PreviewFixtures.firstPanelChecked(mistakes = 1))
 
+@Preview(name = "Deduce Partly confirmed", widthDp = 412, heightDp = 892)
+@Composable
+fun DeducePartlyConfirmedPreview() = PreviewFixtures.hangar18.let { scenario ->
+    DeducePreview(
+        PreviewFixtures.panelPartlyConfirmed(scenario),
+        activePanelId = scenario.panels.first { it.proseLines.size >= 3 }.id,
+    )
+}
+
 @Preview(name = "Deduce Wrong", widthDp = 412, heightDp = 892)
 @Composable
 fun DeduceWrongPreview() = DeducePreview(PreviewFixtures.firstPanelChecked(mistakes = 3))
@@ -146,7 +155,11 @@ fun DeduceSolvedPreview() = DeducePreview(PreviewFixtures.firstPanelChecked(mist
 fun DeduceCaseClosedPreview() = DeducePreview(PreviewFixtures.closed(rank = CaseRank.A))
 
 @Composable
-private fun DeducePreview(state: CaseState, scenario: CaseScenario = PreviewFixtures.hangar18) {
+private fun DeducePreview(
+    state: CaseState,
+    scenario: CaseScenario = PreviewFixtures.hangar18,
+    activePanelId: String = scenario.panels.first().id,
+) {
     PreviewFrame {
         DeductionWorkbenchPanel(
             scenario = scenario,
@@ -157,7 +170,7 @@ private fun DeducePreview(state: CaseState, scenario: CaseScenario = PreviewFixt
             onOpenNotes = {},
             onResetCase = {},
             onBackToArchive = {},
-            activePanelId = scenario.panels.first().id,
+            activePanelId = activePanelId,
             onSelectPanel = {},
         )
     }

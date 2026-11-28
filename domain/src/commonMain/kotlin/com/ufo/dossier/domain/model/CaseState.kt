@@ -24,6 +24,8 @@ data class CaseState(
     val placedWords: Map<String, String> = emptyMap(), // slotId -> wordId
     val panelFeedback: Map<String, PanelFeedbackStatus> = emptyMap(), // panelId -> status
     val solvedPanelIds: Set<String> = emptySet(),
+    // Blanks confirmed correct by a partial lock: they keep their word and can no longer be edited.
+    val lockedSlotIds: Set<String> = emptySet(),
     val totalSubmissions: Int = 0,
 
     // Set once the player has read the case introduction; a reset brings it back.
@@ -37,6 +39,8 @@ data class CaseState(
     val verdictSummary: String? = null,
 ) {
     fun isPanelSolved(panelId: String): Boolean = panelId in solvedPanelIds
+
+    fun isSlotLocked(slotId: String): Boolean = slotId in lockedSlotIds
 
     fun feedbackFor(panelId: String): PanelFeedbackStatus = if (isPanelSolved(panelId)) {
         PanelFeedbackStatus.SOLVED

@@ -75,7 +75,8 @@ class TerminalAudioRouterTest {
         assertEquals(TerminalHapticCue.WARNING_ALERT, wrongCue.primaryHapticCue)
         assertEquals(listOf("credibility_drop"), engine.events)
 
-        // 2) Close (<= 2 mistakes) -> near_miss + SPECIMEN_INSPECT
+        // 2) Close (<= 2 mistakes) -> near_miss + SPECIMEN_INSPECT; the two correct identity
+        //    cards lock in, which adds the instrument_lock confirmation after the verdict.
         engine.events.clear()
         state = wrong.newState
         panel.blanks.dropLast(1).forEach { blank ->
@@ -89,7 +90,8 @@ class TerminalAudioRouterTest {
         val closeCue = router.onDataModelUpdate(scenario, state, close.newState, close.actionId)
         assertTrue(closeCue.panelClose)
         assertEquals(TerminalHapticCue.SPECIMEN_INSPECT, closeCue.primaryHapticCue)
-        assertEquals(listOf("near_miss"), engine.events)
+        assertTrue(closeCue.slotsConfirmed)
+        assertEquals(listOf("near_miss", "instrument_lock"), engine.events)
 
         // 3) Solved (0 mistakes) -> redaction_reveal + CONFIRM_DECLASSIFIED
         engine.events.clear()

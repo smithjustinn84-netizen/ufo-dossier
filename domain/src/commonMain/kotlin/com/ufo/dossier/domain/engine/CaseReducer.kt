@@ -177,6 +177,9 @@ class CaseReducer {
         if (!slotExists) {
             return noop(current, "Unknown blank ${event.slotId}.")
         }
+        if (current.isSlotLocked(event.slotId)) {
+            return noop(current, "That blank is confirmed and locked.")
+        }
         if (event.wordId != null && event.wordId !in current.collectedWordIds) {
             return noop(current, "Collect that word from a scene clue before placing it.")
         }
@@ -240,30 +243,59 @@ class CaseReducer {
             totalSubmissions = current.totalSubmissions + 1,
         )
         val mistakes = scenario.countPanelMistakes(panel, current)
-        return when {
-            mistakes == 0 -> panelSolved(scenario, submitted, panel)
+        if (mistakes == 0) return panelSolved(scenario, submitted, panel)
 
-            mistakes <= 2 -> ReductionResult(
-                newState = submitted.copy(
-                    panelFeedback = submitted.panelFeedback + (panel.id to PanelFeedbackStatus.CLOSE_TWO_OR_FEWER),
-                    lastDispatchNote =
+        val lock = partialLock(scenario, submitted, panel)
+        val confirmedNote = lock.confirmedNote
+        val confirmedLog = if (lock.newlyConfirmed > 0) " +${lock.newlyConfirmed} confirmed" else ""
+        val locked = submitted.copy(lockedSlotIds = lock.lockedSlotIds)
+        return if (mistakes <= 2) {
+            ReductionResult(
+                newState = locked.copy(
+                    panelFeedback = locked.panelFeedback + (panel.id to PanelFeedbackStatus.CLOSE_TWO_OR_FEWER),
+                    lastDispatchNote = confirmedNote ?: (
                         "CLOSE [${panel.title}]: 2 or fewer mistakes! Double-check your scene clues — no blank is " +
-                            "pinpointed.",
+                            "pinpointed."
+                    ),
                 ),
-                logSummary = "Verified ${panel.title}: CLOSE (2 or fewer mistakes)",
+                logSummary = "Verified ${panel.title}: CLOSE (2 or fewer mistakes)$confirmedLog",
                 actionId = "panel_close:${panel.id}",
             )
-
-            else -> ReductionResult(
-                newState = submitted.copy(
-                    panelFeedback = submitted.panelFeedback + (panel.id to PanelFeedbackStatus.WRONG_THREE_PLUS),
-                    lastDispatchNote =
-                        "REJECTED [${panel.title}]: 3 or more mistakes. Re-examine witness quotes and forensic scans.",
+        } else {
+            ReductionResult(
+                newState = locked.copy(
+                    panelFeedback = locked.panelFeedback + (panel.id to PanelFeedbackStatus.WRONG_THREE_PLUS),
+                    lastDispatchNote = confirmedNote ?: (
+                        "REJECTED [${panel.title}]: 3 or more mistakes. Re-examine witness quotes and forensic scans."
+                    ),
                 ),
-                logSummary = "Verified ${panel.title}: REJECTED (3+ mistakes)",
+                logSummary = "Verified ${panel.title}: REJECTED (3+ mistakes)$confirmedLog",
                 actionId = "panel_wrong:${panel.id}",
             )
         }
+    }
+
+    private class PartialLock(val lockedSlotIds: Set<String>, val newlyConfirmed: Int, val confirmedNote: String?)
+
+    /**
+     * Obra Dinn-style confirmation: once at least [MIN_GROUPS_TO_LOCK] groups (identity cards or prose
+     * lines) of an unsolved panel are entirely right, those groups lock. Requiring several at once keeps
+     * a single line from being brute-forced on its own.
+     */
+    private fun partialLock(scenario: CaseScenario, state: CaseState, panel: DeductionPanelSpec): PartialLock {
+        val correct = scenario.correctGroups(panel, state)
+        if (correct.size < MIN_GROUPS_TO_LOCK) return PartialLock(state.lockedSlotIds, 0, null)
+        val newlyConfirmed = correct.count { group -> !group.all(state::isSlotLocked) }
+        if (newlyConfirmed == 0) return PartialLock(state.lockedSlotIds, 0, null)
+        val unit = if (panel.identityCards.isNotEmpty()) "CARD" else "LINE"
+        val plural = if (newlyConfirmed == 1) unit else "${unit}S"
+        val remaining = scenario.slotGroups(panel).size - correct.size
+        return PartialLock(
+            lockedSlotIds = state.lockedSlotIds + correct.flatten(),
+            newlyConfirmed = newlyConfirmed,
+            confirmedNote = "CONFIRMED ✓ [${panel.title}]: $newlyConfirmed $plural locked in — " +
+                "$remaining still hold a mistake.",
+        )
     }
 
     /** [submitted] already carries the incremented turn and submission counters. */
@@ -295,6 +327,10 @@ class CaseReducer {
             logSummary = "Declassified ${panel.title} -> CASE CLOSED (${rank.grade}-RANK)",
             actionId = "panel_solved_case_closed:${panel.id}",
         )
+    }
+
+    private companion object {
+        const val MIN_GROUPS_TO_LOCK = 2
     }
 
     private fun rankForSubmissions(submissions: Int): CaseRank = when {

@@ -1,5 +1,8 @@
 package com.ufo.dossier.core.ui.preview
 
+import com.ufo.dossier.domain.engine.CaseEvent
+import com.ufo.dossier.domain.engine.CaseReducer
+import com.ufo.dossier.domain.model.BlankSlotSpec
 import com.ufo.dossier.domain.model.CaseRank
 import com.ufo.dossier.domain.model.CaseScenario
 import com.ufo.dossier.domain.model.CaseState
@@ -20,6 +23,7 @@ import com.ufo.dossier.domain.scenario.CuratedScenarioCatalog
  */
 object PreviewFixtures {
     val catalog: CuratedScenarioCatalog = CuratedScenarioCatalog()
+    private val reducer = CaseReducer()
 
     val hangar18: CaseScenario get() = catalog.all[0]
     val rendlesham: CaseScenario get() = catalog.all[1]
@@ -76,24 +80,36 @@ object PreviewFixtures {
     )
 
     /**
-     * DEDUCE with the first panel filled in and checked. [mistakes] blanks hold a wrong word:
-     * 0 solves the panel, 1–2 gives "close" feedback, 3 or more gives "wrong" feedback.
+     * DEDUCE with the first panel filled in and checked. [mistakes] blanks, taken from the start of
+     * the panel, hold a wrong word: 0 solves the panel, 1–2 gives "close" feedback, 3 or more gives
+     * "wrong" feedback. The check runs through [CaseReducer], so any cards it confirms are locked.
      */
-    fun firstPanelChecked(scenario: CaseScenario = hangar18, mistakes: Int = 0): CaseState {
+    fun firstPanelChecked(scenario: CaseScenario = hangar18, mistakes: Int = 0): CaseState =
+        panelChecked(scenario, scenario.panels.first(), placementsFor = { panel, base ->
+            placements(panel, base, mistakes)
+        })
+
+    /**
+     * DEDUCE with the first prose panel that has 3 or more lines (the forensic log) checked with
+     * only its last line wrong: the reducer confirms and locks the other lines.
+     */
+    fun panelPartlyConfirmed(scenario: CaseScenario = hangar18): CaseState {
+        val panel = scenario.panels.first { it.proseLines.size >= 3 }
+        return panelChecked(scenario, panel, placementsFor = { p, base ->
+            val lastLine = scenario.slotGroups(p).last().toSet()
+            val correct = p.blanks.associate { it.id to it.expectedWordIds.first() }
+            correct + p.blanks.filter { it.id in lastLine }.associate { blank -> blank.id to decoyFor(p, blank, base) }
+        })
+    }
+
+    private fun panelChecked(
+        scenario: CaseScenario,
+        panel: DeductionPanelSpec,
+        placementsFor: (DeductionPanelSpec, CaseState) -> Map<String, String>,
+    ): CaseState {
         val base = readyToDeduce(scenario)
-        val panel = scenario.panels.first()
-        val placed = placements(panel, base, mistakes)
-        val feedback = when {
-            mistakes == 0 -> PanelFeedbackStatus.SOLVED
-            mistakes <= 2 -> PanelFeedbackStatus.CLOSE_TWO_OR_FEWER
-            else -> PanelFeedbackStatus.WRONG_THREE_PLUS
-        }
-        return base.copy(
-            placedWords = placed,
-            panelFeedback = mapOf(panel.id to feedback),
-            solvedPanelIds = if (mistakes == 0) setOf(panel.id) else emptySet(),
-            totalSubmissions = 1,
-        )
+        val filled = base.copy(placedWords = placementsFor(panel, base))
+        return reducer.reduce(scenario, filled, CaseEvent.PanelSubmitted(panel.id)).newState
     }
 
     /** DEDUCE with the first panel part-filled (half its blanks hold their expected word), not yet checked. */
@@ -162,10 +178,18 @@ object PreviewFixtures {
         val correct = panel.blanks.associate { it.id to it.expectedWordIds.first() }
         if (mistakes == 0) return correct
         val wrongTargets = panel.blanks.take(mistakes.coerceAtMost(panel.blanks.size))
-        return correct + wrongTargets.associate { blank ->
-            val wrong = state.collectedWordIds.first { it !in blank.expectedWordIds }
-            blank.id to wrong
+        return correct + wrongTargets.associate { blank -> blank.id to decoyFor(panel, blank, state) }
+    }
+
+    /** A collected word of [blank]'s category that answers nothing in [panel]: what a player would misplace. */
+    private fun decoyFor(panel: DeductionPanelSpec, blank: BlankSlotSpec, state: CaseState): String {
+        val answers = panel.blanks.flatMap { it.expectedWordIds }.toSet()
+        val sameCategory = state.collectedWordIds.filter { wordId ->
+            catalog.all.firstNotNullOfOrNull { it.wordById(wordId) }?.category == blank.hintCategory
         }
+        return sameCategory.firstOrNull { it !in answers }
+            ?: sameCategory.firstOrNull { it !in blank.expectedWordIds }
+            ?: state.collectedWordIds.first { it !in blank.expectedWordIds }
     }
 
     // 1994-07-04 12:00 UTC: fixed so previews never depend on the clock.

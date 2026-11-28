@@ -73,6 +73,7 @@ import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalInspectionMode
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.unit.Constraints
@@ -360,7 +361,7 @@ internal fun FreezeFrameExplorerPanel(
                         isManualZoomActive = isManualZoomActive,
                         scene = activeScene,
                         zoomLabel = { zoomLabel.value },
-                        modifier = Modifier.weight(1f),
+                        modifier = Modifier.weight(1f).testTag(TerminalTestTags.SCENE_TELEMETRY),
                     )
                 }
 
@@ -411,6 +412,7 @@ internal fun FreezeFrameExplorerPanel(
                     Box(
                         modifier = Modifier
                             .fillMaxSize()
+                            .testTag(TerminalTestTags.FREEZE_FRAME_STAGE)
                             .pointerInput(activeScene.id, widthPx, heightPx, sceneImageAspect) {
                                 awaitEachGesture {
                                     var zoomAccum = 1f
@@ -747,6 +749,7 @@ internal fun FreezeFrameExplorerPanel(
                                 val padPx = with(density) { 4.dp.toPx() }
                                 Box(
                                     modifier = Modifier
+                                        .testTag(TerminalTestTags.wordMark(mark.wordId))
                                         .layout { measurable, _ ->
                                             val transform = activeTransform()
                                             val topLeft = transform.imageToViewport(mark.x, mark.y)

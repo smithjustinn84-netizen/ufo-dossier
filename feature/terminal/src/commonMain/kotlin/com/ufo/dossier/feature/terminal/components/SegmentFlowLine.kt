@@ -39,6 +39,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import com.ufo.dossier.core.designsystem.components.rememberBreathingPhase
@@ -144,6 +145,7 @@ internal fun SegmentFlowLine(
                         contentAlignment = Alignment.Center,
                         modifier = Modifier
                             .align(Alignment.CenterVertically)
+                            .testTag(TerminalTestTags.slot(seg.slotId))
                             .graphicsLayer {
                                 val combined = snapPopScaleState.value * hoverScaleState.value
                                 scaleX = combined

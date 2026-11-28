@@ -65,6 +65,7 @@ import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
@@ -192,7 +193,12 @@ internal fun DeductionWorkbenchPanel(
     // Only slots that are actually visible in the dossier viewport can receive a drop.
     // The word-chip drag gesture outlives recompositions (keyed on token + panel only), so it must
     // call the latest assignAndAdvance: an old one would auto-advance using stale placedWords.
-    val latestAssignAndAdvance by rememberUpdatedState(::assignAndAdvance)
+    // Lambdas, not `::assignAndAdvance` / `::handleSlotClick`: the Compose compiler memoizes a
+    // local-function reference without its captures, so it would keep the first frame's caseState.
+    val latestAssignAndAdvance by rememberUpdatedState { slotId: String, wordId: String? ->
+        assignAndAdvance(slotId, wordId)
+    }
+    val onClickSlot: (String) -> Unit = { slotId -> handleSlotClick(slotId) }
 
     fun slotAt(point: Offset): String? = if (!viewportRoot.value.contains(point)) {
         null
@@ -251,6 +257,7 @@ internal fun DeductionWorkbenchPanel(
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxWidth()
+                    .testTag(TerminalTestTags.DOSSIER_VIEWPORT)
                     .onGloballyPositioned { viewportRoot.value = it.boundsInRoot() }
                     .verticalScroll(panelScroll)
                     .padding(horizontal = 10.dp, vertical = 10.dp),
@@ -416,7 +423,7 @@ internal fun DeductionWorkbenchPanel(
                                                     selectedSlotId = selectedSlotId,
                                                     hoveredSlotId = hoveredSlotId,
                                                     onRegisterSlotBounds = { id, rect -> slotBounds[id] = rect },
-                                                    onClickSlot = ::handleSlotClick,
+                                                    onClickSlot = onClickSlot,
                                                 )
                                             }
                                         }
@@ -435,7 +442,7 @@ internal fun DeductionWorkbenchPanel(
                                         selectedSlotId = selectedSlotId,
                                         hoveredSlotId = hoveredSlotId,
                                         onRegisterSlotBounds = { id, rect -> slotBounds[id] = rect },
-                                        onClickSlot = ::handleSlotClick,
+                                        onClickSlot = onClickSlot,
                                     )
                                 }
                             }
@@ -698,6 +705,7 @@ internal fun DeductionWorkbenchPanel(
                                                 Box(
                                                     contentAlignment = Alignment.Center,
                                                     modifier = Modifier
+                                                        .testTag(TerminalTestTags.wordChip(token.id))
                                                         .graphicsLayer { alpha = chipAlphaState.value }
                                                         .tactilePressScale(chipInteraction, pressedScale = 0.93f)
                                                         .onGloballyPositioned {
@@ -875,6 +883,7 @@ internal fun DeductionWorkbenchPanel(
         draggedWord?.let { ghost ->
             Surface(
                 modifier = Modifier
+                    .testTag(TerminalTestTags.DRAG_GHOST)
                     .offset {
                         val rel = dragFingerRoot - rootOrigin.value
                         IntOffset(

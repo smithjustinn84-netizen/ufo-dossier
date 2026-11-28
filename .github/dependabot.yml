@@ -1,0 +1,7 @@
+version: 2
+updates:
+  # Gradle versions are pinned deliberately (see gradle/libs.versions.toml); only bump actions.
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly

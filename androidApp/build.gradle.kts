@@ -23,8 +23,25 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
+    // Release signing comes from the environment (CI secrets, see docs/ci.md). Without
+    // UFO_KEYSTORE_PATH, assembleRelease still builds, just unsigned.
+    val releaseKeystore = providers.environmentVariable("UFO_KEYSTORE_PATH").orNull
+    signingConfigs {
+        if (releaseKeystore != null) {
+            create("release") {
+                storeFile = file(releaseKeystore)
+                storePassword = providers.environmentVariable("UFO_KEYSTORE_PASSWORD").get()
+                keyAlias = providers.environmentVariable("UFO_KEY_ALIAS").get()
+                keyPassword = providers.environmentVariable("UFO_KEY_PASSWORD").get()
+            }
+        }
+    }
+
     buildTypes {
         release {
+            if (releaseKeystore != null) {
+                signingConfig = signingConfigs.getByName("release")
+            }
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))

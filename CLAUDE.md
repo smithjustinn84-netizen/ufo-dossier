@@ -27,4 +27,5 @@
 - VCS is jj, colocated with git: HEAD is detached and `git status` can look clean while work exists.
   Commit with `jj describe -m "..."` then `jj new` (or `/jj-commit`), not `git commit`; check `jj st` lists
   every new file, since jj skips large ones (screenshot PNGs) with only a warning.
+- CI/CD (GitHub Actions: PR checks, tag-driven releases, signing secrets): `docs/ci.md`.
 - Game design and content: `docs/GAME_DESIGN_DOCUMENT.md`, assets in `docs/ASSETS.md`.

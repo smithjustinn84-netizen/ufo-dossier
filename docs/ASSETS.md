@@ -117,7 +117,7 @@ This document tracks all bundled visual, audio, launcher, and UI assets in *UFO 
 
 ### 2.2 Case 05 (*Incident 2004: Nimitz Strike Group*) Custom Art Prompts
 
-*Done (2026-11-28):* the cover, 3 freeze-frames, 3 portraits and 6 artifacts were generated with Recraft (recraftv4.1, private custom style "UFO Dossier Noir Ink" built from `scene_pp_bridge_freeze`, `scene_dm_motel_freeze`, `portrait_sheriff`, `artifact_radar_tape` and `artifact_redacted_memo`), resized to the house sizes and saved with `cwebp -q 85`. The scenes have no in-scene lettering, so there are no `SceneWordMark`s; the prompts below are kept for reference.
+*Done (2026-11-28):* the cover, 3 freeze-frames, 3 portraits and 6 artifacts were generated with Recraft (recraftv4.1, private custom style "UFO Dossier Noir Ink" built from `scene_pp_bridge_freeze`, `scene_dm_motel_freeze`, `portrait_sheriff`, `artifact_radar_tape` and `artifact_redacted_memo`), then refined with Gemini Nano Banana (`portrait_cpo_delgado`, `artifact_custody_receipt`, `artifact_atflir_gimbal`, `scene_nm_deck_freeze`, `scene_nm_cic_freeze`, and `scene_nimitz_cover`) for character likeness, spelling, and scene-to-artifact consistency, resized to the house sizes and saved with `cwebp -q 85`. The scenes have no in-scene lettering, so there are no `SceneWordMark`s; the prompts below are kept for reference.
 
 **Shared Style Anchor:** Same vintage noir ink-and-wash graphic novel style on aged manila paper with a thin black ink rectangular border and narrow cream margin.
 

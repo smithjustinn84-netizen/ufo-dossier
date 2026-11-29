@@ -87,7 +87,7 @@ internal fun nimitzStrikeGroupScenario(): CaseScenario {
                         label = "FAST EAGLE 01",
                         kind = HotspotKind.SPEECH,
                         xFraction = 0.15f,
-                        yFraction = 0.59f,
+                        yFraction = 0.45f,
                         zoomScale = 1.75f,
                         outlines = listOf(
                             ClueOutline.smooth(
@@ -174,7 +174,7 @@ internal fun nimitzStrikeGroupScenario(): CaseScenario {
                                 0.497f,
                             ),
                         ),
-                        summaryText = "Pilot debrief diagram sketched beside the flight-deck shack: a smooth white 40-FT TIC TAC with two tiny underside appendages, zero control surfaces, and no rotors or exhaust.",
+                        summaryText = "Pilot debrief diagram mounted beside the carrier island: a smooth white 40-FT TIC TAC with two tiny underside appendages, zero control surfaces, and no rotors or exhaust.",
                         extractableWordIds = listOf(wTicTac),
                     ),
                     SceneHotspotSpec(
@@ -421,7 +421,7 @@ internal fun nimitzStrikeGroupScenario(): CaseScenario {
                             ),
                         ),
                         artifactAssetKey = "artifact_custody_receipt",
-                        summaryText = "Half-shredded helicopter courier receipt beside the ready-room burn tray: \"Plainclothes team aboard USS Princeton collected and WIPED all Aegis SPY-1 BRICKS before the strike group returned to San Diego.\"",
+                        summaryText = "Red-stamped helicopter custody receipt tucked atop the open Pelican case of seized data drives: \"Plainclothes team aboard USS Princeton collected and WIPED all Aegis SPY-1 BRICKS before the strike group returned to San Diego.\"",
                         extractableWordIds = listOf(wWiped, wSpy1Bricks),
                     ),
                     SceneHotspotSpec(

@@ -35,7 +35,7 @@ jobs:
       - run: ./kotlin check
       - name: Upload reports
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: check-reports
           path: |
@@ -57,7 +57,7 @@ jobs:
       - run: ./kotlin build -m androidApp -p android
       - run: ./kotlin package -m desktopApp -f executable-jar
       - name: Upload debug APK
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: debug-apk
           path: build/tasks/_androidApp_buildAndroidDebug/*.apk

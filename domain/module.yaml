@@ -1,0 +1,20 @@
+product:
+  type: kmp/lib
+  platforms: [android, jvm]
+
+apply:
+  - //templates/kmp-library.module-template.yaml
+
+dependencies:
+  - $libs.kotlinx.coroutines.core
+  - $libs.kotlinx.serialization.json
+
+settings:
+  kotlin:
+    serialization: enabled
+  android:
+    namespace: com.ufo.dossier.domain
+
+plugins:
+  detekt:
+    configFromModule: ../config/detekt/detekt.yml

@@ -1,0 +1,12 @@
+product:
+  type: kmp/lib
+  platforms: [android, jvm]
+
+apply:
+  - //templates/kmp-library.module-template.yaml
+  - //templates/kmp-compose.module-template.yaml
+  - //templates/kmp-feature.module-template.yaml
+
+settings:
+  android:
+    namespace: com.ufo.dossier.feature.archive

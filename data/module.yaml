@@ -1,0 +1,43 @@
+product:
+  type: kmp/lib
+  platforms: [android, jvm]
+
+apply:
+  - //templates/kmp-library.module-template.yaml
+
+dependencies:
+  - //domain: exported
+  - //core/common
+  - $libs.kotlinx.coroutines.core
+  - $libs.kotlinx.serialization.json
+  - $libs.androidx.room.runtime: exported
+  - $libs.androidx.sqlite.bundled
+
+test-dependencies:
+  - //core/testing
+
+settings:
+  kotlin:
+    serialization: enabled
+    ksp:
+      version: 2.3.6
+      processors:
+        - $libs.androidx.room.compiler
+  android:
+    namespace: com.ufo.dossier.data
+
+settings@android:
+  kotlin:
+    ksp:
+      processorOptions:
+        room.schemaLocation: ./schemas@android
+
+settings@jvm:
+  kotlin:
+    ksp:
+      processorOptions:
+        room.schemaLocation: ./schemas
+
+plugins:
+  detekt:
+    configFromModule: ../config/detekt/detekt.yml

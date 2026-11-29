@@ -1,0 +1,44 @@
+product: android/app
+
+dependencies:
+  - //composeApp
+  - //core/common
+  - //core/designsystem
+  - //core/ui
+  - //feature/start
+  - //feature/archive
+  - //feature/terminal
+  - //feature/settings
+  - $libs.androidx.activity.compose
+  - $libs.androidx.core.splashscreen
+  - $libs.androidx.profileinstaller
+  - $libs.androidx.compose.ui
+  - $libs.androidx.compose.ui.tooling.preview
+  - $libs.androidx.compose.ui.tooling
+  - $libs.koin.android
+  # Gradle had these debug-only; the toolchain has no debug-scoped dependencies:
+  # - $libs.leakcanary.android
+  # - $libs.androidx.compose.ui.test.manifest
+
+settings:
+  kotlin:
+    version: 2.3.20
+  jvm:
+    release: 17
+  compose:
+    enabled: true
+    version: 1.12.2
+  android:
+    signing: enabled
+    namespace: com.ufo.dossier.app
+    applicationId: com.ufo.dossier.app
+    compileSdk:
+      apiLevel: 37
+      minorApiLevel: 1
+    minSdk: 26
+    targetSdk: 37
+    versionCode: 1
+    versionName: 0.2.0
+    resourcePackaging:
+      excludes:
+        - /META-INF/{AL2.0,LGPL2.1}

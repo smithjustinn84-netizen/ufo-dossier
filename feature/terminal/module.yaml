@@ -1,0 +1,19 @@
+product:
+  type: kmp/lib
+  platforms: [android, jvm]
+
+apply:
+  - //templates/kmp-library.module-template.yaml
+  - //templates/kmp-compose.module-template.yaml
+  - //templates/kmp-feature.module-template.yaml
+
+dependencies:
+  - $libs.jetbrains.compose.material3.adaptive
+
+test-dependencies@jvm:
+  - $libs.jetbrains.compose.ui.test
+  - $compose.desktop.currentOs
+
+settings:
+  android:
+    namespace: com.ufo.dossier.feature.terminal

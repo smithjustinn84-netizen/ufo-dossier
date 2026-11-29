@@ -1,0 +1,15 @@
+# Replaces build-logic ufo.kmp.feature (apply with kmp-library + kmp-compose)
+dependencies:
+  - //domain
+  - //core/designsystem
+  - //core/ui
+  - //core/audio
+  - //core/preferences
+  - //core/common
+  - $libs.jetbrains.lifecycle.viewmodel.compose
+  - $libs.koin.core
+  - $libs.koin.compose
+  - $libs.koin.compose.viewmodel
+
+test-dependencies:
+  - //core/testing

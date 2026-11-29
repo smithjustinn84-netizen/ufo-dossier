@@ -1,0 +1,21 @@
+# Replaces build-logic ufo.kmp.library
+test-dependencies:
+  - $libs.kotlinx.coroutines.test
+  - $libs.turbine
+
+settings:
+  kotlin:
+    version: 2.3.20
+    freeCompilerArgs: [ -Xexpect-actual-classes ]
+  jvm:
+    release: 17
+  android:
+    compileSdk:
+      apiLevel: 37
+      minorApiLevel: 1
+    minSdk: 26
+  junit: junit-4
+
+plugins:
+  detekt:
+    enabled: true

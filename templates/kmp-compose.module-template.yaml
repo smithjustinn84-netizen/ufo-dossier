@@ -1,0 +1,19 @@
+# Replaces build-logic ufo.kmp.compose (apply together with kmp-library)
+dependencies:
+  - $libs.jetbrains.compose.runtime
+  - $libs.jetbrains.compose.foundation
+  - $libs.jetbrains.compose.material3
+  - $libs.jetbrains.compose.ui
+  - $libs.jetbrains.compose.resources
+  - $libs.jetbrains.compose.ui.tooling.preview
+  - $libs.jetbrains.compose.ui.tooling.preview.mpp
+  - $libs.jetbrains.lifecycle.runtime.compose
+  - $libs.kotlinx.coroutines.core
+
+dependencies@android:
+  - $libs.androidx.compose.ui.tooling.preview
+
+settings:
+  compose:
+    enabled: true
+    version: 1.12.2

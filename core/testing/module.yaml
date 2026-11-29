@@ -1,0 +1,17 @@
+product:
+  type: kmp/lib
+  platforms: [android, jvm]
+
+apply:
+  - //templates/kmp-library.module-template.yaml
+
+dependencies:
+  - //data: exported
+  - //core/audio: exported
+  - //core/preferences: exported
+  - $libs.kotlinx.coroutines.core
+  - $libs.turbine
+
+settings:
+  android:
+    namespace: com.ufo.dossier.core.testing

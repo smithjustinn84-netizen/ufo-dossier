@@ -1,0 +1,15 @@
+product:
+  type: kmp/lib
+  platforms: [android, jvm]
+
+apply:
+  - //templates/kmp-library.module-template.yaml
+
+dependencies:
+  - //core/common
+  - $libs.kotlinx.coroutines.core
+  - $libs.androidx.datastore.preferences.core: exported
+
+settings:
+  android:
+    namespace: com.ufo.dossier.core.preferences

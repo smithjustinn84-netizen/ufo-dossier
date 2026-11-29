@@ -1,0 +1,48 @@
+product:
+  type: kmp/lib
+  platforms: [android, jvm]
+
+apply:
+  - //templates/kmp-library.module-template.yaml
+  - //templates/kmp-compose.module-template.yaml
+
+dependencies:
+  - //core/common: exported
+  - //core/designsystem: exported
+  - //core/preferences
+  - //core/audio
+  - //core/ui
+  - //domain
+  - //data
+  - //feature/start
+  - //feature/archive
+  - //feature/terminal
+  - //feature/settings
+  - $libs.jetbrains.lifecycle.viewmodel.compose
+  - $libs.jetbrains.navigation3.ui
+  - $libs.androidx.navigation3.runtime
+  - $libs.koin.core
+  - $libs.koin.compose
+  - $libs.koin.compose.viewmodel
+  - $libs.kotlinx.serialization.json
+
+dependencies@android:
+  - $libs.kotlinx.coroutines.android
+  - $libs.koin.android
+
+dependencies@jvm:
+  - $libs.kotlinx.coroutines.swing
+
+test-dependencies:
+  - //core/testing
+  - $libs.koin.test
+
+settings:
+  kotlin:
+    serialization: enabled
+  android:
+    namespace: com.ufo.dossier.shared
+
+plugins:
+  detekt:
+    configFromModule: ../config/detekt/detekt.yml

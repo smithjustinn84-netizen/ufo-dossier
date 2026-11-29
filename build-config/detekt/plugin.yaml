@@ -1,0 +1,16 @@
+tasks:
+  detekt:
+    action: !com.ufo.dossier.buildconfig.detekt.runDetekt
+      sources: ${module.kotlinJavaSources}
+      config: ${module.rootDir}/${pluginSettings.configFromModule}
+      reportDir: ${taskOutputDir}
+      detektClasspath:
+        dependencies:
+          - dev.detekt:detekt-cli:2.0.0-alpha.6
+      ruleClasspath:
+        dependencies:
+          - dev.detekt:detekt-rules-ktlint-wrapper:2.0.0-alpha.6
+          - io.nlopez.compose.rules:detekt:0.6.8
+
+checks:
+  - detekt

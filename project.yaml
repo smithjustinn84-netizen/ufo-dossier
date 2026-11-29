@@ -1,0 +1,20 @@
+plugins:
+  - ./build-config/detekt
+
+modules:
+  - build-config/detekt
+  - androidApp
+  - desktopApp
+  - composeApp
+  - core/common
+  - core/preferences
+  - core/designsystem
+  - core/audio
+  - core/ui
+  - core/testing
+  - domain
+  - data
+  - feature/start
+  - feature/archive
+  - feature/terminal
+  - feature/settings

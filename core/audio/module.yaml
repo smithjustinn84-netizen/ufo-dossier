@@ -1,0 +1,24 @@
+product:
+  type: kmp/lib
+  platforms: [android, jvm]
+
+apply:
+  - //templates/kmp-library.module-template.yaml
+  - //templates/kmp-compose.module-template.yaml
+
+dependencies:
+  - //core/preferences: exported
+  - //domain: exported
+  - //core/common
+  - $libs.koin.compose
+
+dependencies@android:
+  - $libs.androidx.media3.exoplayer
+  - $libs.kotlinx.coroutines.android
+
+dependencies@jvm:
+  - $libs.concentus
+
+settings:
+  android:
+    namespace: com.ufo.dossier.core.audio

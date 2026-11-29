@@ -1,0 +1,17 @@
+product:
+  type: kmp/lib
+  platforms: [android, jvm]
+
+apply:
+  - //templates/kmp-library.module-template.yaml
+  - //templates/kmp-compose.module-template.yaml
+
+dependencies:
+  - //core/preferences: exported
+
+test-dependencies@jvm:
+  - $compose.desktop.currentOs
+
+settings:
+  android:
+    namespace: com.ufo.dossier.core.designsystem

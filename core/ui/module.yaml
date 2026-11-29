@@ -1,0 +1,27 @@
+product:
+  type: kmp/lib
+  platforms: [android, jvm]
+
+apply:
+  - //templates/kmp-library.module-template.yaml
+  - //templates/kmp-compose.module-template.yaml
+
+dependencies:
+  - //core/designsystem: exported
+  - //domain: exported
+  - //core/preferences
+
+dependencies@android:
+  - $libs.androidx.navigationevent
+  - $libs.androidx.navigationevent.compose
+
+dependencies@jvm:
+  - $libs.jetbrains.navigationevent.compose
+
+settings:
+  android:
+    namespace: com.ufo.dossier.core.ui
+  compose:
+    resources:
+      packageName: com.ufo.dossier.resources
+      exposedAccessors: true

@@ -4,21 +4,29 @@ UFO Dossier is a Kotlin Multiplatform + Compose app whose game logic is a pure r
 serializable `CaseState`, persisted as JSON in Room. Most of the risk is in that logic and in
 the save format, so most of the tests sit at the bottom of the pyramid.
 
+> **Kotlin Toolchain:** the build moved from Gradle to the Kotlin Toolchain (`./kotlin`). Only the host
+> tests (section 1) run today. The device, screenshot and E2E suites (sections 2–4) have no toolchain
+> equivalent yet, so their sources are parked in `data/_gradle_only/` and `androidApp/_gradle_only/` and
+> nothing builds or runs them. Their Gradle commands below are kept for when they come back; see
+> `SPIKE_FINDINGS.md`.
+
 ```
           journeys/*.xml        Android CLI agent journeys (manual / agent-run)
-        androidApp androidTest  E2E Compose smoke tests against the real app
-     data androidDeviceTest        Real SQLite: Room DAO + schema migrations
-    androidApp screenshotTest     Layoutlib renders of each screen at several sizes
-   <module> commonTest (host)      Reducer, repository, ViewModels, puzzles, formatters
+        androidApp androidTest  E2E Compose smoke tests against the real app        (parked)
+     data androidDeviceTest        Real SQLite: Room DAO + schema migrations         (parked)
+    androidApp screenshotTest     Layoutlib renders of each screen at several sizes (parked)
+   <module> test/ (host)           Reducer, repository, ViewModels, puzzles, formatters
 ```
 
-## 1. Host tests: `<module>/src/commonTest`
+## 1. Host tests: `<module>/test`
 
 These are fast and need no device. Run them on every change.
 
 ```bash
-./gradlew testAndroidHostTest            # every module; or e.g. :domain:testAndroidHostTest
-./gradlew jvmTest                        # the same commonTest on the JVM, plus the Compose interaction suites
+./kotlin test -p android                 # every module as Android host tests
+./kotlin test -p jvm                     # the same tests on the JVM, plus the Compose interaction suites
+./kotlin test -p jvm -m domain           # one module (module names are the leaf directory)
+./kotlin check                           # both platforms plus detekt
 ```
 
 | Area | Tests |
@@ -28,32 +36,27 @@ These are fast and need no device. Run them on every change.
 | Persistence boundary | `RoomCaseRepositoryTest` (JSON round-trip, unknown keys, corrupt/legacy/old-schema fallback, recency ordering, reset scoping) |
 | DAO fake | `InMemoryCaseDaoContractTest` (`:core:testing`) holds `InMemoryCaseDao` to the same contract as the device `CaseDaoTest` |
 | ViewModels / DI | one `*ViewModelTest` per feature module (Turbine flows over the real repository + fake DAO), `CrossFeatureViewModelsTest` and `KoinModulesTest` in `:composeApp` |
-| Terminal gestures | `DeductionSlotCursorTest`, `WordDragControllerTest`, `SceneZoomStateTest` (cursor/UNDO, drop targeting, pinch maths and loupe framing); UI-level versions in `jvmTest` (below) |
+| Terminal gestures | `DeductionSlotCursorTest`, `WordDragControllerTest`, `SceneZoomStateTest` (cursor/UNDO, drop targeting, pinch maths and loupe framing); UI-level versions in `test@jvm` (below) |
 | Core | preferences + audio router/ambient engine (`:core:audio`), shaders, `RedactedTextFormatterTest`, `ScenarioAssetIntegrityTest` (`:core:ui`: every scenario asset key is bundled and every bundled asset is used), clue outline geometry |
 
 ### Coverage
 
-Host tests collect JaCoCo coverage through AGP's built-in support (`withHostTest { enableCoverage = true }`, set for every module by the `ufo.kmp.library` convention plugin in `build-logic/`). Each module reports on its own `commonMain` and `androidMain` classes.
-
-```bash
-./gradlew :domain:testAndroidHostTest :domain:createAndroidHostTestCoverageReport
-```
-
-The report is at `<module>/build/reports/coverage/test/index.html` (here `domain/...`), with XML for tooling at `<module>/build/reports/coverage/test/report.xml`. No minimum is enforced. Compose UI code shows up as uncovered: it is checked by the screenshot and E2E tests, which aren't counted here.
+There is no coverage report at the moment: the Gradle build collected JaCoCo coverage through AGP, and the
+Kotlin Toolchain has no equivalent yet.
 
 Conventions:
-- Use fakes, not mocks: `InMemoryCaseDao` and `FakeSoundEngine` (shared from `:core:testing`, added as a `commonTest` dependency), `InMemoryTerminalPreferences`, and a fake `ClockProvider`.
+- Use fakes, not mocks: `InMemoryCaseDao` and `FakeSoundEngine` (shared from `:core:testing`, added as a test dependency), `InMemoryTerminalPreferences`, and a fake `ClockProvider`.
 - Real Room/SQLite does **not** run on the host, because `sqlite-bundled` ships Android `.so` files only. SQL belongs in device tests.
 - When `CaseDao` changes, update `InMemoryCaseDao`, `CaseDaoTest` and `InMemoryCaseDaoContractTest` together.
 
-### Compose interaction tests: `feature/terminal/src/jvmTest`
+### Compose interaction tests: `feature/terminal/test@jvm`
 
 Gesture behaviour that screenshots can't see runs headless on the desktop JVM with Compose
 Multiplatform's `runDesktopComposeUiTest` (`org.jetbrains.compose.ui:ui-test` + `compose.desktop.currentOs`,
-added to `:feature:terminal`'s `jvmTest` only).
+added to `:feature:terminal`'s JVM tests only).
 
 ```bash
-./gradlew :feature:terminal:jvmTest
+./kotlin test -p jvm -m terminal
 ```
 
 - `DeductionWorkbenchInteractionTest`: tap-to-slot with auto-advance, tap-again-to-clear, long-press
@@ -65,9 +68,9 @@ added to `:feature:terminal`'s `jvmTest` only).
 - Same clock rule as the E2E tests: `mainClock.autoAdvance = false`, then step with `settle()`. A long press
   needs the clock advanced between `down` and the first move (`longPressDrag` does this).
 - The holders behind these panels (`DeductionSlotCursor`, `WordDragController`, `SceneZoomState`) also have
-  plain unit tests in `commonTest`.
+  plain unit tests in `test/`.
 
-## 2. Device tests: `data/src/androidDeviceTest`
+## 2. Device tests: `data/_gradle_only/androidDeviceTest` (parked)
 
 These run against real SQLite through the bundled driver on an emulator or device.
 
@@ -76,7 +79,7 @@ These run against real SQLite through the bundled driver on an emulator or devic
 
 **Every schema change** must bump `DATABASE_VERSION`, add a migration, commit the new `schemas/.../N.json`, and add a `migrateXToY` test.
 
-## 3. Screenshot tests: `androidApp/src/screenshotTest`
+## 3. Screenshot tests: `androidApp/_gradle_only/screenshotTest` (parked)
 
 These use Compose Preview Screenshot Testing as an AGP test suite (`testOptions { screenshotTests.create("screenshotTest") }` in `androidApp/build.gradle.kts`, enabled by the two `android.experimental.*` flags in `gradle.properties`). They render on the host through layoutlib and need no device.
 
@@ -98,7 +101,7 @@ Record or update the reference images after an intended UI change, then review t
 ./gradlew :androidApp:updateDebugScreenshotTestDefaultTestSuite
 ```
 
-- **Reference images** are in `androidApp/src/screenshotTestDefaultDebug/reference/` and are committed.
+- **Reference images** are in `androidApp/_gradle_only/screenshotTestDefaultDebug/reference/` and are committed.
 - **Report**: `androidApp/build/reports/tests/testDebugScreenshotTestDefaultTestSuite/index.html`.
 - **Rendered and diff images** from the last run: `androidApp/build/intermediates/debug/testDebugScreenshotTestDefaultTestSuite/results/` (`rendered/`, `diffs/`).
 
@@ -109,7 +112,7 @@ Rules for screenshot previews:
 - Don't put a `.` in a `@Preview` name. The engine treats it as an extension, and the reference files of different tests collide.
 - The suite adds `androidx.compose.animation:animation-core` at the `androidx-compose` version. `ui-tooling` 1.13 needs its tooling classes, and the version that Compose Multiplatform resolves is older. Without it, screens with `animate*AsState` fail to render.
 
-## 4. End-to-end: `androidApp/src/androidTest`
+## 4. End-to-end: `androidApp/_gradle_only/androidTest` (parked)
 
 `AppNavigationE2ETest` drives the real app (Koin graph, Room, DataStore): title → archive, title → settings → back, and archive → case → terminal → back. Its assertions hold whatever progress the device already has.
 
@@ -154,4 +157,4 @@ Journeys are plain-language XML user journeys, run by an agent with the Android 
 
 - Screen-level screenshot tests cover four screens at every form factor; component and state tests (`ComponentScreenshots.kt`) run at one size each. Not yet covered: the Hangar 18 intro, case-closed ceremony and field manual dialogs (their previews are private), the splash screen, and the nine-size height grid (400/500/1000dp) from the testing-setup skill.
 - Compose UI behaviour tests cover only the DEDUCE and EXPLORE panels; none yet for other screens or the lab puzzle dialogs. No state-restoration or window-size (`DeviceConfigurationOverride`) tests.
-- Coverage covers host tests only, with no threshold. Device and E2E tests aren't measured.
+- No coverage report, and the device, screenshot and E2E suites are parked until the Kotlin Toolchain supports them.

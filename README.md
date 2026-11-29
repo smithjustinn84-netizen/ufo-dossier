@@ -63,7 +63,7 @@ Explore declassified UAP and cryptid incident tableaux through an optical loupe,
 
 ## Tech Stack & Architecture
 
-* **Kotlin Multiplatform + Compose Multiplatform** (`Android` + `JVM Desktop`, `minSdk 26`, `compileSdk/targetSdk 37`)
+* **Kotlin Multiplatform + Compose Multiplatform** (`Android` + `JVM Desktop`, `minSdk 26`, `compileSdk/targetSdk 37`), built with the **Kotlin Toolchain** (`./kotlin`, `project.yaml` + per-module `module.yaml`)
 * **Pure Deterministic Engine (`:domain`):** Unidirectional data flow via `CaseReducer` (`(CaseScenario, CaseState, CaseEvent) -> ReductionResult`) with `kotlinx.serialization` JSON snapshots and zero Compose dependencies.
 * **Offline Persistence (`:data`):** Room KMP (`DossierDatabase` v2 with `androidx.sqlite:sqlite-bundled`) storing case state, truth records, and chronological turn logs across Android and Desktop.
 * **Dependency Injection:** Koin (`CoreModule`, `DataModule`, `DomainModule`, `FeatureModule`, `PlatformModule`).
@@ -72,8 +72,8 @@ Explore declassified UAP and cryptid incident tableaux through an optical loupe,
 ### Project Structure
 
 ```text
-├── androidApp/                 # Android launcher, adaptive icons, E2E & screenshot tests
-├── desktopApp/                 # JVM Desktop launcher & native installers (DMG / MSI / DEB)
+├── androidApp/                 # Android launcher, adaptive icons, audio clips (res/raw); E2E & screenshot tests parked in _gradle_only/
+├── desktopApp/                 # JVM Desktop launcher & installer icons
 ├── composeApp/                 # App shell (navigation in app/, Koin graph in di/)
 ├── feature/
 │   ├── start/                  # Splash & title screen
@@ -81,16 +81,18 @@ Explore declassified UAP and cryptid incident tableaux through an optical loupe,
 │   ├── terminal/               # Freeze-frame explorer, deduction workbench & 7 lab benches
 │   └── settings/               # Audio, CRT shaders & reset controls
 ├── core/
-│   ├── ui/                     # DossierAssetRegistry, 41 bundled WebP drawables & preview fixtures
+│   ├── ui/                     # DossierAssetRegistry, 54 bundled WebP drawables & preview fixtures
 │   ├── designsystem/           # Theme, terminal chrome & AGSL/Skia CRT shaders
-│   ├── audio/                  # Audio router, SoundPool/Media3 & desktop mixer + raw SFX/score
+│   ├── audio/                  # Audio router, SoundPool/Media3 & desktop mixer
 │   ├── preferences/            # DataStore settings
 │   ├── common/                 # Clock, logging & platform paths
-│   └── testing/                # Shared fakes for commonTest
+│   └── testing/                # Shared test fakes
 ├── domain/                     # Pure models, CaseReducer, lab puzzle logic & 5 curated scenarios
 ├── data/                       # Room entities, DAO, DossierDatabase & exported schemas
+├── build-config/detekt/        # Local Kotlin Toolchain plugin running detekt
+├── templates/                  # Shared module templates (KMP library / Compose / feature)
 ├── docs/                       # GDD, asset inventory, previews, testing, linting & CI guides
-└── scripts/                    # Procedural WAV SFX & Ogg/Opus score synthesizers
+└── scripts/                    # SFX & score synthesizers, desktop installer packaging
 ```
 
 ---
@@ -98,28 +100,29 @@ Explore declassified UAP and cryptid incident tableaux through an optical loupe,
 ## Getting Started
 
 ### Prerequisites
-* JDK 17+
-* Android Studio (with Android SDK 37 installed) or Gradle CLI
+* Nothing beyond a shell: the `./kotlin` wrapper (`kotlin.bat` on Windows) downloads its own JRE, the
+  Kotlin Toolchain and the Android SDK on first run.
+* Optional: Android Studio with the Kotlin Toolchain plugin; a JDK 17+ with `jpackage` to build desktop installers.
 
 ### Build & Run
 ```bash
-# Android debug APK
-./gradlew :androidApp:assembleDebug
+# Android debug APK (build/tasks/_androidApp_buildAndroidDebug/)
+./kotlin build -m androidApp -p android
 
-# Install on a connected Android device or emulator
-./gradlew :androidApp:installDebug
+# Install it on a connected device or emulator
+adb install -r build/tasks/_androidApp_buildAndroidDebug/*.apk
 
 # Run on Desktop (macOS / Windows / Linux)
-./gradlew :desktopApp:run
+./kotlin run -m desktopApp
+
+# Desktop installer (dmg on macOS, msi on Windows, deb on Linux)
+scripts/package_desktop.sh dmg
 ```
 
 ### Run Tests & Lint
 ```bash
-# Run Android host tests, Desktop JVM tests, and all linters (detekt + ktlint + Compose + Android Lint)
-./gradlew testAndroidHostTest jvmTest lintAll
-
-# Verify Compose screenshot tests
-./gradlew :androidApp:testDebugScreenshotTestDefaultTestSuite
+# JVM tests, Android host tests and detekt (detekt + ktlint + Compose rules)
+./kotlin check
 ```
 
 ### Regenerate Sound Effects & Score (Optional)

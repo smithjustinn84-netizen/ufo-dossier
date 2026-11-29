@@ -39,7 +39,7 @@ TARGET_PEAK_DB = -4.0
 OPUS_BITRATE = "96k"
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
-OUTPUT_DIR = REPO_ROOT / "composeApp" / "src" / "androidMain" / "res" / "raw"
+OUTPUT_DIR = REPO_ROOT / "androidApp" / "res" / "raw"
 
 
 def midi_hz(note: float) -> float:

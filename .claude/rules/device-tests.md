@@ -1,10 +1,12 @@
 ---
 paths:
-  - "androidApp/src/androidTest/**"
-  - "data/src/androidDeviceTest/**"
+  - "androidApp/_gradle_only/androidTest/**"
+  - "data/_gradle_only/androidDeviceTest/**"
 ---
 
 # Device and E2E tests
+
+- Parked: these suites need Gradle and don't build under the Kotlin Toolchain (`SPIKE_FINDINGS.md`).
 
 - A physical phone may be attached as well as the emulator: always set `ANDROID_SERIAL=emulator-5554`.
 - Gradle `connected*` tasks uninstall the app afterwards, which wipes the save. To keep it, install the

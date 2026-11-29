@@ -1,7 +1,12 @@
 # CI/CD
 
 GitHub Actions, in `.github/workflows/`. Action versions are bumped weekly by Dependabot
-(`.github/dependabot.yml`); Gradle dependencies are not, because they are pinned on purpose.
+(`.github/dependabot.yml`); library versions are not, because they are pinned on purpose
+(`gradle/libs.versions.toml`, still the version catalog for the Kotlin Toolchain build).
+
+Every job runs the `./kotlin` wrapper, which provisions its own JRE, the Kotlin Toolchain and the
+Android SDK, so there is no `setup-java`/`setup-android` (except where jpackage needs a full JDK).
+`~/.cache/JetBrains/Kotlin` is cached between runs, keyed on the wrapper and the build files.
 
 ## CI: `ci.yml`
 
@@ -10,18 +15,13 @@ to a PR cancels the older run.
 
 | Job | Runner | Runs |
 |---|---|---|
-| Host tests + lint | ubuntu | `./gradlew testAndroidHostTest lintAll --continue` (the same check as before finishing a change locally) |
-| JVM tests + builds | ubuntu | `jvmTest`, `:desktopApp:compileKotlin`, `:androidApp:assembleDebug`; the debug APK is uploaded as the `debug-apk` artifact |
-| Screenshot tests | macOS | `:androidApp:testDebugScreenshotTestDefaultTestSuite` against the committed references |
-| Room device tests | ubuntu + emulator (API 34) | `:data:connectedAndroidDeviceTest`; pushes to `main` and manual runs only, not PRs |
+| Tests + detekt | ubuntu | `./kotlin check`: JVM tests, Android host tests and detekt (the same check as before finishing a change locally) |
+| Debug APK + desktop jar | ubuntu | `./kotlin build -m androidApp -p android` and `./kotlin package -m desktopApp -f executable-jar`; the debug APK is uploaded as the `debug-apk` artifact |
 
-- When a job fails, its reports are uploaded as artifacts (`check-reports`, `jvm-reports`,
-  `screenshot-results` with the diff images, `device-test-reports`).
-- Screenshots run on macOS because the references were recorded on a Mac, and Linux font rendering
-  differs. If the runner ever produces diffs for an unchanged UI, re-record the references on the same
-  kind of machine and commit them. Don't loosen the comparison threshold.
-- Only `:data` runs device tests. Don't switch the job to `connectedCheck`, because the androidApp E2E
-  test `openingACase…` has a known hang in `performScrollTo`.
+- When `check` fails, its reports are uploaded as the `check-reports` artifact.
+- Compose screenshot tests and the `:data` Room device tests used to run here too. The Kotlin Toolchain
+  has no equivalent yet, so their sources and the 69 reference PNGs are parked in
+  `androidApp/_gradle_only` (see `SPIKE_FINDINGS.md`).
 
 ## Releases: `release.yml`
 
@@ -34,9 +34,13 @@ Pushing a `v*` tag builds everything and publishes a GitHub Release:
 - Release notes are generated from the commits. A tag that contains `-` (for example `v0.3.0-beta1`)
   is published as a prerelease.
 
-The tag has to match `versionName` in `androidApp/build.gradle.kts`, or the release fails. For example,
-`v0.2.0` needs `versionName = "0.2.0"`. Bump `versionName` and `versionCode` there first. Desktop
-`packageVersion` in `desktopApp/build.gradle.kts` is bumped by hand, because jpackage needs MAJOR > 0.
+The tag has to match `versionName` in `androidApp/module.yaml`, or the release fails. For example,
+`v0.2.0` needs `versionName: 0.2.0`. Bump `versionName` and `versionCode` there first. The desktop
+installers take their version from the same field; jpackage needs MAJOR > 0, so `0.y.z` ships as `1.y.z`.
+
+Desktop installers are built by `scripts/package_desktop.sh <dmg|msi|deb>`, which packages the
+executable jar with `jpackage` (the toolchain has no native-installer packaging). The Windows job
+installs WiX 3 for the MSI. You can run the script locally on each OS too.
 
 Running the workflow by hand (Actions → Release → Run workflow) is a dry run: everything is built and
 uploaded as workflow artifacts, but no release is published. Without the keystore secrets the APK is
@@ -55,10 +59,9 @@ git push origin v0.2.0
 
 ### Signing secrets
 
-Release signing reads `UFO_KEYSTORE_PATH`, `UFO_KEYSTORE_PASSWORD`, `UFO_KEY_ALIAS` and `UFO_KEY_PASSWORD`
-from the environment (`androidApp/build.gradle.kts`). Without `UFO_KEYSTORE_PATH`, `assembleRelease`
-builds an unsigned APK. In CI they come from these repository secrets (Settings → Secrets and
-variables → Actions):
+Release signing (`signing: enabled` in `androidApp/module.yaml`) reads `androidApp/keystore.properties`,
+which is gitignored. Without it, the release build is unsigned (the toolchain prints a warning). In CI the
+release workflow writes that file from these repository secrets (Settings → Secrets and variables → Actions):
 
 | Secret | Value |
 |---|---|
@@ -74,4 +77,14 @@ repo: losing it means you can't ship updates to the same app. `*.jks` is gitigno
 keytool -genkeypair -v -keystore upload.jks -alias upload -keyalg RSA -keysize 2048 -validity 10000
 ```
 
-To sign locally, export the same four `UFO_*` variables before running `./gradlew :androidApp:assembleRelease`.
+To sign locally, create `androidApp/keystore.properties`:
+
+```properties
+storeFile=/absolute/path/to/upload.jks
+storePassword=...
+keyAlias=upload
+keyPassword=...
+```
+
+then run `./kotlin build -m androidApp -p android -v release` (APK in
+`build/tasks/_androidApp_buildAndroidRelease/`) or `./kotlin package -m androidApp -p android -f aab`.

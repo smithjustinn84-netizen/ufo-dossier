@@ -53,3 +53,6 @@ Thumbs.db
 .claude/settings.local.json
 .claude/worktrees/
 CLAUDE.local.md
+
+# Kotlin Toolchain release signing (written by CI from secrets)
+keystore.properties

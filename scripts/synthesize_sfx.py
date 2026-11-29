@@ -8,7 +8,7 @@
 # ///
 """Procedurally synthesize retro 1990s intelligence field-terminal SFX.
 
-Outputs 12 16-bit PCM stereo 44.1 kHz WAV files into composeApp/src/androidMain/res/raw/,
+Outputs 12 16-bit PCM stereo 44.1 kHz WAV files into androidApp/res/raw/,
 normalized to -3 dBFS with pop-free envelopes. Each effect is synthesized dry in mono and
 then placed in a small synthetic stereo room (`spatialize`) so the deck sounds like one
 physical space instead of a set of unrelated bleeps.
@@ -31,7 +31,7 @@ TARGET_PEAK_DB = -3.0
 TARGET_PEAK_LINEAR = 10.0 ** (TARGET_PEAK_DB / 20.0)  # ~0.70794578
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
-OUTPUT_DIR = REPO_ROOT / "composeApp" / "src" / "androidMain" / "res" / "raw"
+OUTPUT_DIR = REPO_ROOT / "androidApp" / "res" / "raw"
 
 
 def make_time(duration_ms: float) -> np.ndarray:

@@ -1,17 +1,20 @@
 # Linting and static analysis
 
-Two tools run over the code, and one task runs both:
+detekt runs as a check of the Kotlin Toolchain build, so it runs with the tests:
 
 ```bash
-./gradlew lintAll
+./kotlin check                 # every test on every platform, plus detekt on each library module
+./kotlin check -m terminal     # one module (module names are the leaf directory)
+./kotlin check detekt          # detekt only
 ```
 
-`lintAll` runs detekt on every project, plus Android Lint on `:androidApp` (`lintDebug`) and on
-every KMP module (`lintAndroidMain`, applied by the `ufo.kmp.library` convention plugin). Run it before finishing a change. `./gradlew check` also runs detekt.
+Run `./kotlin check` before finishing a change. CI runs the same command.
 
 ## detekt
 
-[detekt](https://detekt.dev) 2.0 (`dev.detekt`, configured in the root `build.gradle.kts`) runs three rule sets:
+[detekt](https://detekt.dev) 2.0 runs through a local toolchain plugin, `build-config/detekt`
+(`RunDetekt.kt` calls `detekt-cli`). The module templates in `templates/` enable it for the 13
+library modules; `androidApp` and `desktopApp` are not checked yet. It runs three rule sets:
 
 - **detekt's own rules**: complexity, naming, potential bugs, style and so on.
 - **ktlint** (`detekt-rules-ktlint-wrapper`): formatting. The style comes from `.editorconfig`
@@ -19,29 +22,23 @@ every KMP module (`lintAndroidMain`, applied by the `ufo.kmp.library` convention
 - **Compose rules** (`io.nlopez.compose.rules:detekt`): modifier conventions, state hoisting,
   lambdas captured by effects, and similar checks.
 
-```bash
-./gradlew detekt                            # check every project
-./gradlew :feature:terminal:detekt          # one module
-./gradlew detekt -PdetektAutoCorrect=true   # apply auto-fixes (formatting, imports, trailing commas)
-```
+It analyses every `src*/` and `test*/` directory of the module, without type resolution. There is
+no auto-correct mode: fix formatting findings by hand (or with Android Studio's ktlint formatting).
 
-The plain `detekt` task analyses every `src/**/*.kt` file and the module's `*.kts`, without type resolution.
-The type-resolved variants (`detektMainAndroid`, `detektDebug`, …) exist but are not wired in yet.
-
-Reports: `<module>/build/reports/detekt/detekt.{html,sarif}`.
+Reports: `build/tasks/_<module>_detekt@detekt/detekt.{html,sarif}`.
 
 ### Configuration
 
 `config/detekt/detekt.yml` holds overrides only. Everything else is detekt's default config
-(`buildUponDefaultConfig = true`). Some notable choices:
+(`--build-upon-default-config`). Some notable choices:
 
 - `MagicNumber` is off. Geometry, animation timings, shader parameters and puzzle tuning values are
   clearer inline.
 - `@Composable` functions are exempt from `FunctionNaming`, `LongMethod`, `LongParameterList`
-  and `CyclomaticComplexMethod`. Screenshot tests and review cover UI size.
+  and `CyclomaticComplexMethod`. Review covers UI size.
 - Scenario content in `domain/scenario/cases/` is exempt from line length and `LongMethod`.
-- `PreviewPublic` and `PreviewAnnotationNaming` are off. Previews are shared with `:androidApp`
-  screenshot tests, and `@FormFactorPreviews` / `@FontScalePreview` are the project names.
+- `PreviewPublic` and `PreviewAnnotationNaming` are off. Previews were shared with the (parked)
+  `:androidApp` screenshot tests, and `@FormFactorPreviews` / `@FontScalePreview` are the project names.
 - Allowed CompositionLocals are listed under `Compose > CompositionLocalAllowlist`. Add new ones there.
 
 When a rule fights the project's style, change `detekt.yml`. For a one-off, put
@@ -49,14 +46,5 @@ When a rule fights the project's style, change `detekt.yml`. For a one-off, put
 
 ## Android Lint
 
-```bash
-./gradlew :androidApp:lintDebug
-./gradlew :feature:terminal:lintAndroidMain   # any KMP module; ufo.kmp.library applies com.android.lint
-```
-
-All modules share `config/lint/lint.xml`. It ignores dependency-version warnings (upgrades are done
-deliberately) and `RestrictedApi` in Room's KSP-generated code. Builds fail on lint errors
-(`abortOnError = true`). There is no baseline.
-
-Reports: `androidApp/build/reports/lint-results-debug.html` and
-`<module>/build/reports/lint-results-androidMain.html` (e.g. `feature/terminal/build/...`).
+Android Lint doesn't run any more: the Kotlin Toolchain has no Android Lint integration yet
+(see `SPIKE_FINDINGS.md`). `config/lint/lint.xml` is kept for when it comes back.

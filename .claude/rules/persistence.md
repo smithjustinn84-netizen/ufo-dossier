@@ -1,7 +1,7 @@
 ---
 paths:
   - "data/**"
-  - "domain/src/commonMain/**/model/**/*.kt"
+  - "domain/src/**/model/**/*.kt"
 ---
 
 # Save format and Room
@@ -13,5 +13,6 @@ paths:
 - Tests to update or run (details in `docs/testing.md`):
   - `RoomCaseRepositoryTest` (host): JSON round-trip, unknown keys, corrupt/legacy/old-schema fallback.
   - `InMemoryCaseDaoContractTest` (`:core:testing`) keeps the fake DAO in step with the real one.
-  - `CaseDaoTest` and `DossierDatabaseMigrationTest` (`data/src/androidDeviceTest`) need a device:
-    `ANDROID_SERIAL=emulator-5554 ./gradlew :data:connectedAndroidDeviceTest`.
+  - `CaseDaoTest` and `DossierDatabaseMigrationTest` (`data/_gradle_only/androidDeviceTest`) need a device
+    and are parked: the Kotlin Toolchain build can't run device tests yet. Until it can, check migrations by
+    hand (open an old save on a device) and say so when finishing a schema change.

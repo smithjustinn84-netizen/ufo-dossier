@@ -1,7 +1,7 @@
 # Compose previews
 
 Previews are the fastest way to see a UI change: no emulator, no save file, no playing through a
-case. They live next to the code in each feature/core module's `commonMain` and use shared, deterministic game
+case. They live next to the code in each feature/core module's `src/` and use shared, deterministic game
 states, so a developer in Android Studio and an agent on the command line see the same pixels.
 
 ## Where they are
@@ -13,9 +13,9 @@ states, so a developer in Android Studio and an agent on the command line see th
 | `feature/archive/CaseArchiveStatePreviews.kt` | Archive screen with one case of each status (phone + tablet) |
 | `feature/terminal/components/TerminalComponentPreviews.kt` | Top + bottom bars, EXPLORE panel (each case, plus a finished clue), DEDUCE panel (empty → part filled → close → partly confirmed → wrong → solved → closed), one lab bench per instrument, notes sheet, intro dialog per case |
 | `feature/terminal/FieldTerminalStatePreviews.kt` | Whole terminal screen across progression, tablet layout, all five cases |
-| Screen files (`UfoStartScreen.kt`, `UfoSplashScreen.kt`, `SettingsScreen.kt`, `CaseArchiveScreen.kt`, `FieldTerminalScreen.kt`, dialog files) | The original previews. Four of them back the screenshot tests: don't change their output without updating the references (see `docs/testing.md`). |
+| Screen files (`UfoStartScreen.kt`, `UfoSplashScreen.kt`, `SettingsScreen.kt`, `CaseArchiveScreen.kt`, `FieldTerminalScreen.kt`, dialog files) | The original previews. Four of them backed the (now parked) screenshot tests; see `docs/testing.md`. |
 
-Paths are relative to `<module>/src/commonMain/kotlin/com/ufo/dossier/`: `core/designsystem/...` is in
+Paths are relative to `<module>/src/com/ufo/dossier/`: `core/designsystem/...` is in
 `:core:designsystem`, `feature/<name>/...` in `:feature:<name>`.
 
 ## Fixtures: `core/ui/preview/PreviewFixtures.kt` (`:core:ui`)
@@ -41,6 +41,10 @@ word bank only holds words from inspected clues, solved panels hold their expect
 Scenarios: `PreviewFixtures.hangar18`, `.rendlesham`, `.highPlains`, `.pointPleasant`, `.nimitz`, or `.catalog.all`.
 
 ## Rendering from the command line (agents, CI, no IDE)
+
+> **Not available under the Kotlin Toolchain.** The `android` CLI resolves previews through the Gradle
+> project model, and the build no longer uses Gradle. The commands below are kept for when that changes.
+> Meanwhile, look at previews in Android Studio, or run the desktop app (`./kotlin run -m desktopApp`).
 
 The `android` CLI renders previews through layoutlib. Point it at `:androidApp`: the feature and core modules
 are KMP libraries and the CLI rejects them ("not an Android application or library project").
@@ -77,4 +81,4 @@ adjust. Prefer the most specific preview (a component, one state) over a whole s
   screenshot test will fail at random.
 - No `.` in a `@Preview(name = ...)` (it breaks screenshot reference file names).
 - Use `@FormFactorPreviews` (`core/ui/FormFactorPreviews.kt`) when layout depends on window size.
-- Every preview in the table above is screenshot-tested through `androidApp/src/screenshotTest/.../ComponentScreenshots.kt`. To guard a new one, make it public and add a wrapper there, then regenerate references (see `docs/testing.md`).
+- Every preview in the table above was screenshot-tested through `androidApp/_gradle_only/screenshotTest/.../ComponentScreenshots.kt`; that suite is parked until the Kotlin Toolchain supports screenshot tests (see `docs/testing.md`).

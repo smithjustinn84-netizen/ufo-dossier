@@ -7,9 +7,9 @@ This document tracks all bundled visual, audio, launcher, and UI assets in *UFO 
 ## 1. Currently Bundled Assets
 
 ### 1.1 Visual Assets (`core/ui/src/commonMain/composeResources/drawable/`)
-41 WebP illustrations are registered in [`DossierAssetRegistry.kt`](../core/ui/src/commonMain/kotlin/com/ufo/dossier/core/assets/DossierAssetRegistry.kt) and validated by [`ScenarioAssetIntegrityTest.kt`](../core/ui/src/commonTest/kotlin/com/ufo/dossier/core/assets/ScenarioAssetIntegrityTest.kt) (which asserts that every registered asset is used across the curated 4-case anthology):
+54 WebP illustrations are registered in [`DossierAssetRegistry.kt`](../core/ui/src/com/ufo/dossier/core/assets/DossierAssetRegistry.kt) and validated by [`ScenarioAssetIntegrityTest.kt`](../core/ui/test/com/ufo/dossier/core/assets/ScenarioAssetIntegrityTest.kt) (which asserts that every registered asset is used across the curated 5-case anthology):
 
-* **Staged Freeze-Frame Tableaux (12 WebP — all 12 scenes across Cases 01–04):**
+* **Staged Freeze-Frame Tableaux (15 WebP — all 15 scenes across Cases 01–05):**
   * `scene_arroyo_freeze_frame.webp` *(Case 01 Scene 1 — Arroyo Seco Crash Ring)*
   * `scene_h18_tarmac_freeze.webp` *(Case 01 Scene 2 — Hangar 18 Tarmac; includes `SceneWordMark`s)*
   * `scene_h18_bunker_freeze.webp` *(Case 01 Scene 3 — Sub-Level 3 Command Bunker; includes `SceneWordMark`s)*
@@ -22,14 +22,18 @@ This document tracks all bundled visual, audio, launcher, and UI assets in *UFO 
   * `scene_pp_tnt_freeze.webp` *(Case 04 Scene 1 — TNT Area Munitions Igloo 4; includes `SceneWordMark`s)*
   * `scene_pp_bridge_freeze.webp` *(Case 04 Scene 2 — Silver Bridge North Tower; includes `SceneWordMark`s)*
   * `scene_pp_newsroom_freeze.webp` *(Case 04 Scene 3 — Point Pleasant Register Newsroom; includes `SceneWordMark`s)*
-* **Archive Cover Scenes (4 registered WebP + 2 unreferenced legacy plates):**
+  * `scene_nm_deck_freeze.webp` *(Case 05 Scene 1 — USS Nimitz Flight Deck)*
+  * `scene_nm_cic_freeze.webp` *(Case 05 Scene 2 — USS Princeton Aegis CIC)*
+  * `scene_nm_ready_room_freeze.webp` *(Case 05 Scene 3 — Intel Ready Room)*
+* **Archive Cover Scenes (5 registered WebP + 2 unreferenced legacy plates):**
   * `scene_crash_perimeter.webp` *(Case 03 archive cover)*
   * `scene_desert_hangar.webp` *(Case 01 archive cover)*
   * `scene_forest_clearing.webp` *(Case 02 archive cover)*
   * `scene_point_pleasant_cover.webp` *(Case 04 archive cover)*
+  * `scene_nimitz_cover.webp` *(Case 05 archive cover)*
   * `scene_motel_war_room.webp` *(present in `drawable/`, superseded by staged freeze-frames)*
   * `scene_radar_bunker.webp` *(present in `drawable/`, superseded by staged freeze-frames)*
-* **Witness & Operative Portraits (11 WebP):**
+* **Witness & Operative Portraits (14 WebP):**
   * `portrait_aerospace_engineer.webp`
   * `portrait_bridge_inspector.webp`
   * `portrait_fighter_pilot.webp`
@@ -41,7 +45,10 @@ This document tracks all bundled visual, audio, launcher, and UI assets in *UFO 
   * `portrait_rancher.webp`
   * `portrait_sheriff.webp`
   * `portrait_whistleblower.webp`
-* **Forensic Evidence Artifacts (14 WebP):**
+  * `portrait_cmdr_callahan.webp` *(Case 05)*
+  * `portrait_cpo_delgado.webp` *(Case 05)*
+  * `portrait_victor_sloane.webp` *(Case 05)*
+* **Forensic Evidence Artifacts (20 WebP):**
   * `artifact_bridge_seismograph.webp`
   * `artifact_burn_ring_soil.webp`
   * `artifact_cattle_tag.webp`
@@ -56,6 +63,12 @@ This document tracks all bundled visual, audio, launcher, and UI assets in *UFO 
   * `artifact_redacted_memo.webp`
   * `artifact_river_radar.webp`
   * `artifact_silverwing_cipher.webp`
+  * `artifact_apg73_jam_log.webp` *(Case 05)*
+  * `artifact_atflir_gimbal.webp` *(Case 05)*
+  * `artifact_cec_relay.webp` *(Case 05)*
+  * `artifact_custody_receipt.webp` *(Case 05)*
+  * `artifact_gofast_ir_frame.webp` *(Case 05)*
+  * `artifact_spy1_track_plot.webp` *(Case 05)*
 
 ### 1.2 Audio Assets (`core/audio/src/androidMain/res/raw/`)
 12 procedurally synthesized 16-bit PCM, 44.1 kHz stereo `.wav` files normalized to -3 dBFS via [`scripts/synthesize_sfx.py`](../scripts/synthesize_sfx.py) and wired through [`TerminalAudioRouter.kt`](../core/audio/src/commonMain/kotlin/com/ufo/dossier/core/audio/TerminalAudioRouter.kt) and [`AndroidSoundPoolEngine.kt`](../core/audio/src/androidMain/kotlin/com/ufo/dossier/core/audio/AndroidSoundPoolEngine.kt):
@@ -103,6 +116,8 @@ This document tracks all bundled visual, audio, launcher, and UI assets in *UFO 
 * **Forensic Artifacts (`512x512`):** `artifact_eyebar_fracture.webp` (backlit industrial X-ray of hairline fracture inside steel eyebar pin joint), `artifact_suppression_order.webp` (open leather folder with crumpled winged-entity witness sketch clipped beneath a heavily redacted seizure order).
 
 ### 2.2 Case 05 (*Incident 2004: Nimitz Strike Group*) Custom Art Prompts
+
+*Done (2026-11-28):* the cover, 3 freeze-frames, 3 portraits and 6 artifacts were generated with Recraft (recraftv4.1, private custom style "UFO Dossier Noir Ink" built from `scene_pp_bridge_freeze`, `scene_dm_motel_freeze`, `portrait_sheriff`, `artifact_radar_tape` and `artifact_redacted_memo`), resized to the house sizes and saved with `cwebp -q 85`. The scenes have no in-scene lettering, so there are no `SceneWordMark`s; the prompts below are kept for reference.
 
 **Shared Style Anchor:** Same vintage noir ink-and-wash graphic novel style on aged manila paper with a thin black ink rectangular border and narrow cream margin.
 

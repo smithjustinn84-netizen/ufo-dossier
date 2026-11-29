@@ -1,12 +1,17 @@
 package com.ufo.dossier.core.assets
 
 import com.ufo.dossier.resources.Res
+import com.ufo.dossier.resources.artifact_apg73_jam_log
+import com.ufo.dossier.resources.artifact_atflir_gimbal
 import com.ufo.dossier.resources.artifact_bridge_seismograph
 import com.ufo.dossier.resources.artifact_burn_ring_soil
 import com.ufo.dossier.resources.artifact_cattle_tag
+import com.ufo.dossier.resources.artifact_cec_relay
+import com.ufo.dossier.resources.artifact_custody_receipt
 import com.ufo.dossier.resources.artifact_encrypted_floppy
 import com.ufo.dossier.resources.artifact_flight_manifest
 import com.ufo.dossier.resources.artifact_geiger_spike
+import com.ufo.dossier.resources.artifact_gofast_ir_frame
 import com.ufo.dossier.resources.artifact_gun_camera_still
 import com.ufo.dossier.resources.artifact_implant_xray
 import com.ufo.dossier.resources.artifact_metamaterial_shard
@@ -15,8 +20,11 @@ import com.ufo.dossier.resources.artifact_radar_tape
 import com.ufo.dossier.resources.artifact_redacted_memo
 import com.ufo.dossier.resources.artifact_river_radar
 import com.ufo.dossier.resources.artifact_silverwing_cipher
+import com.ufo.dossier.resources.artifact_spy1_track_plot
 import com.ufo.dossier.resources.portrait_aerospace_engineer
 import com.ufo.dossier.resources.portrait_bridge_inspector
+import com.ufo.dossier.resources.portrait_cmdr_callahan
+import com.ufo.dossier.resources.portrait_cpo_delgado
 import com.ufo.dossier.resources.portrait_fighter_pilot
 import com.ufo.dossier.resources.portrait_local_journalist
 import com.ufo.dossier.resources.portrait_man_in_black
@@ -25,6 +33,7 @@ import com.ufo.dossier.resources.portrait_project_director
 import com.ufo.dossier.resources.portrait_radar_operator
 import com.ufo.dossier.resources.portrait_rancher
 import com.ufo.dossier.resources.portrait_sheriff
+import com.ufo.dossier.resources.portrait_victor_sloane
 import com.ufo.dossier.resources.portrait_whistleblower
 import com.ufo.dossier.resources.scene_arroyo_freeze_frame
 import com.ufo.dossier.resources.scene_crash_perimeter
@@ -35,6 +44,10 @@ import com.ufo.dossier.resources.scene_dm_pasture_freeze
 import com.ufo.dossier.resources.scene_forest_clearing
 import com.ufo.dossier.resources.scene_h18_bunker_freeze
 import com.ufo.dossier.resources.scene_h18_tarmac_freeze
+import com.ufo.dossier.resources.scene_nimitz_cover
+import com.ufo.dossier.resources.scene_nm_cic_freeze
+import com.ufo.dossier.resources.scene_nm_deck_freeze
+import com.ufo.dossier.resources.scene_nm_ready_room_freeze
 import com.ufo.dossier.resources.scene_point_pleasant_cover
 import com.ufo.dossier.resources.scene_pp_bridge_freeze
 import com.ufo.dossier.resources.scene_pp_newsroom_freeze
@@ -51,7 +64,7 @@ enum class AssetKind {
 }
 
 /**
- * Exhaustive registry mapping all 41 bundled WebP assets to their Compose Multiplatform
+ * Exhaustive registry mapping all 54 bundled WebP assets to their Compose Multiplatform
  * [DrawableResource] with deterministic fallback resolution.
  */
 enum class DossierAsset(
@@ -60,7 +73,7 @@ enum class DossierAsset(
     val kind: AssetKind,
     val resource: DrawableResource,
 ) {
-    // Portraits (11)
+    // Portraits (14)
     PORTRAIT_AEROSPACE_ENGINEER(
         key = "portrait_aerospace_engineer",
         displayName = "Aerospace Engineer",
@@ -72,6 +85,18 @@ enum class DossierAsset(
         displayName = "Bridge Inspector",
         kind = AssetKind.PORTRAIT,
         resource = Res.drawable.portrait_bridge_inspector,
+    ),
+    PORTRAIT_CMDR_CALLAHAN(
+        key = "portrait_cmdr_callahan",
+        displayName = "Carrier Strike Fighter Pilot",
+        kind = AssetKind.PORTRAIT,
+        resource = Res.drawable.portrait_cmdr_callahan,
+    ),
+    PORTRAIT_CPO_DELGADO(
+        key = "portrait_cpo_delgado",
+        displayName = "Aegis Radar Chief",
+        kind = AssetKind.PORTRAIT,
+        resource = Res.drawable.portrait_cpo_delgado,
     ),
     PORTRAIT_FIGHTER_PILOT(
         key = "portrait_fighter_pilot",
@@ -121,6 +146,12 @@ enum class DossierAsset(
         kind = AssetKind.PORTRAIT,
         resource = Res.drawable.portrait_sheriff,
     ),
+    PORTRAIT_VICTOR_SLOANE(
+        key = "portrait_victor_sloane",
+        displayName = "Pentagon Access Liaison",
+        kind = AssetKind.PORTRAIT,
+        resource = Res.drawable.portrait_victor_sloane,
+    ),
     PORTRAIT_WHISTLEBLOWER(
         key = "portrait_whistleblower",
         displayName = "Program Whistleblower",
@@ -128,7 +159,19 @@ enum class DossierAsset(
         resource = Res.drawable.portrait_whistleblower,
     ),
 
-    // Artifacts (14)
+    // Artifacts (20)
+    ARTIFACT_APG73_JAM_LOG(
+        key = "artifact_apg73_jam_log",
+        displayName = "APG-73 Jamming Printout",
+        kind = AssetKind.ARTIFACT,
+        resource = Res.drawable.artifact_apg73_jam_log,
+    ),
+    ARTIFACT_ATFLIR_GIMBAL(
+        key = "artifact_atflir_gimbal",
+        displayName = "ATFLIR Targeting-Pod Cartridge",
+        kind = AssetKind.ARTIFACT,
+        resource = Res.drawable.artifact_atflir_gimbal,
+    ),
     ARTIFACT_BRIDGE_SEISMOGRAPH(
         key = "artifact_bridge_seismograph",
         displayName = "Silver Bridge Strain Seismograph",
@@ -147,6 +190,18 @@ enum class DossierAsset(
         kind = AssetKind.ARTIFACT,
         resource = Res.drawable.artifact_cattle_tag,
     ),
+    ARTIFACT_CEC_RELAY(
+        key = "artifact_cec_relay",
+        displayName = "CEC Encrypted Data Relay",
+        kind = AssetKind.ARTIFACT,
+        resource = Res.drawable.artifact_cec_relay,
+    ),
+    ARTIFACT_CUSTODY_RECEIPT(
+        key = "artifact_custody_receipt",
+        displayName = "Wiped SPY-1 Custody Receipt",
+        kind = AssetKind.ARTIFACT,
+        resource = Res.drawable.artifact_custody_receipt,
+    ),
     ARTIFACT_ENCRYPTED_FLOPPY(
         key = "artifact_encrypted_floppy",
         displayName = "Encrypted 3.5\" Floppy",
@@ -164,6 +219,12 @@ enum class DossierAsset(
         displayName = "Geiger Dosimeter Log",
         kind = AssetKind.ARTIFACT,
         resource = Res.drawable.artifact_geiger_spike,
+    ),
+    ARTIFACT_GOFAST_IR_FRAME(
+        key = "artifact_gofast_ir_frame",
+        displayName = "Go Fast Infrared Frame",
+        kind = AssetKind.ARTIFACT,
+        resource = Res.drawable.artifact_gofast_ir_frame,
     ),
     ARTIFACT_GUN_CAMERA_STILL(
         key = "artifact_gun_camera_still",
@@ -213,8 +274,14 @@ enum class DossierAsset(
         kind = AssetKind.ARTIFACT,
         resource = Res.drawable.artifact_silverwing_cipher,
     ),
+    ARTIFACT_SPY1_TRACK_PLOT(
+        key = "artifact_spy1_track_plot",
+        displayName = "SPY-1B Track Plot",
+        kind = AssetKind.ARTIFACT,
+        resource = Res.drawable.artifact_spy1_track_plot,
+    ),
 
-    // Scenes (16)
+    // Scenes (20)
     SCENE_ARROYO_FREEZE_FRAME(
         key = "scene_arroyo_freeze_frame",
         displayName = "Arroyo Seco Freeze-Frame",
@@ -268,6 +335,30 @@ enum class DossierAsset(
         displayName = "Hangar 18 Tarmac Freeze-Frame",
         kind = AssetKind.SCENE,
         resource = Res.drawable.scene_h18_tarmac_freeze,
+    ),
+    SCENE_NIMITZ_COVER(
+        key = "scene_nimitz_cover",
+        displayName = "USS Nimitz & Tic Tac",
+        kind = AssetKind.SCENE,
+        resource = Res.drawable.scene_nimitz_cover,
+    ),
+    SCENE_NM_CIC_FREEZE(
+        key = "scene_nm_cic_freeze",
+        displayName = "Princeton Aegis CIC Freeze-Frame",
+        kind = AssetKind.SCENE,
+        resource = Res.drawable.scene_nm_cic_freeze,
+    ),
+    SCENE_NM_DECK_FREEZE(
+        key = "scene_nm_deck_freeze",
+        displayName = "Nimitz Flight Deck Freeze-Frame",
+        kind = AssetKind.SCENE,
+        resource = Res.drawable.scene_nm_deck_freeze,
+    ),
+    SCENE_NM_READY_ROOM_FREEZE(
+        key = "scene_nm_ready_room_freeze",
+        displayName = "Nimitz Ready Room Freeze-Frame",
+        kind = AssetKind.SCENE,
+        resource = Res.drawable.scene_nm_ready_room_freeze,
     ),
     SCENE_POINT_PLEASANT_COVER(
         key = "scene_point_pleasant_cover",

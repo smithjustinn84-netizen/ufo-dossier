@@ -18,7 +18,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Check tag matches versionName
         if: startsWith(github.ref, 'refs/tags/v')
         run: |
@@ -87,7 +87,7 @@ jobs:
       # core/audio/resources@jvm is a symlink to androidApp/res/raw; Windows git checks symlinks out as
       # plain files unless this is on, which would ship the desktop jar without audio.
       - run: git config --global core.symlinks true
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       # A full JDK for jpackage; the ./kotlin wrapper brings its own runtime for the build itself.
       - uses: actions/setup-java@v4
         with:

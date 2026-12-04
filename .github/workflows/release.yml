@@ -125,7 +125,7 @@ jobs:
             while IFS= read -r -d '' f; do
               mv "$f" "./ufo-dossier-${GITHUB_REF_NAME}-$(basename "$f")"
             done
-      - uses: softprops/action-gh-release@v2
+      - uses: softprops/action-gh-release@v3
         with:
           files: dist/**/*
           generate_release_notes: true

@@ -58,7 +58,7 @@ jobs:
       - run: ./kotlin test -p android
       - run: ./kotlin build -m androidApp -p android -v release
       - run: ./kotlin package -m androidApp -p android -f aab
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: android
           path: |
@@ -99,7 +99,7 @@ jobs:
           choco install wixtoolset --version 3.14.1 -y --no-progress
           echo "C:\\Program Files (x86)\\WiX Toolset v3.14\\bin" >> "$GITHUB_PATH"
       - run: scripts/package_desktop.sh ${{ matrix.format }} build/desktop-installer
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: desktop-${{ matrix.format }}
           path: build/desktop-installer/*
